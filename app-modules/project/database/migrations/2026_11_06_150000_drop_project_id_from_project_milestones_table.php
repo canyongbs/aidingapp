@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\MilestoneProjectFromPipelineFeature;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
@@ -48,16 +47,12 @@ return new class () extends Migration {
                 $table->dropForeign(['project_id']);
                 $table->dropColumn('project_id');
             });
-
-            MilestoneProjectFromPipelineFeature::activate();
         });
     }
 
     public function down(): void
     {
         DB::transaction(function (): void {
-            MilestoneProjectFromPipelineFeature::deactivate();
-
             Schema::table('project_milestones', function (Blueprint $table): void {
                 $table->foreignUuid('project_id')->nullable()->constrained('projects')->cascadeOnDelete();
             });
