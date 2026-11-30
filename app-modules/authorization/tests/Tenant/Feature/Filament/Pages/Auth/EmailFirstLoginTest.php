@@ -39,6 +39,7 @@ use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Filament\Facades\Filament;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Foundation\Application;
@@ -50,6 +51,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
+use function Pest\Laravel\get;
 
 $configureSso = function (bool $isAzureEnabled, bool $isGoogleEnabled): void {
     $azureSsoSettings = app(AzureSsoSettings::class);
@@ -73,6 +75,12 @@ $testInMobileApp = function (): Testable {
 
     return Livewire::withHeaders(['User-Agent' => $userAgent])->test(EmailFirstLogin::class);
 };
+
+it('can render the login page', function (): void {
+    get(route('filament.admin.auth.login'))
+        ->assertSuccessful()
+        ->assertSeeLivewire(EmailFirstLogin::class);
+});
 
 it('starts on the email step', function (): void {
     Livewire::test(EmailFirstLogin::class)
@@ -376,15 +384,28 @@ describe('single sign-on', function () use ($configureSso): void {
 });
 
 describe('mobile app', function () use ($configureSso, $testInMobileApp): void {
-    it('shows the switch tenant control in the mobile app', function () use ($testInMobileApp): void {
-        $testInMobileApp()
-            ->assertSeeHtml('href="' . EmailFirstLogin::SWITCH_TENANT_URL . '"');
+    it('shows the switch tenant control on the login page in the mobile app', function (): void {
+        $page = HTMLDocument::createFromString(
+            (string) get(route('filament.admin.auth.login'), ['User-Agent' => 'Mozilla/5.0 ' . EmailFirstLogin::MOBILE_APP_USER_AGENT_TOKEN . '/1.0'])
+                ->assertSuccessful()
+                ->getContent(),
+            LIBXML_NOERROR,
+        );
+
+        $switchTenantLink = $page->querySelector('a[href="' . EmailFirstLogin::SWITCH_TENANT_URL . '"]');
+
+        expect(trim((string) $switchTenantLink?->textContent))->toBe('Switch tenant');
     });
 
-    it('does not show the switch tenant control in a browser', function (): void {
-        Livewire::withHeaders(['User-Agent' => 'Mozilla/5.0'])
-            ->test(EmailFirstLogin::class)
-            ->assertDontSeeHtml(EmailFirstLogin::SWITCH_TENANT_URL);
+    it('does not show the switch tenant control on the login page in a browser', function (): void {
+        $page = HTMLDocument::createFromString(
+            (string) get(route('filament.admin.auth.login'), ['User-Agent' => 'Mozilla/5.0'])
+                ->assertSuccessful()
+                ->getContent(),
+            LIBXML_NOERROR,
+        );
+
+        expect($page->querySelector('a[href="' . EmailFirstLogin::SWITCH_TENANT_URL . '"]'))->toBeNull();
     });
 
     it('redirects an external user to azure when google is also available', function () use ($configureSso, $testInMobileApp): void {
