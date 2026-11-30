@@ -57,7 +57,7 @@ class KnowledgeManagementPortalRegisterController extends Controller
         PortalAuthentication $authentication,
         AuthenticatePortalContact $authenticatePortalContact,
     ): JsonResponse {
-        if ($authentication->isExpired()) {
+        if ($authentication->isExpired() || (! $authentication->consume())) {
             return response()->json([
                 'is_expired' => true,
             ]);

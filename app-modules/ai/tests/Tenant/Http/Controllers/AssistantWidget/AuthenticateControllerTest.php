@@ -92,6 +92,28 @@ test('it authenticates the contact when the code is valid', function () use ($as
         ->and(auth('contact')->check())->toBeTrue();
 });
 
+test('it does not accept the same code twice', function () use ($assistantAuthenticate): void {
+    $contact = Contact::factory()->create();
+
+    $plainCode = 123456;
+
+    $authentication = PortalAuthentication::factory()->create([
+        'portal_type' => PortalType::KnowledgeManagement,
+        'code' => Hash::make((string) $plainCode),
+        'created_at' => now(),
+    ]);
+    $authentication->educatable()->associate($contact);
+    $authentication->save();
+
+    $assistantAuthenticate($authentication, ['code' => $plainCode])->assertOk();
+
+    expect($contact->tokens()->count())->toBe(1);
+
+    $assistantAuthenticate($authentication, ['code' => $plainCode])->assertNotFound();
+
+    expect($contact->tokens()->count())->toBe(1);
+});
+
 test('it returns a validation error when the code is invalid', function () use ($assistantAuthenticate): void {
     $contact = Contact::factory()->create();
 

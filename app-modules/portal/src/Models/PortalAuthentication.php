@@ -73,6 +73,15 @@ class PortalAuthentication extends Model
     }
 
     /**
+     * Uses up the code once it has been accepted, so it can't be accepted again. The delete is
+     * atomic, so of two requests racing with the same code only one gets `true`.
+     */
+    public function consume(): bool
+    {
+        return static::query()->whereKey($this->getKey())->delete() === 1;
+    }
+
+    /**
      * @return Builder<static>
      */
     public function prunable(): Builder

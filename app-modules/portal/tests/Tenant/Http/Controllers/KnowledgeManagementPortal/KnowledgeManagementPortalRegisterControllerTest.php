@@ -104,6 +104,50 @@ test('it registers a new portal contact for matching organization domain', funct
     expect($response->json('token'))->not()->toBeEmpty();
 });
 
+test('it does not accept the same registration code twice', function (): void {
+    ContactType::factory()->create(['is_default' => true]);
+
+    Organization::factory()->create([
+        'is_contact_generation_enabled' => true,
+        'domains' => [
+            ['domain' => 'example.com'],
+        ],
+    ]);
+
+    $plainCode = 123456;
+
+    $authentication = PortalAuthentication::factory()->create([
+        'portal_type' => PortalType::KnowledgeManagement,
+        'code' => Hash::make((string) $plainCode),
+        'created_at' => now(),
+    ]);
+
+    $url = URL::signedRoute(
+        name: 'api.portal.authenticate.register.embedded',
+        parameters: ['authentication' => $authentication, 'email' => 'new.contact@example.com'],
+        absolute: false,
+    );
+
+    $data = [
+        'email' => 'new.contact@example.com',
+        'first_name' => 'New',
+        'last_name' => 'Contact',
+        'mobile' => '+15550001111',
+        'code' => $plainCode,
+    ];
+
+    postJson($url, $data)->assertOk()->assertJsonPath('success', true);
+
+    $contact = Contact::query()->where('email', 'new.contact@example.com')->sole();
+
+    expect($contact->tokens()->count())->toBe(1);
+
+    postJson($url, [...$data, 'first_name' => 'Changed'])->assertNotFound();
+
+    expect($contact->refresh()->first_name)->toBe('New')
+        ->and($contact->tokens()->count())->toBe(1);
+});
+
 it('unarchives and updates an archived contact with the same email', function (): void {
     ContactType::factory()->create([
         'is_default' => true,

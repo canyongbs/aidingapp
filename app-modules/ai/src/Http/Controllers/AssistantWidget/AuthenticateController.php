@@ -65,6 +65,10 @@ class AuthenticateController extends Controller
             'code' => ['required', 'integer', 'digits:6', new ValidAuthenticationCode($authentication)],
         ]);
 
+        if (! $authentication->consume()) {
+            return response()->json(['is_expired' => true], 422);
+        }
+
         /** @var Contact $contact */
         $contact = $authentication->educatable;
 
