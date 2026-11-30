@@ -1,5 +1,3 @@
-<?php
-
 /*
 <COPYRIGHT>
 
@@ -33,18 +31,10 @@
 
 </COPYRIGHT>
 */
-
-use App\Features\OrganizationArchivingFeature;
-use Illuminate\Database\Migrations\Migration;
-
-return new class () extends Migration {
-    public function up(): void
-    {
-        OrganizationArchivingFeature::activate();
+function openAncestorDetails(element) {
+    for (let details = element.closest('details'); details; details = details.parentElement?.closest('details')) {
+        details.open = true;
     }
+}
 
-    public function down(): void
-    {
-        OrganizationArchivingFeature::deactivate();
-    }
-};
+export default openAncestorDetails;

@@ -37,8 +37,6 @@
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Models\Organization;
-use App\Features\ContactArchivingFeature;
-use App\Features\OrganizationArchivingFeature;
 use App\Models\SystemUser;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -216,22 +214,6 @@ it('does not resolve an archived organization by name', function () use ($acting
     assertDatabaseMissing(Contact::class, ['first_name' => 'Jane']);
 });
 
-it('resolves an archived organization by name while organization archiving is inactive', function () use ($actingAsContactCreator): void {
-    $actingAsContactCreator();
-
-    OrganizationArchivingFeature::deactivate();
-
-    $organization = Organization::factory()->archived()->create(['name' => 'Acme']);
-
-    postJson(route('api.v1.contacts.store', [], false), [
-        'first_name' => 'Jane',
-        'last_name' => 'Doe',
-        'type' => ContactType::factory()->create(['name' => 'Customer'])->name,
-        'organization' => $organization->name,
-    ])->assertCreated()
-        ->assertJsonPath('data.organization.id', $organization->getKey());
-});
-
 it('requires a contact type when no default is available', function () use ($actingAsContactCreator): void {
     $actingAsContactCreator();
 
@@ -301,10 +283,8 @@ it('explains that an archived contact reserves the email', function () use ($act
         ->and(Contact::query()->count())->toBe(1);
 });
 
-it('rejects an email used by an archived contact while contact archiving is inactive', function () use ($actingAsContactCreator): void {
+it('rejects an email used by an archived contact', function () use ($actingAsContactCreator): void {
     $actingAsContactCreator();
-
-    ContactArchivingFeature::deactivate();
 
     Contact::factory()->archived()->create(['email' => 'archived@example.com']);
 
@@ -314,7 +294,7 @@ it('rejects an email used by an archived contact while contact archiving is inac
         'email' => 'archived@example.com',
         'type' => ContactType::factory()->create(['name' => 'Customer'])->name,
     ])->assertUnprocessable()
-        ->assertJsonPath('errors.email', ['The email has already been taken.']);
+        ->assertJsonPath('errors.email', ['An archived contact with this email already exists.']);
 });
 
 it('matches an organization by email domain when none is provided', function (bool $omitOrganization) use ($actingAsContactCreator): void {
