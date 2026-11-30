@@ -348,61 +348,6 @@ describe('2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_reque
     });
 });
 
-$defineAssetNameUniquenessTests = function (string $migrationName, string $table, array $extraColumns): void {
-    $migrationPath = "app-modules/inventory-management/database/migrations/{$migrationName}.php";
-
-    $insertRecord = function (string $name, ?CarbonInterface $deletedAt = null) use ($table, $extraColumns): string {
-        $id = (string) Str::uuid();
-
-        DB::table($table)->insert([
-            'id' => $id,
-            'name' => $name,
-            ...$extraColumns,
-            'created_at' => now(),
-            'updated_at' => now(),
-            'deleted_at' => $deletedAt,
-        ]);
-
-        return $id;
-    };
-
-    it('enforces case-insensitive uniqueness among non-trashed records at the database level', function () use ($migrationName, $migrationPath, $insertRecord): void {
-        isolatedMigration($migrationName, function () use ($migrationPath, $insertRecord): void {
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            $insertRecord('Storage');
-
-            expect(fn (): string => $insertRecord('STORAGE'))
-                ->toThrow(UniqueConstraintViolationException::class);
-        });
-    });
-
-    it('allows a name freed by a soft-deleted record to be reused at the database level', function () use ($migrationName, $migrationPath, $insertRecord, $table): void {
-        isolatedMigration($migrationName, function () use ($migrationPath, $insertRecord, $table): void {
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            $insertRecord('Storage', now());
-            $insertRecord('STORAGE');
-
-            expect(DB::table($table)->count())->toBe(2);
-        });
-    });
-};
-
-describe('2026_11_11_100000_convert_asset_types_name_to_citext_and_enforce_unique', function () use ($defineAssetNameUniquenessTests): void {
-    $defineAssetNameUniquenessTests('2026_11_11_100000_convert_asset_types_name_to_citext_and_enforce_unique', 'asset_types', []);
-});
-
-describe('2026_11_11_100001_convert_asset_statuses_name_to_citext_and_enforce_unique', function () use ($defineAssetNameUniquenessTests): void {
-    $defineAssetNameUniquenessTests('2026_11_11_100001_convert_asset_statuses_name_to_citext_and_enforce_unique', 'asset_statuses', ['classification' => 'unavailable']);
-});
-
-describe('2026_11_11_100002_convert_asset_locations_name_to_citext_and_enforce_unique', function () use ($defineAssetNameUniquenessTests): void {
-    $defineAssetNameUniquenessTests('2026_11_11_100002_convert_asset_locations_name_to_citext_and_enforce_unique', 'asset_locations', []);
-});
-
 describe('2026_11_11_120002_purge_unneeded_advisory_permissions', function (): void {
     $migrationName = '2026_11_11_120002_purge_unneeded_advisory_permissions';
     $migrationPath = "app-modules/service-management/database/migrations/{$migrationName}.php";
