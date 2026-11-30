@@ -35,6 +35,7 @@
 */
 
 use AidingApp\Authorization\Filament\Pages\Auth\EmailFirstLogin;
+use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
 use App\Models\User;
@@ -78,6 +79,42 @@ it('starts on the email step', function (): void {
         ->assertSet('step', 'email')
         ->assertSchemaComponentVisible('email')
         ->assertSchemaComponentHidden('password');
+});
+
+describe('remembered email', function (): void {
+    it('prefills the email from the remembered login email cookie', function (): void {
+        Livewire::withCookie(RememberLastLoginEmail::COOKIE_NAME, 'previous@example.com')
+            ->test(EmailFirstLogin::class)
+            ->assertSchemaStateSet(['email' => 'previous@example.com']);
+    });
+
+    it('remembers the email after a successful login', function (): void {
+        $user = User::factory()->create();
+
+        expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME))->toBeNull();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->set('data.password', 'password')
+            ->call('authenticate')
+            ->assertHasNoFormErrors();
+
+        expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME)?->getValue())->toBe($user->email);
+    });
+
+    it('does not remember the email when the password is wrong', function (): void {
+        $user = User::factory()->create();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->set('data.password', 'not-the-password')
+            ->call('authenticate')
+            ->assertHasErrors('data.password');
+
+        expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME))->toBeNull();
+    });
 });
 
 it('validates the email on the email step', function (string $email, string $rule): void {

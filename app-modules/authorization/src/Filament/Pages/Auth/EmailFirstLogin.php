@@ -37,6 +37,7 @@
 namespace AidingApp\Authorization\Filament\Pages\Auth;
 
 use AidingApp\Authorization\Enums\SocialiteProvider;
+use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
 use App\Models\User;
@@ -244,6 +245,12 @@ class EmailFirstLogin extends Login
         $component = parent::getEmailFormComponent();
 
         assert($component instanceof TextInput);
+
+        $rememberedEmail = request()->cookie(RememberLastLoginEmail::COOKIE_NAME);
+
+        if (is_string($rememberedEmail)) {
+            $component->default($rememberedEmail);
+        }
 
         return $component
             ->label('Email address')
