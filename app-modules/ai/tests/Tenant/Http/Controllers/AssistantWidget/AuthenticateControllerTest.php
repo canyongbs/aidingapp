@@ -109,7 +109,7 @@ test('it does not accept the same code twice', function () use ($assistantAuthen
 
     expect($contact->tokens()->count())->toBe(1);
 
-    $assistantAuthenticate($authentication, ['code' => $plainCode])->assertNotFound();
+    $assistantAuthenticate($authentication, ['code' => $plainCode])->assertUnprocessable()->assertExactJson(['is_expired' => true]);
 
     expect($contact->tokens()->count())->toBe(1);
 });

@@ -42,6 +42,7 @@ use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEmbeddable
 use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEnabled;
 use AidingApp\Portal\Livewire\RenderKnowledgeManagementPortal;
 use App\Http\Middleware\TrackContactPresence;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
@@ -68,12 +69,16 @@ Route::prefix('portal')
             EnsureKnowledgeManagementPortalIsEnabled::class,
             EnsureKnowledgeManagementPortalIsEmbeddableAndAuthorized::class,
         ])->group(function (): void {
+            // A code that was already used, replaced by a newer one or pruned no longer exists, so tell the
+            // client it can't be used rather than returning a 404 it doesn't understand.
             Route::post('/authenticate/{authentication}', KnowledgeManagementPortalAuthenticateController::class)
                 ->middleware(['signed:relative', 'throttle:authentication-code-verify', EnsureFrontendRequestsAreStateful::class])
+                ->missing(fn (): JsonResponse => response()->json(['is_expired' => true]))
                 ->name('authenticate');
 
             Route::post('/register/{authentication}', KnowledgeManagementPortalRegisterController::class)
                 ->middleware(['signed:relative', 'throttle:authentication-code-verify', EnsureFrontendRequestsAreStateful::class])
+                ->missing(fn (): JsonResponse => response()->json(['is_expired' => true]))
                 ->name('register');
 
             Route::get('/', RenderKnowledgeManagementPortal::class)

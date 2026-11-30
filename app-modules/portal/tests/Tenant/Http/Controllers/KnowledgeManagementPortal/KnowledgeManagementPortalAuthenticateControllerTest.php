@@ -175,7 +175,7 @@ test('it does not accept the same code twice', function (): void {
 
     expect($contact->tokens()->count())->toBe(1);
 
-    postJson($url, ['code' => $plainCode])->assertNotFound();
+    postJson($url, ['code' => $plainCode])->assertOk()->assertExactJson(['is_expired' => true]);
 
     expect($contact->tokens()->count())->toBe(1);
 });

@@ -142,7 +142,7 @@ test('it does not accept the same registration code twice', function (): void {
 
     expect($contact->tokens()->count())->toBe(1);
 
-    postJson($url, [...$data, 'first_name' => 'Changed'])->assertNotFound();
+    postJson($url, [...$data, 'first_name' => 'Changed'])->assertOk()->assertExactJson(['is_expired' => true]);
 
     expect($contact->refresh()->first_name)->toBe('New')
         ->and($contact->tokens()->count())->toBe(1);
