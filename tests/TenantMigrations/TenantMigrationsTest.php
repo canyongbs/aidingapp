@@ -40,6 +40,9 @@ use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
+use AidingApp\Project\Models\Pipeline;
+use AidingApp\Project\Models\Project;
+use AidingApp\Project\Models\ProjectMilestone;
 use App\Features\SlaNameUniquenessFeature;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
@@ -459,6 +462,76 @@ describe('2026_11_11_150003_purge_unneeded_license_permissions', function (): vo
             expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
             expect($cacheStore->get(config('permission.cache.key')))->toBeNull();
+        });
+    });
+});
+
+describe('2026_11_11_094715_convert_projects_name_to_citext_and_enforce_unique', function (): void {
+    $migrationName = '2026_11_11_094715_convert_projects_name_to_citext_and_enforce_unique';
+    $migrationPath = "app-modules/project/database/migrations/{$migrationName}.php";
+
+    it('enforces case-insensitive uniqueness among non-trashed projects at the database level', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
+            expect($migrate)->toBe(Command::SUCCESS);
+
+            Project::factory()->create(['name' => 'Campus Renovation']);
+
+            expect(fn () => Project::factory()->create(['name' => 'CAMPUS RENOVATION']))
+                ->toThrow(UniqueConstraintViolationException::class);
+        });
+    });
+
+    it('allows a non-trashed project to reuse a soft-deleted name', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
+            expect($migrate)->toBe(Command::SUCCESS);
+
+            Project::factory()->create(['name' => 'Campus Renovation'])->delete();
+
+            $live = Project::factory()->create(['name' => 'Campus Renovation']);
+
+            expect($live->refresh()->name)->toBe('Campus Renovation');
+        });
+    });
+});
+
+describe('2026_11_11_094718_convert_project_milestones_title_to_citext_and_enforce_unique', function (): void {
+    $migrationName = '2026_11_11_094718_convert_project_milestones_title_to_citext_and_enforce_unique';
+    $migrationPath = "app-modules/project/database/migrations/{$migrationName}.php";
+
+    it('enforces case-insensitive uniqueness within a pipeline at the database level but not across pipelines', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
+            expect($migrate)->toBe(Command::SUCCESS);
+
+            $project = Project::factory()->create();
+            $pipeline = Pipeline::factory()->for($project)->create();
+            $otherPipeline = Pipeline::factory()->for($project)->create();
+
+            ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review']);
+
+            expect(fn () => ProjectMilestone::factory()->for($pipeline)->create(['title' => 'DESIGN REVIEW']))
+                ->toThrow(UniqueConstraintViolationException::class);
+
+            $other = ProjectMilestone::factory()->for($otherPipeline)->create(['title' => 'DESIGN REVIEW']);
+
+            expect($other->refresh()->title)->toBe('DESIGN REVIEW');
+        });
+    });
+
+    it('allows a non-trashed milestone to reuse a soft-deleted title', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
+            expect($migrate)->toBe(Command::SUCCESS);
+
+            $pipeline = Pipeline::factory()->for(Project::factory())->create();
+
+            ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review'])->delete();
+
+            $live = ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review']);
+
+            expect($live->refresh()->title)->toBe('Design Review');
         });
     });
 });
