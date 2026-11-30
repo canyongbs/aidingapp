@@ -52,6 +52,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
+use function Pest\Laravel\travel;
 
 $configureSso = function (bool $isAzureEnabled, bool $isGoogleEnabled): void {
     $azureSsoSettings = app(AzureSsoSettings::class);
@@ -225,6 +226,76 @@ it('rate limits repeated calls to continue', function (): void {
     }
 
     $component->call('continue')->assertNotified('Too many login attempts');
+});
+
+describe('failed attempts per email', function (): void {
+    $failPasswordAttempts = function (Testable $component, int $attempts): void {
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            $component->set('data.password', 'not-the-password')
+                ->call('authenticate')
+                ->assertHasErrors('data.password');
+
+            // Stay under the per-IP limit of 5 attempts a minute, as a slow or distributed guess would.
+            if ($attempt % 5 === 0) {
+                travel(61)->seconds();
+            }
+        }
+    };
+
+    it('pauses signing in to an account after too many failed password attempts', function () use ($failPasswordAttempts): void {
+        $user = User::factory()->create();
+
+        $component = Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue');
+
+        $failPasswordAttempts($component, EmailFirstLogin::MAX_FAILED_ATTEMPTS_PER_EMAIL);
+
+        $component->set('data.password', 'password')
+            ->call('authenticate')
+            ->assertNotified('Too many login attempts');
+
+        assertGuest();
+
+        travel(EmailFirstLogin::FAILED_ATTEMPTS_PER_EMAIL_DECAY_SECONDS)->seconds();
+
+        $component->set('data.password', 'password')
+            ->call('authenticate')
+            ->assertHasNoFormErrors();
+
+        assertAuthenticatedAs($user);
+    });
+
+    it('resets the failed password attempts after a successful sign-in', function () use ($failPasswordAttempts): void {
+        $user = User::factory()->create();
+
+        $component = Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue');
+
+        $failPasswordAttempts($component, EmailFirstLogin::MAX_FAILED_ATTEMPTS_PER_EMAIL - 1);
+
+        $component->set('data.password', 'password')
+            ->call('authenticate')
+            ->assertHasNoFormErrors();
+
+        Filament::auth()->logout();
+
+        travel(61)->seconds();
+
+        $component = Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue');
+
+        $failPasswordAttempts($component, 1);
+
+        $component->set('data.password', 'password')
+            ->call('authenticate')
+            ->assertNotNotified()
+            ->assertHasNoFormErrors();
+
+        assertAuthenticatedAs($user);
+    });
 });
 
 describe('remember me', function (): void {

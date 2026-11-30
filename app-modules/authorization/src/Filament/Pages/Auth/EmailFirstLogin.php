@@ -41,8 +41,10 @@ use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
 use App\Models\User;
+use CanyonGBS\Common\Support\ClientIp;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -51,6 +53,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\IconPosition;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Query\Expression;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -63,6 +66,14 @@ class EmailFirstLogin extends Login
     public const SWITCH_TENANT_URL = 'aidingappmobile://switch-tenant';
 
     public const GOOGLE_SSO_UNAVAILABLE_IN_MOBILE_APP_MESSAGE = "Google sign-in isn't available in the mobile app - please use another sign-in method.";
+
+    /**
+     * Failed password attempts allowed per email before signing in to that account is paused. This
+     * applies across every IP address, so it is what stops a distributed guess against one account.
+     */
+    public const MAX_FAILED_ATTEMPTS_PER_EMAIL = 10;
+
+    public const FAILED_ATTEMPTS_PER_EMAIL_DECAY_SECONDS = 15 * 60;
 
     protected string $view = 'authorization::email-first-login';
 
@@ -95,6 +106,39 @@ class EmailFirstLogin extends Login
             $this->getRememberFormComponent()
                 ->visible(fn (): bool => $this->step === 'password'),
         ]);
+    }
+
+    /**
+     * Adds a per-email limit on failed password attempts on top of Filament's per-IP limit.
+     */
+    public function authenticate(): ?LoginResponse
+    {
+        $failedAttemptsKey = $this->getFailedAttemptsPerEmailKey();
+
+        if (RateLimiter::tooManyAttempts($failedAttemptsKey, self::MAX_FAILED_ATTEMPTS_PER_EMAIL)) {
+            $this->getRateLimitedNotification(new TooManyRequestsException(
+                component: static::class,
+                method: 'authenticate',
+                ip: ClientIp::resolve(request()),
+                secondsUntilAvailable: RateLimiter::availableIn($failedAttemptsKey),
+            ))?->send();
+
+            return null;
+        }
+
+        try {
+            $response = parent::authenticate();
+        } catch (ValidationException $exception) {
+            RateLimiter::hit($failedAttemptsKey, self::FAILED_ATTEMPTS_PER_EMAIL_DECAY_SECONDS);
+
+            throw $exception;
+        }
+
+        if ($response) {
+            RateLimiter::clear($failedAttemptsKey);
+        }
+
+        return $response;
     }
 
     /**
@@ -230,6 +274,25 @@ class EmailFirstLogin extends Login
         $googleSsoSettings = app(GoogleSsoSettings::class);
 
         return $googleSsoSettings->is_enabled && filled($googleSsoSettings->client_id);
+    }
+
+    /**
+     * Keys Livewire's per-IP limits on the visitor's real address; requests arrive through
+     * Cloudflare, so the default `request()->ip()` would be a shared Cloudflare edge address.
+     *
+     * @param  string  $method Always resolved by the trait's callers before the key is built.
+     * @param  string|null  $component
+     */
+    protected function getRateLimitKey($method, $component = null): string
+    {
+        $component ??= static::class;
+
+        return 'livewire-rate-limiter:' . sha1($component . '|' . $method . '|' . ClientIp::resolve(request()));
+    }
+
+    protected function getFailedAttemptsPerEmailKey(): string
+    {
+        return 'login-failed-attempts:' . sha1(Str::lower((string) ($this->data['email'] ?? '')));
     }
 
     protected function throwFailureValidationException(): never
