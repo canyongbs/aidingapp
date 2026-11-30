@@ -78,7 +78,7 @@ class PortalAuthentication extends Model
     public function prunable(): Builder
     {
         return static::query()
-            ->where('created_at', '<', now()->subMonth());
+            ->where('created_at', '<', now()->subMonthNoOverflow());
     }
 
     /**
