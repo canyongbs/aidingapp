@@ -38,6 +38,12 @@ use AidingApp\Authorization\Filament\Pages\Auth\EmailFirstLogin;
 use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
+use AidingApp\Contact\Models\Contact;
+use AidingApp\Portal\Actions\RequestKnowledgeManagementPortalAuthentication;
+use AidingApp\Portal\Models\PortalAuthentication;
+use AidingApp\Portal\Notifications\AuthenticatePortalNotification;
+use AidingApp\Portal\Settings\PortalSettings;
+use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
 use App\Models\User;
 use CanyonGBS\Common\Support\ClientIp;
 use Dom\HTMLDocument;
@@ -47,14 +53,22 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
 use function Pest\Laravel\travel;
+
+$enablePortal = function (bool $isEnabled): void {
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = $isEnabled;
+    $portalSettings->save();
+};
 
 $configureSso = function (bool $isAzureEnabled, bool $isGoogleEnabled): void {
     $azureSsoSettings = app(AzureSsoSettings::class);
@@ -544,6 +558,169 @@ describe('single sign-on', function () use ($configureSso): void {
             ->call('backToEmailStep')
             ->assertSet('step', 'email')
             ->assertSet('ssoLoginHint', null);
+    });
+});
+
+describe('portal handoff', function () use ($enablePortal): void {
+    it('sends a contact a portal sign-in code and hands them off to the portal', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(true);
+
+        $contact = Contact::factory()->create(['email' => 'contact@example.com']);
+
+        expect(PortalAuthentication::query()->count())->toBe(0)
+            ->and(session()->has(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toBeFalse();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', 'contact@example.com')
+            ->call('continue')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(route('portal.show'));
+
+        $authentication = PortalAuthentication::query()->sole();
+
+        expect($authentication->educatable_id)->toBe($contact->getKey())
+            ->and(session(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toMatchArray([
+                'email' => 'contact@example.com',
+                'message' => "We've sent an authentication code to contact@example.com.",
+            ])
+            ->and(parse_url(session(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY)['url'], PHP_URL_PATH))
+            ->toBe("/api/portal/authenticate/{$authentication->getKey()}");
+
+        Notification::assertSentOnDemandTimes(AuthenticatePortalNotification::class, 1);
+
+        assertGuest();
+    });
+
+    it('sends a contact to the password step when the portal is disabled', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(false);
+
+        Contact::factory()->create(['email' => 'contact@example.com']);
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', 'contact@example.com')
+            ->call('continue')
+            ->assertNoRedirect()
+            ->assertSet('step', 'password');
+
+        expect(PortalAuthentication::query()->count())->toBe(0)
+            ->and(session()->has(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toBeFalse();
+
+        Notification::assertNothingSent();
+    });
+
+    it('keeps a contact on the email step when a code was recently sent', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(true);
+
+        $contact = Contact::factory()->create(['email' => 'contact@example.com']);
+
+        app(RequestKnowledgeManagementPortalAuthentication::class)($contact, $contact->email);
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', 'contact@example.com')
+            ->call('continue')
+            ->assertHasErrors(['data.email' => 'A code was recently sent to this email address. Please wait a moment before requesting another.'])
+            ->assertNoRedirect()
+            ->assertSet('step', 'email');
+
+        expect(PortalAuthentication::query()->count())->toBe(1)
+            ->and(session()->has(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toBeFalse();
+
+        Notification::assertSentOnDemandTimes(AuthenticatePortalNotification::class, 1);
+    });
+
+    it('takes a contact already signed in to the portal straight there without sending a code', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(true);
+
+        $contact = Contact::factory()->create(['email' => 'contact@example.com']);
+
+        actingAs($contact, 'contact');
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', 'contact@example.com')
+            ->call('continue')
+            ->assertRedirect(route('portal.show'));
+
+        expect(PortalAuthentication::query()->count())->toBe(0)
+            ->and(session()->has(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toBeFalse()
+            ->and(auth('contact')->user()?->is($contact))->toBeTrue();
+
+        Notification::assertNothingSent();
+    });
+
+    it('signs out a different contact signed in to the portal before handing off', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(true);
+
+        $signedInContact = Contact::factory()->create();
+        $signedInContact->createToken('knowledge-management-portal-access-token');
+
+        $contact = Contact::factory()->create(['email' => 'contact@example.com']);
+
+        actingAs($signedInContact, 'contact');
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', 'contact@example.com')
+            ->call('continue')
+            ->assertRedirect(route('portal.show'));
+
+        expect(auth('contact')->check())->toBeFalse()
+            ->and($signedInContact->tokens()->count())->toBe(0)
+            ->and(PortalAuthentication::query()->sole()->educatable_id)->toBe($contact->getKey())
+            ->and(session(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY)['email'] ?? null)->toBe('contact@example.com');
+
+        Notification::assertSentOnDemandTimes(AuthenticatePortalNotification::class, 1);
+    });
+
+    it('keeps a different contact signed in when a code was recently sent', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(true);
+
+        $signedInContact = Contact::factory()->create();
+        $signedInContact->createToken('knowledge-management-portal-access-token');
+
+        $contact = Contact::factory()->create(['email' => 'contact@example.com']);
+
+        app(RequestKnowledgeManagementPortalAuthentication::class)($contact, $contact->email);
+
+        actingAs($signedInContact, 'contact');
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', 'contact@example.com')
+            ->call('continue')
+            ->assertHasErrors('data.email')
+            ->assertNoRedirect();
+
+        expect(auth('contact')->user()?->is($signedInContact))->toBeTrue()
+            ->and($signedInContact->tokens()->count())->toBe(1);
+    });
+
+    it('signs in a user rather than a contact with the same email', function () use ($enablePortal): void {
+        Notification::fake();
+
+        $enablePortal(true);
+
+        $user = User::factory()->create(['email' => 'shared@example.com']);
+        Contact::factory()->create(['email' => 'shared@example.com']);
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->assertNoRedirect()
+            ->assertSet('step', 'password');
+
+        expect(PortalAuthentication::query()->count())->toBe(0);
+
+        Notification::assertNothingSent();
     });
 });
 

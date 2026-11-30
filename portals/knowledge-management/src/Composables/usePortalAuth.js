@@ -151,6 +151,18 @@ export function usePortalAuth() {
         requestCode(formData, node, done);
     }
 
+    /**
+     * Opens the code step for a sign-in started elsewhere (the staff sign-in page), where the code
+     * has already been sent. Verifying the code then follows the normal flow.
+     */
+    function resumeRequestedAuthentication({ email, url, message }) {
+        authentication.value.email = email;
+        authentication.value.isRequested = true;
+        authentication.value.requestedMessage = message;
+        authentication.value.url = url;
+        authentication.value.registrationAllowed = false;
+    }
+
     function logout() {
         const { removeToken } = useTokenStore();
 
@@ -164,5 +176,5 @@ export function usePortalAuth() {
         });
     }
 
-    return { authentication, authenticate, logout };
+    return { authentication, authenticate, resumeRequestedAuthentication, logout };
 }

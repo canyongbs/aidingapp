@@ -125,7 +125,7 @@
 
     const { themeStyles } = usePortalTheme();
 
-    const { authentication, authenticate, logout } = usePortalAuth();
+    const { authentication, authenticate, resumeRequestedAuthentication, logout } = usePortalAuth();
 
     const isNavigating = useIsDataLoading();
 
@@ -306,6 +306,11 @@
         } catch {
             // Initial navigation failed (e.g. unauthenticated); the sign-in screen handles it.
         } finally {
+            if (config.pendingAuthentication && !userIsAuthenticated.value) {
+                resumeRequestedAuthentication(config.pendingAuthentication);
+                showLogin.value = true;
+            }
+
             loading.value = false;
         }
     });
