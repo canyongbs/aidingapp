@@ -34,19 +34,14 @@
 </COPYRIGHT>
 */
 
-use AidingApp\Authorization\Models\Permission;
-use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\ServiceManagement\Models\Advisory;
 use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use AidingApp\ServiceManagement\Models\AdvisoryUpdate;
-use App\Features\AdvisoryPermissionConsolidationFeature;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
-
-use Spatie\Permission\PermissionRegistrar;
 
 $abilities = [
     'viewAny' => ['viewAny', 'view-any', false],
@@ -72,21 +67,4 @@ it('is governed by the advisories permissions', function (string $ability, strin
 
     expect($inspect(User::factory()->create(), $ability, $arguments)->denied())->toBeTrue()
         ->and($inspect(User::factory()->create()->givePermissionTo("advisories.{$action}"), $ability, $arguments)->allowed())->toBeTrue();
-})->with($abilities);
-
-// TODO: Cleanup Task (advisories-permission-consolidation): delete this test, the feature will always be active
-it('is governed by the advisory_update permissions while the advisories permission consolidation is inactive', function (string $ability, string $action, bool $forRecord) use ($inspect): void {
-    AdvisoryPermissionConsolidationFeature::deactivate();
-
-    $legacyPermission = Permission::factory()->create([
-        'name' => "advisory_update.{$action}",
-        'guard_name' => 'web',
-        'group_id' => PermissionGroup::create(['name' => 'Advisory Update'])->getKey(),
-    ]);
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-    $arguments = $forRecord ? AdvisoryUpdate::factory()->for(Advisory::factory()->for(AdvisoryStatus::factory()->open(), 'status'))->make() : AdvisoryUpdate::class;
-
-    expect($inspect(User::factory()->create()->givePermissionTo("advisories.{$action}"), $ability, $arguments)->denied())->toBeTrue()
-        ->and($inspect(User::factory()->create()->givePermissionTo($legacyPermission), $ability, $arguments)->allowed())->toBeTrue();
 })->with($abilities);
