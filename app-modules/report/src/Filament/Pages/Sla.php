@@ -107,10 +107,10 @@ class Sla extends Dashboard
                     ...$this->serviceRequestTypeFilterComponents(),
                     DatePicker::make('startDate')
                         ->native(false)
-                        ->default(now()->subMonths(12)->startOfDay())
+                        ->default(now()->subMonthsNoOverflow(12)->startOfDay())
                         ->afterStateHydrated(function (callable $set, mixed $state): void {
                             if (blank($state)) {
-                                $set('startDate', now()->subMonths(12)->startOfDay()->toDateTimeString());
+                                $set('startDate', now()->subMonthsNoOverflow(12)->startOfDay()->toDateTimeString());
                             }
                         })
                         ->maxDate(fn (Get $get): mixed => $get('endDate') ?: now())
