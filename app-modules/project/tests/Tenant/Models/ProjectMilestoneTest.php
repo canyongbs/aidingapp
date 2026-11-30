@@ -44,7 +44,7 @@ it('does not allow two live milestones in the same pipeline with titles that dif
     ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review']);
 
     expect(fn () => ProjectMilestone::factory()->for($pipeline)->create(['title' => 'DESIGN REVIEW']))
-        ->toThrow(UniqueConstraintViolationException::class);
+        ->toThrow(UniqueConstraintViolationException::class, 'project_milestones_title_unique');
 });
 
 it('allows milestones in different pipelines to share a title', function (): void {

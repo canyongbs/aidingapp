@@ -41,7 +41,7 @@ it('does not allow two live projects with names that differ only by case', funct
     Project::factory()->create(['name' => 'Campus Renovation']);
 
     expect(fn () => Project::factory()->create(['name' => 'CAMPUS RENOVATION']))
-        ->toThrow(UniqueConstraintViolationException::class);
+        ->toThrow(UniqueConstraintViolationException::class, 'projects_name_unique');
 });
 
 it('allows a live project to reuse the name of a soft-deleted project', function (): void {
