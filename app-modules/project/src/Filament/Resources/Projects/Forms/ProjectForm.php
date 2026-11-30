@@ -37,7 +37,6 @@
 namespace AidingApp\Project\Filament\Resources\Projects\Forms;
 
 use AidingApp\Project\Models\Project;
-use App\Features\ProjectNameUniquenessFeature;
 use App\Filament\Forms\Components\IconSelect;
 use CanyonGBS\Common\Enums\Color;
 use CanyonGBS\Common\Filament\Forms\Components\ColorSelect;
@@ -65,12 +64,7 @@ class ProjectForm
                     TextInput::make('name')
                         ->required()
                         ->string()
-                        // TODO: Cleanup Task (project-and-milestone-name-uniqueness): replace this `when()` with `->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())` once the flag is removed.
-                        ->when(
-                            ProjectNameUniquenessFeature::active(),
-                            fn (TextInput $input): TextInput => $input->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
-                            fn (TextInput $input): TextInput => $input->unique(ignoreRecord: true),
-                        )
+                        ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
                         ->maxLength(255),
                     Textarea::make('description')
                         ->string()

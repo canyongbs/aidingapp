@@ -39,7 +39,6 @@ namespace AidingApp\Project\Filament\Actions;
 use AidingApp\Project\Models\Pipeline;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
-use App\Features\ProjectMilestoneTitleUniquenessFeature;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
@@ -89,16 +88,12 @@ class CreateProjectMilestoneAction
             TextInput::make('title')
                 ->required()
                 ->maxLength(255)
-                // TODO: Cleanup Task (project-and-milestone-name-uniqueness): replace this `when()` with `->unique(table: ProjectMilestone::class, modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('pipeline_id', $pipelineId)->ignore($ignoreMilestoneId)->withoutTrashed())` once the flag is removed.
-                ->when(
-                    ProjectMilestoneTitleUniquenessFeature::active(),
-                    fn (TextInput $input): TextInput => $input->unique(
-                        table: ProjectMilestone::class,
-                        modifyRuleUsing: fn (Unique $rule): Unique => $rule
-                            ->where('pipeline_id', $pipelineId)
-                            ->ignore($ignoreMilestoneId)
-                            ->withoutTrashed(),
-                    ),
+                ->unique(
+                    table: ProjectMilestone::class,
+                    modifyRuleUsing: fn (Unique $rule): Unique => $rule
+                        ->where('pipeline_id', $pipelineId)
+                        ->ignore($ignoreMilestoneId)
+                        ->withoutTrashed(),
                 ),
             Textarea::make('description')
                 ->required()

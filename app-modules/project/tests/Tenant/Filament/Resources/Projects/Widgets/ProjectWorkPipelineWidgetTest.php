@@ -42,11 +42,9 @@ use AidingApp\Project\Models\PipelineEntry;
 use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
-use App\Features\ProjectMilestoneTitleUniquenessFeature;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Tables\Columns\Column;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -542,21 +540,5 @@ describe('milestone title uniqueness', function (): void {
             ->assertHasNoActionErrors();
 
         expect($milestone->refresh()->title)->toBe('design review');
-    });
-
-    it('does not apply the unique form rule when the feature is inactive', function (): void {
-        ProjectMilestoneTitleUniquenessFeature::deactivate();
-
-        $project = Project::factory()->create();
-        $pipeline = Pipeline::factory()->for($project)->create();
-        ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review']);
-
-        expect(fn () => Livewire::test(ProjectWorkPipelineWidget::class, ['record' => $project])
-            ->set('selectedPipelineId', $pipeline->getKey())
-            ->callTableAction('createMilestone', data: [
-                'title' => 'Design Review',
-                'description' => 'Duplicate',
-            ]))
-            ->toThrow(UniqueConstraintViolationException::class);
     });
 });
