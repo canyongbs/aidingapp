@@ -77,20 +77,20 @@ class ContactGrowthChart extends ChartWidget
                     ->toBase()
                     ->selectRaw('date_trunc(\'month\', created_at) as month')
                     ->selectRaw('count(*) as total')
-                    ->where('created_at', '>', now()->subYear())
+                    ->where('created_at', '>', now()->subYearNoOverflow())
                     ->groupBy('month')
                     ->orderBy('month')
                     ->pluck('total', 'month');
 
                 $runningTotal = Contact::query()
                     ->withoutArchived()
-                    ->where('created_at', '<', now()->subYear())
+                    ->where('created_at', '<', now()->subYearNoOverflow())
                     ->count();
 
                 $runningTotalPerMonth = [];
 
                 foreach (range(11, 0) as $month) {
-                    $month = Carbon::now()->subMonths($month);
+                    $month = Carbon::now()->subMonthsNoOverflow($month);
 
                     $runningTotal += $totalCreatedPerMonth[$month->startOfMonth()->toDateTimeString()] ?? 0;
 

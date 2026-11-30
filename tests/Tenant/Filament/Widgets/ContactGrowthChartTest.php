@@ -36,6 +36,7 @@
 
 use AidingApp\Contact\Models\Contact;
 use App\Filament\Widgets\ContactGrowthChart;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
@@ -53,4 +54,16 @@ it('excludes archived contacts', function (): void {
     expect($data['datasets'][0]['data'])->toHaveCount(12)
         ->and(end($data['datasets'][0]['data']))->toBe(3)
         ->and($data['datasets'][0]['data'][0])->toBe(1);
+});
+
+it('lists twelve distinct months when today is the last day of a longer month', function (): void {
+    asSuperAdmin();
+
+    Carbon::setTestNow('2026-11-30 12:00:00');
+
+    $data = (fn () => $this->getData())->call(Livewire::test(ContactGrowthChart::class)->instance());
+
+    expect($data['labels'])->toHaveCount(12)
+        ->toContain('Feb 2026')
+        ->and(array_unique($data['labels']))->toHaveCount(12);
 });
