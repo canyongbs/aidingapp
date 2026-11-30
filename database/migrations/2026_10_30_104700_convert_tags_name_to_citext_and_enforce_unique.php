@@ -34,36 +34,19 @@
 </COPYRIGHT>
 */
 
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    /*
-     * TODO: Cleanup Task (tag-name-uniqueness): once this migration has run on every tenant:
-     * - remove the `FixesDuplicateNames` trait, the `$chunkSize`, `$usesSoftDeletes` and `$groupByColumns` properties, and the `fixDuplicates()` / `revertDuplicates()` calls
-     * - keep the citext column conversion and the unique index, they are permanent
-     */
-    use FixesDuplicateNames;
-
     private string $table = 'tags';
 
     private string $column = 'name';
 
-    private int $chunkSize = 500;
-
-    private bool $usesSoftDeletes = false;
-
-    /** @var array<int, string> */
-    private array $groupByColumns = ['type'];
-
     public function up(): void
     {
         DB::transaction(function (): void {
-            $this->fixDuplicates();
-
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
 
             Schema::table($this->table, function (Blueprint $table): void {
@@ -79,8 +62,6 @@ return new class () extends Migration {
             DB::statement("DROP INDEX IF EXISTS {$this->table}_type_name_unique");
 
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE text");
-
-            $this->revertDuplicates();
         });
     }
 };
