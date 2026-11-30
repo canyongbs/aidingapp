@@ -599,11 +599,11 @@ describe('hidden column search', function (): void {
     it('can search users by preferred name', function (): void {
         asSuperAdmin();
 
-        $matchingUser = User::factory()->create(['preferred_name' => 'Ace']);
-        $nonMatchingUser = User::factory()->create(['preferred_name' => 'Bee']);
+        $matchingUser = User::factory()->create(['preferred_name' => 'Qwertzuiop']);
+        $nonMatchingUser = User::factory()->create(['preferred_name' => 'Zxcvbnmasd']);
 
         Livewire::test(ListUsers::class)
-            ->searchTable('Ace')
+            ->searchTable('Qwertzuiop')
             ->assertCanSeeTableRecords([$matchingUser])
             ->assertCanNotSeeTableRecords([$nonMatchingUser]);
     });
