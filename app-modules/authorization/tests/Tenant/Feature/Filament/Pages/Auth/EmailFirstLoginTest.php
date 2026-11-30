@@ -39,11 +39,13 @@ use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
 use App\Models\User;
+use CanyonGBS\Common\Support\ClientIp;
 use Dom\HTMLDocument;
 use Filament\Facades\Filament;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
@@ -226,6 +228,85 @@ it('rate limits repeated calls to continue', function (): void {
     }
 
     $component->call('continue')->assertNotified('Too many login attempts');
+});
+
+describe('visitor IP address', function (): void {
+    // Requests arrive through Cloudflare: the last X-Forwarded-For hop is the Cloudflare edge,
+    // and CF-Connecting-IP is the visitor.
+    $throughCloudflare = function (string $visitorIp, string $edgeIp): void {
+        Cache::put(ClientIp::CACHE_KEY, ClientIp::CLOUDFLARE_IP_RANGES);
+
+        // Livewire only applies test headers to the initial render, so later calls need the request rebound.
+        app()->rebinding('request', function (Application $app, Request $request) use ($visitorIp, $edgeIp): void {
+            $request->headers->set('X-Forwarded-For', $edgeIp);
+            $request->headers->set('CF-Connecting-IP', $visitorIp);
+        });
+    };
+
+    $continueToPasswordStep = fn (): Testable => Livewire::test(EmailFirstLogin::class)
+        ->set('data.email', 'nobody@example.com')
+        ->call('continue');
+
+    // A throttled Continue stays on the email step and a throttled password attempt is told to wait;
+    // an unthrottled password attempt gets the usual failed-credentials error.
+    it('gives visitors behind the same Cloudflare edge separate limits on continuing', function () use ($throughCloudflare, $continueToPasswordStep): void {
+        $throughCloudflare(visitorIp: '203.0.113.10', edgeIp: '104.16.0.1');
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $continueToPasswordStep()->assertSet('step', 'password');
+        }
+
+        $continueToPasswordStep()->assertSet('step', 'email');
+
+        $throughCloudflare(visitorIp: '203.0.113.20', edgeIp: '104.16.0.1');
+
+        $continueToPasswordStep()->assertSet('step', 'password');
+    });
+
+    it('keeps a visitor limited on continuing when their requests arrive through a different Cloudflare edge', function () use ($throughCloudflare, $continueToPasswordStep): void {
+        $throughCloudflare(visitorIp: '203.0.113.10', edgeIp: '104.16.0.1');
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $continueToPasswordStep()->assertSet('step', 'password');
+        }
+
+        $throughCloudflare(visitorIp: '203.0.113.10', edgeIp: '172.64.0.1');
+
+        $continueToPasswordStep()->assertSet('step', 'email');
+    });
+
+    it('gives visitors behind the same Cloudflare edge separate limits on password attempts', function () use ($throughCloudflare, $continueToPasswordStep): void {
+        $throughCloudflare(visitorIp: '203.0.113.10', edgeIp: '104.16.0.1');
+
+        $component = $continueToPasswordStep()->set('data.password', 'not-the-password');
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $component->call('authenticate')->assertHasErrors('data.password');
+        }
+
+        $component->call('authenticate')->assertNotified('Too many login attempts');
+
+        $throughCloudflare(visitorIp: '203.0.113.20', edgeIp: '104.16.0.1');
+
+        $continueToPasswordStep()
+            ->set('data.password', 'not-the-password')
+            ->call('authenticate')
+            ->assertHasErrors('data.password');
+    });
+
+    it('keeps a visitor limited on password attempts when their requests arrive through a different Cloudflare edge', function () use ($throughCloudflare, $continueToPasswordStep): void {
+        $throughCloudflare(visitorIp: '203.0.113.10', edgeIp: '104.16.0.1');
+
+        $component = $continueToPasswordStep()->set('data.password', 'not-the-password');
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $component->call('authenticate')->assertHasErrors('data.password');
+        }
+
+        $throughCloudflare(visitorIp: '203.0.113.10', edgeIp: '172.64.0.1');
+
+        $component->call('authenticate')->assertNotified('Too many login attempts');
+    });
 });
 
 describe('failed attempts per email', function (): void {

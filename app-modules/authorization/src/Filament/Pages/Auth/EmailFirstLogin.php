@@ -52,7 +52,6 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\IconPosition;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -159,8 +158,9 @@ class EmailFirstLogin extends Login
 
         $this->googleSsoUnavailableInMobileApp = false;
 
+        // `email` is citext, so this is case-insensitive and uses its unique index.
         $user = User::query()
-            ->where(new Expression('lower(email)'), Str::lower($data['email']))
+            ->where('email', $data['email'])
             ->first();
 
         if ($user?->is_external) {
