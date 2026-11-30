@@ -37,11 +37,9 @@
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages\ListAssetStatuses;
 use AidingApp\InventoryManagement\Models\AssetStatus;
 use AidingApp\InventoryManagement\Models\AssetType;
-use App\Features\AssetNameUniquenessFeature;
 use App\Models\User;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -117,21 +115,5 @@ describe('edit action', function (): void {
             ->assertHasNoFormErrors();
 
         expect($assetStatus->refresh()->name)->toBe('Reserved');
-    });
-});
-
-// TODO: Cleanup Task (asset-type-status-and-location-name-uniqueness): delete this describe and the test within
-describe('name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        AssetNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        AssetStatus::factory()->create(['name' => 'Reserved']);
-        $assetStatus = AssetStatus::factory()->create(['name' => 'Retired']);
-
-        expect(fn () => Livewire::test(ListAssetStatuses::class)
-            ->callAction(TestAction::make(EditAction::class)->table($assetStatus), data: ['name' => 'Reserved']))
-            ->toThrow(UniqueConstraintViolationException::class);
     });
 });

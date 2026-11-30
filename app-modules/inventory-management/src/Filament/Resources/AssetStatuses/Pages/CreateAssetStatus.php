@@ -38,7 +38,6 @@ namespace AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages;
 
 use AidingApp\InventoryManagement\Enums\SystemAssetStatusClassification;
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
-use App\Features\AssetNameUniquenessFeature;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\CreateRecord;
@@ -57,11 +56,7 @@ class CreateAssetStatus extends CreateRecord
                     ->required()
                     ->maxLength(255)
                     ->string()
-                    // TODO: Cleanup Task (asset-type-status-and-location-name-uniqueness): replace this `when()` with `->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed())` once the flag is removed.
-                    ->when(
-                        AssetNameUniquenessFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
-                    ),
+                    ->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
                 Select::make('classification')
                     ->options(SystemAssetStatusClassification::class)
                     ->enum(SystemAssetStatusClassification::class)
