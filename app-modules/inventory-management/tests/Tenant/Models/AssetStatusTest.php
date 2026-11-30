@@ -41,7 +41,7 @@ it('does not allow two live asset statuses with names that differ only by case',
     AssetStatus::factory()->create(['name' => 'In Repair']);
 
     expect(fn () => AssetStatus::factory()->create(['name' => 'IN REPAIR']))
-        ->toThrow(UniqueConstraintViolationException::class);
+        ->toThrow(UniqueConstraintViolationException::class, 'asset_statuses_name_unique');
 });
 
 it('allows a live asset status to reuse the name of a soft-deleted asset status', function (): void {

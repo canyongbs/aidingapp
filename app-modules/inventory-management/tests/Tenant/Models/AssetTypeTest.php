@@ -41,7 +41,7 @@ it('does not allow two live asset types with names that differ only by case', fu
     AssetType::factory()->create(['name' => 'Storage']);
 
     expect(fn () => AssetType::factory()->create(['name' => 'STORAGE']))
-        ->toThrow(UniqueConstraintViolationException::class);
+        ->toThrow(UniqueConstraintViolationException::class, 'asset_types_name_unique');
 });
 
 it('allows a live asset type to reuse the name of a soft-deleted asset type', function (): void {
