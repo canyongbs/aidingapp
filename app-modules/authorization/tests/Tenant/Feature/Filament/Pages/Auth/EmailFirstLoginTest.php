@@ -35,14 +35,43 @@
 */
 
 use AidingApp\Authorization\Filament\Pages\Auth\EmailFirstLogin;
+use AidingApp\Authorization\Settings\AzureSsoSettings;
+use AidingApp\Authorization\Settings\GoogleSsoSettings;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
+
+$configureSso = function (bool $isAzureEnabled, bool $isGoogleEnabled): void {
+    $azureSsoSettings = app(AzureSsoSettings::class);
+    $azureSsoSettings->is_enabled = $isAzureEnabled;
+    $azureSsoSettings->client_id = 'azure-client-id';
+    $azureSsoSettings->save();
+
+    $googleSsoSettings = app(GoogleSsoSettings::class);
+    $googleSsoSettings->is_enabled = $isGoogleEnabled;
+    $googleSsoSettings->client_id = 'google-client-id';
+    $googleSsoSettings->save();
+};
+
+$testInMobileApp = function (): Testable {
+    $userAgent = 'Mozilla/5.0 ' . EmailFirstLogin::MOBILE_APP_USER_AGENT_TOKEN . '/1.0';
+
+    // Livewire only applies these headers to the initial render, so later calls need the request rebound.
+    app()->rebinding('request', function (Application $app, Request $request) use ($userAgent): void {
+        $request->headers->set('User-Agent', $userAgent);
+    });
+
+    return Livewire::withHeaders(['User-Agent' => $userAgent])->test(EmailFirstLogin::class);
+};
 
 it('starts on the email step', function (): void {
     Livewire::test(EmailFirstLogin::class)
@@ -203,10 +232,115 @@ describe('remember me', function (): void {
     });
 });
 
-describe('mobile app', function (): void {
-    it('shows the switch tenant control in the mobile app', function (): void {
-        Livewire::withHeaders(['User-Agent' => 'Mozilla/5.0 AidingAppMobile/1.0'])
-            ->test(EmailFirstLogin::class)
+describe('single sign-on', function () use ($configureSso): void {
+    it('routes an external user based on the available single sign-on providers', function (bool $isAzureEnabled, bool $isGoogleEnabled, Closure $assertRouting) use ($configureSso): void {
+        $configureSso($isAzureEnabled, $isGoogleEnabled);
+
+        $user = User::factory()->external()->create();
+
+        $component = Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue');
+
+        $assertRouting($component, $user);
+
+        assertGuest();
+    })->with([
+        'azure only redirects to azure' => [
+            true,
+            false,
+            fn (Testable $component, User $user) => $component
+                ->assertRedirect(route('socialite.redirect', ['provider' => 'azure', 'login_hint' => $user->email])),
+        ],
+        'google only redirects to google' => [
+            false,
+            true,
+            fn (Testable $component, User $user) => $component
+                ->assertRedirect(route('socialite.redirect', ['provider' => 'google', 'login_hint' => $user->email])),
+        ],
+        'azure and google offers a choice' => [
+            true,
+            true,
+            fn (Testable $component, User $user) => $component
+                ->assertNoRedirect()
+                ->assertSet('step', 'sso')
+                ->assertSchemaComponentHidden('password')
+                ->assertSchemaComponentHidden('remember')
+                ->assertActionVisible('azureSso')
+                ->assertActionHasUrl('azureSso', route('socialite.redirect', ['provider' => 'azure', 'login_hint' => $user->email]))
+                ->assertActionVisible('googleSso')
+                ->assertActionHasUrl('googleSso', route('socialite.redirect', ['provider' => 'google', 'login_hint' => $user->email])),
+        ],
+        'no provider says single sign-on is unavailable' => [
+            false,
+            false,
+            fn (Testable $component) => $component
+                ->assertNoRedirect()
+                ->assertSet('step', 'email')
+                ->assertNotified('Single sign-on is unavailable'),
+        ],
+    ]);
+
+    it('treats an enabled single sign-on provider without a client id as unavailable', function (string $settingsClass): void {
+        $settings = app($settingsClass);
+        $settings->is_enabled = true;
+        $settings->client_id = null;
+        $settings->save();
+
+        $user = User::factory()->external()->create();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->assertNoRedirect()
+            ->assertSet('step', 'email')
+            ->assertNotified('Single sign-on is unavailable');
+    })->with([
+        'azure' => [AzureSsoSettings::class],
+        'google' => [GoogleSsoSettings::class],
+    ]);
+
+    it('matches an external user by email regardless of case and hints the stored email', function () use ($configureSso): void {
+        $configureSso(isAzureEnabled: true, isGoogleEnabled: false);
+
+        $user = User::factory()->external()->create();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', Str::upper($user->email))
+            ->call('continue')
+            ->assertRedirect(route('socialite.redirect', ['provider' => 'azure', 'login_hint' => $user->email]));
+    });
+
+    it('still sends a local user to the password step when single sign-on is available', function () use ($configureSso): void {
+        $configureSso(isAzureEnabled: true, isGoogleEnabled: true);
+
+        $user = User::factory()->create();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->assertNoRedirect()
+            ->assertSet('step', 'password');
+    });
+
+    it('returns to the email step from the single sign-on choice when choosing to use a different email', function () use ($configureSso): void {
+        $configureSso(isAzureEnabled: true, isGoogleEnabled: true);
+
+        $user = User::factory()->external()->create();
+
+        Livewire::test(EmailFirstLogin::class)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->assertSet('step', 'sso')
+            ->call('backToEmailStep')
+            ->assertSet('step', 'email')
+            ->assertSet('ssoLoginHint', null);
+    });
+});
+
+describe('mobile app', function () use ($configureSso, $testInMobileApp): void {
+    it('shows the switch tenant control in the mobile app', function () use ($testInMobileApp): void {
+        $testInMobileApp()
             ->assertSeeHtml('href="' . EmailFirstLogin::SWITCH_TENANT_URL . '"');
     });
 
@@ -214,5 +348,31 @@ describe('mobile app', function (): void {
         Livewire::withHeaders(['User-Agent' => 'Mozilla/5.0'])
             ->test(EmailFirstLogin::class)
             ->assertDontSeeHtml(EmailFirstLogin::SWITCH_TENANT_URL);
+    });
+
+    it('redirects an external user to azure when google is also available', function () use ($configureSso, $testInMobileApp): void {
+        $configureSso(isAzureEnabled: true, isGoogleEnabled: true);
+
+        $user = User::factory()->external()->create();
+
+        $testInMobileApp()
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->assertRedirect(route('socialite.redirect', ['provider' => 'azure', 'login_hint' => $user->email]));
+    });
+
+    it('tells an external user that google sign-in is unavailable when it is the only provider', function () use ($configureSso, $testInMobileApp): void {
+        $configureSso(isAzureEnabled: false, isGoogleEnabled: true);
+
+        $user = User::factory()->external()->create();
+
+        $testInMobileApp()
+            ->assertDontSee(EmailFirstLogin::GOOGLE_SSO_UNAVAILABLE_IN_MOBILE_APP_MESSAGE)
+            ->set('data.email', $user->email)
+            ->call('continue')
+            ->assertNoRedirect()
+            ->assertNotNotified()
+            ->assertSet('step', 'email')
+            ->assertSee(EmailFirstLogin::GOOGLE_SSO_UNAVAILABLE_IN_MOBILE_APP_MESSAGE);
     });
 });

@@ -39,6 +39,7 @@
     use Illuminate\Support\Str;
 
     $onEmailStep = $this->step === 'email';
+    $onSsoStep = $this->step === 'sso';
 
     $themeSettings = app(ThemeSettings::class);
 
@@ -72,15 +73,30 @@
         <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
             @if ($onEmailStep)
                 Enter your email address to continue. We'll guide you to the right sign-in method based on your account.
+            @elseif ($onSsoStep)
+                Choose how you'd like to sign in.
             @else
                 Enter your password to finish signing in.
             @endif
         </p>
 
-        <form class="mt-6 flex flex-col gap-6" wire:submit="{{ $onEmailStep ? 'continue' : 'authenticate' }}">
+        <form
+            class="mt-6 flex flex-col gap-6"
+            @unless ($onSsoStep) wire:submit="{{ $onEmailStep ? 'continue' : 'authenticate' }}" @endunless
+        >
             {{ $this->form }}
 
             <x-filament::actions :actions="$this->getFormActions()" full-width />
+
+            @if ($onSsoStep)
+                <x-filament::actions :actions="[$this->azureSsoAction, $this->googleSsoAction]" full-width />
+            @endif
+
+            @if ($this->googleSsoUnavailableInMobileApp)
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ EmailFirstLogin::GOOGLE_SSO_UNAVAILABLE_IN_MOBILE_APP_MESSAGE }}
+                </p>
+            @endif
 
             @unless ($onEmailStep)
                 <div class="flex justify-center">
