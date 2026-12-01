@@ -31,18 +31,29 @@
     
     </COPYRIGHT>
 --}}
+@php
+    use Filament\Support\Facades\FilamentView;
+    use Filament\View\PanelsRenderHook;
+@endphp
+
 <x-filament-panels::layout.base :livewire="$livewire">
     <div class="safe-area-container flex min-h-screen w-full flex-col bg-gray-50 dark:bg-gray-950">
-        <div class="flex w-full flex-shrink-0 items-center justify-center border-b border-gray-200 p-4 dark:border-gray-700">
+        <div
+            class="flex w-full flex-shrink-0 items-center justify-center border-b border-gray-200 p-4 dark:border-white/10"
+        >
             <x-filament-panels::logo />
         </div>
 
-        <div class="mx-auto flex w-full max-w-screen-lg flex-1 items-center justify-center px-4 py-8 md:px-6 lg:px-8">
+        <main class="mx-auto flex w-full max-w-screen-lg flex-1 items-center justify-center px-4 py-8 md:px-6 lg:px-8">
             {{ $slot }}
-        </div>
+        </main>
 
-        <div class="flex w-full items-center justify-center py-4">
-            {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::FOOTER, scopes: $livewire->getRenderHookScopes()) }}
+        <div class="mx-auto w-full max-w-screen-lg px-4 md:px-6 lg:px-8">
+            <div
+                class="flex w-full items-center justify-center border-t border-gray-200 pt-6 pb-4 dark:border-white/10"
+            >
+                {{ FilamentView::renderHook(PanelsRenderHook::FOOTER, scopes: $livewire->getRenderHookScopes()) }}
+            </div>
         </div>
     </div>
 </x-filament-panels::layout.base>

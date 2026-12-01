@@ -34,14 +34,40 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
+use AidingApp\Contact\Models\Contact;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Cookie;
 
-use App\Support\AbstractFeatureFlag;
+it('queues the remembered email cookie for the user who logged in', function (): void {
+    $user = User::factory()->create(['email' => 'user@example.com']);
 
-class KnowledgeBaseCategoryNameUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+    expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME))->toBeNull();
+
+    app(RememberLastLoginEmail::class)(new Login('web', $user, false));
+
+    $cookie = Cookie::queued(RememberLastLoginEmail::COOKIE_NAME);
+
+    expect($cookie?->getValue())->toBe('user@example.com')
+        ->and($cookie?->isHttpOnly())->toBeTrue();
+});
+
+it('replaces the remembered email when a different user logs in', function (): void {
+    $firstUser = User::factory()->create(['email' => 'first@example.com']);
+    $secondUser = User::factory()->create(['email' => 'second@example.com']);
+
+    $listener = app(RememberLastLoginEmail::class);
+    $listener(new Login('web', $firstUser, false));
+    $listener(new Login('web', $secondUser, false));
+
+    expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME)?->getValue())->toBe('second@example.com');
+});
+
+it('does not remember the email of a contact signing in to the portal', function (): void {
+    $contact = Contact::factory()->create();
+
+    app(RememberLastLoginEmail::class)(new Login('contact', $contact, false));
+
+    expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME))->toBeNull();
+});

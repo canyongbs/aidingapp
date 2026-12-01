@@ -38,9 +38,11 @@ namespace AidingApp\Authorization\Providers;
 
 use AidingApp\Authorization\AuthorizationPlugin;
 use AidingApp\Authorization\Http\Controllers\Auth\LogoutController;
+use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\Role;
 use Filament\Panel;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -82,6 +84,11 @@ class AuthorizationServiceProvider extends ServiceProvider
         Event::listen(
             events: SocialiteWasCalled::class,
             listener: GoogleExtendSocialite::class . '@handle'
+        );
+
+        Event::listen(
+            events: Login::class,
+            listener: RememberLastLoginEmail::class,
         );
     }
 }

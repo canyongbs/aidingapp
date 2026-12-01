@@ -37,7 +37,6 @@
 namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages;
 
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
-use App\Features\KnowledgeBaseCategoryNameUniquenessFeature;
 use App\Filament\Forms\Components\IconSelect;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -57,11 +56,7 @@ class CreateKnowledgeBaseCategory extends CreateRecord
                     ->label('Name')
                     ->required()
                     ->string()
-                    // TODO: Cleanup Task (knowledge-base-category-name-uniqueness): replace this `when()` with `->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed())` once the flag is removed.
-                    ->when(
-                        KnowledgeBaseCategoryNameUniquenessFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
-                    ),
+                    ->unique(modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
                 IconSelect::make('icon'),
                 TextInput::make('slug')
                     ->regex('/^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*$/')
