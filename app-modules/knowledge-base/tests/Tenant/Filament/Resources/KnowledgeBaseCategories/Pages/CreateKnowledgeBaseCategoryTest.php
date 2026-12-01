@@ -38,10 +38,8 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Knowledge
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\CreateKnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseCategories\RequestFactories\CreateKnowledgeBaseCategoryRequestFactory;
-use App\Features\KnowledgeBaseCategoryNameUniquenessFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -157,21 +155,4 @@ it('allows creating a knowledge base category whose name is freed up by a soft-d
         'name' => 'getting started',
         'deleted_at' => null,
     ]);
-});
-
-describe('name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        KnowledgeBaseCategoryNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        KnowledgeBaseCategory::factory()->create(['name' => 'Getting Started']);
-
-        $request = CreateKnowledgeBaseCategoryRequestFactory::new()->state(['name' => 'Getting Started'])->create();
-
-        expect(fn () => Livewire::test(CreateKnowledgeBaseCategory::class)
-            ->fillForm($request)
-            ->call('create'))
-            ->toThrow(UniqueConstraintViolationException::class);
-    });
 });

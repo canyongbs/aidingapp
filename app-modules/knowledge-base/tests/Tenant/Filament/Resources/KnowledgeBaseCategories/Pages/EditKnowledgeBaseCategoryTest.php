@@ -39,14 +39,12 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\Edi
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\RelationManagers\SubCategoriesRelationManager;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseCategories\RequestFactories\EditKnowledgeBaseCategoryRequestFactory;
-use App\Features\KnowledgeBaseCategoryNameUniquenessFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -291,22 +289,4 @@ it('allows updating a knowledge base category to a name freed up by a soft-delet
         ->assertHasNoFormErrors();
 
     expect($knowledgeBaseCategory->refresh()->name)->toBe('getting started');
-});
-
-describe('name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        KnowledgeBaseCategoryNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        KnowledgeBaseCategory::factory()->create(['name' => 'Getting Started']);
-        $knowledgeBaseCategory = KnowledgeBaseCategory::factory()->create(['name' => 'Billing']);
-
-        expect(fn () => Livewire::test(EditKnowledgeBaseCategory::class, [
-            'record' => $knowledgeBaseCategory->getRouteKey(),
-        ])
-            ->fillForm(['name' => 'Getting Started'])
-            ->call('save'))
-            ->toThrow(UniqueConstraintViolationException::class);
-    });
 });
