@@ -219,6 +219,18 @@ it('returns to the email step when choosing to use a different email', function 
         ->assertSet('data.remember', true);
 });
 
+it('rejects a tampered non-string email on the password step without an error', function (): void {
+    Livewire::test(EmailFirstLogin::class)
+        ->set('data.email', 'user@example.com')
+        ->call('continue')
+        ->set('data.email', ['user@example.com'])
+        ->set('data.password', 'password')
+        ->call('authenticate')
+        ->assertHasErrors();
+
+    assertGuest();
+});
+
 it('rate limits repeated calls to continue', function (): void {
     $component = Livewire::test(EmailFirstLogin::class)
         ->set('data.email', 'user@example.com');

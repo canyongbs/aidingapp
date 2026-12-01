@@ -292,7 +292,10 @@ class EmailFirstLogin extends Login
 
     protected function getFailedAttemptsPerEmailKey(): string
     {
-        return 'login-failed-attempts:' . sha1(Str::lower((string) ($this->data['email'] ?? '')));
+        // Read before the form is validated, so a tampered request could send something other than a string.
+        $email = $this->data['email'] ?? null;
+
+        return 'login-failed-attempts:' . sha1(is_string($email) ? Str::lower($email) : '');
     }
 
     protected function throwFailureValidationException(): never
