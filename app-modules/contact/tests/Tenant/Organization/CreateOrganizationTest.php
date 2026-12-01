@@ -41,10 +41,14 @@ use AidingApp\Contact\Models\Organization;
 use AidingApp\Contact\Support\OrganizationDomainsLock;
 use AidingApp\Contact\Tests\Tenant\Organization\RequestFactories\CreateOrganizationRequestFactory;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertDatabaseMissing;
 use function Pest\Laravel\mock;
 
 test('Create Organization is gated with proper access control', function (): void {
@@ -118,78 +122,274 @@ test('validating that distinct domain is allowed', function (): void {
     $undoRepeaterFake();
 });
 
-test('if the domain is already in use then not be used second time.', function (): void {
+it('asks to confirm moving domains held by other organizations and saves nothing until confirmed', function (): void {
     $undoRepeaterFake = Repeater::fake();
 
     $user = User::factory()->create();
-
     $user->givePermissionTo('organization.view-any');
     $user->givePermissionTo('organization.create');
 
-    Organization::factory()
-        ->state([
-            'domains' => [
-                ['domain' => 'google.com'],
-                ['domain' => 'yahoo.com'],
-            ],
-        ])->create();
+    $archivedHolder = Organization::factory()->archived()->create(['name' => 'Archived College', 'domains' => [['domain' => 'archived.edu']]]);
+    $activeHolder = Organization::factory()->create(['name' => 'Active College', 'domains' => [['domain' => 'Active.edu'], ['domain' => 'kept.edu']]]);
 
-    $request = collect(CreateOrganizationRequestFactory::new()
-        ->state([
-            'domains' => [
-                ['domain' => 'yahoo.com'],
-            ],
-        ])->create());
+    $request = collect(CreateOrganizationRequestFactory::new()->state([
+        'name' => 'New College',
+        'domains' => [['domain' => 'archived.edu'], ['domain' => 'www.active.edu']],
+    ])->create());
 
     actingAs($user);
 
     Livewire::test(CreateOrganization::class)
         ->fillForm($request->toArray())
         ->call('create')
-        ->assertHasFormErrors([
-            'domains.0.domain',
-        ]);
+        ->assertActionMounted(TestAction::make('confirmDomainTransfer')->arguments(['conflicts' => [
+            ['domain' => 'Active.edu', 'organization_id' => $activeHolder->getKey(), 'organization_name' => 'Active College', 'is_archived' => false],
+            ['domain' => 'archived.edu', 'organization_id' => $archivedHolder->getKey(), 'organization_name' => 'Archived College', 'is_archived' => true],
+        ]]))
+        ->assertMountedActionModalSee([
+            'Reassign Domains?',
+            'The following domains are already assigned to other organizations:',
+            'Archived College',
+            '(Archived)',
+            'Reassign and Save',
+        ])
+        ->assertMountedActionModalSeeHtml('<strong>New College.</strong>');
+
+    assertDatabaseMissing(Organization::class, ['name' => 'New College']);
+
+    expect($archivedHolder->refresh()->domains)->toBe([['domain' => 'archived.edu']])
+        ->and($activeHolder->refresh()->domains)->toBe([['domain' => 'Active.edu'], ['domain' => 'kept.edu']]);
 
     $undoRepeaterFake();
 });
 
-test('a domain that only differs by case or www from one stored by another organization cannot be used', function (string $domain): void {
+it('uses the singular wording when one domain is held by another organization', function (): void {
     $undoRepeaterFake = Repeater::fake();
 
     $user = User::factory()->create();
-
     $user->givePermissionTo('organization.view-any');
     $user->givePermissionTo('organization.create');
 
-    Organization::factory()
-        ->state([
-            'domains' => [
-                ['domain' => 'Shared.edu'],
-            ],
-        ])->create();
+    Organization::factory()->create(['domains' => [['domain' => 'shared.edu']]]);
 
-    $request = collect(CreateOrganizationRequestFactory::new()
-        ->state([
-            'domains' => [
-                ['domain' => $domain],
-            ],
-        ])->create());
+    $request = collect(CreateOrganizationRequestFactory::new()->state(['domains' => [['domain' => 'shared.edu']]])->create());
 
     actingAs($user);
 
     Livewire::test(CreateOrganization::class)
         ->fillForm($request->toArray())
         ->call('create')
-        ->assertHasFormErrors([
-            'domains.0.domain',
-        ]);
+        ->assertActionMounted('confirmDomainTransfer')
+        ->assertMountedActionModalSee(['Reassign Domain?', 'This domain is already assigned to another organization:']);
 
     $undoRepeaterFake();
-})->with([
-    'lowercase' => 'shared.edu',
-    'uppercase' => 'SHARED.EDU',
-    'www prefix' => 'www.shared.edu',
-]);
+});
+
+it('moves the domains and creates the organization once the move is confirmed', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    $holder = Organization::factory()->archived()->create(['domains' => [['domain' => 'shared.edu']]]);
+
+    $request = collect(CreateOrganizationRequestFactory::new()->state(['name' => 'New College'])->create())
+        ->put('domains', [['domain' => 'shared.edu']]);
+
+    actingAs($user);
+
+    $component = Livewire::test(CreateOrganization::class)
+        ->fillForm($request->toArray())
+        ->call('create');
+
+    assertDatabaseMissing(Organization::class, ['name' => 'New College']);
+
+    $component
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertRedirect();
+
+    expect(Organization::query()->where('name', 'New College')->firstOrFail()->domains)->toBe([['domain' => 'shared.edu']])
+        ->and($holder->refresh()->domains)->toBeNull();
+
+    $undoRepeaterFake();
+});
+
+it('still asks to confirm when the confirmation flag is set without a confirmed dialog', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'shared.edu']]]);
+
+    $request = collect(CreateOrganizationRequestFactory::new()->state(['name' => 'New College'])->create())
+        ->put('domains', [['domain' => 'shared.edu']]);
+
+    actingAs($user);
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($request->toArray())
+        ->set('hasConfirmedDomainTransfer', true)
+        ->call('create')
+        ->assertActionMounted('confirmDomainTransfer');
+
+    assertDatabaseMissing(Organization::class, ['name' => 'New College']);
+
+    expect($holder->refresh()->domains)->toBe([['domain' => 'shared.edu']]);
+
+    $undoRepeaterFake();
+});
+
+it('changes nothing when the move is cancelled and asks again on the next save', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'shared.edu']]]);
+
+    $request = collect(CreateOrganizationRequestFactory::new()->state(['name' => 'New College'])->create())
+        ->put('domains', [['domain' => 'shared.edu']]);
+
+    actingAs($user);
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($request->toArray())
+        ->call('create')
+        ->unmountAction()
+        ->assertActionNotMounted('confirmDomainTransfer')
+        ->call('create')
+        ->assertActionMounted('confirmDomainTransfer');
+
+    assertDatabaseMissing(Organization::class, ['name' => 'New College']);
+
+    expect($holder->refresh()->domains)->toBe([['domain' => 'shared.edu']]);
+
+    $undoRepeaterFake();
+});
+
+it('asks again with the current domains when they changed before the move was confirmed', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    $holder = Organization::factory()->create(['name' => 'First College', 'domains' => [['domain' => 'shared.edu']]]);
+
+    $request = collect(CreateOrganizationRequestFactory::new()->state(['name' => 'New College'])->create())
+        ->put('domains', [['domain' => 'shared.edu']]);
+
+    actingAs($user);
+
+    $component = Livewire::test(CreateOrganization::class)
+        ->fillForm($request->toArray())
+        ->call('create')
+        ->assertActionMounted('confirmDomainTransfer');
+
+    $holder->update(['domains' => null]);
+    $newHolder = Organization::factory()->create(['name' => 'Second College', 'domains' => [['domain' => 'shared.edu']]]);
+
+    $component
+        ->callMountedAction()
+        ->assertActionMounted(TestAction::make('confirmDomainTransfer')->arguments(['conflicts' => [
+            ['domain' => 'shared.edu', 'organization_id' => $newHolder->getKey(), 'organization_name' => 'Second College', 'is_archived' => false],
+        ]]))
+        ->assertMountedActionModalSee('Second College');
+
+    assertDatabaseMissing(Organization::class, ['name' => 'New College']);
+
+    expect($newHolder->refresh()->domains)->toBe([['domain' => 'shared.edu']]);
+
+    $component->callMountedAction();
+
+    expect(Organization::query()->where('name', 'New College')->firstOrFail()->domains)->toBe([['domain' => 'shared.edu']])
+        ->and($newHolder->refresh()->domains)->toBeNull();
+
+    $undoRepeaterFake();
+});
+
+it('creates the organization without asking when no domain is held by another organization', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    $request = collect(CreateOrganizationRequestFactory::new()->state([
+        'name' => 'New College',
+        'domains' => [['domain' => 'unheld.edu']],
+    ])->create());
+
+    actingAs($user);
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($request->toArray())
+        ->call('create')
+        ->assertActionNotMounted('confirmDomainTransfer')
+        ->assertRedirect();
+
+    assertDatabaseHas(Organization::class, ['name' => 'New College']);
+
+    $undoRepeaterFake();
+});
+
+it('looks up the holders of all the domains together when showing the helper text', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    Organization::factory()->create(['name' => 'First College', 'domains' => [['domain' => 'first.edu']]]);
+    Organization::factory()->archived()->create(['name' => 'Second College', 'domains' => [['domain' => 'second.edu']]]);
+
+    actingAs($user);
+
+    $component = Livewire::test(CreateOrganization::class);
+
+    DB::connection()->flushQueryLog();
+    DB::connection()->enableQueryLog();
+
+    $component->fillForm(['domains' => [['domain' => 'first.edu'], ['domain' => 'www.second.edu'], ['domain' => 'unheld.edu']]]);
+
+    $lookedUpDomainCounts = collect(DB::connection()->getQueryLog())
+        ->filter(fn (array $query): bool => str_contains($query['query'], 'jsonb_array_elements_text'))
+        ->map(fn (array $query): int => count(json_decode((string) $query['bindings'][0], true)));
+
+    DB::connection()->disableQueryLog();
+
+    expect($lookedUpDomainCounts)->not->toBeEmpty()
+        ->and($lookedUpDomainCounts->every(fn (int $count): bool => $count > 1))->toBeTrue();
+
+    $component
+        ->assertSee('Currently assigned to First College')
+        ->assertSee('Currently assigned to Second College (Archived)');
+
+    $undoRepeaterFake();
+});
+
+it('shows which organization currently holds a domain', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    Organization::factory()->archived()->create(['name' => 'Archived College', 'domains' => [['domain' => 'shared.edu']]]);
+
+    actingAs($user);
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm(['domains' => [['domain' => 'shared.edu']]])
+        ->assertSee('Currently assigned to Archived College (Archived)');
+
+    $undoRepeaterFake();
+});
 
 test('check if the provided domain is invalid', function (string $domain): void {
     $undoRepeaterFake = Repeater::fake();
@@ -418,50 +618,4 @@ it('keeps the unique message when an active organization has the name', function
         ->assertHasFormErrors(['name' => 'unique']);
 
     expect($component->errors()->get('data.name'))->not->toContain('An archived organization with this name already exists.');
-});
-
-it('explains that an archived organization reserves the domain', function (): void {
-    $undoRepeaterFake = Repeater::fake();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo('organization.view-any');
-    $user->givePermissionTo('organization.create');
-
-    Organization::factory()->archived()->create(['domains' => [['domain' => 'archived-domain.com']]]);
-
-    $request = collect(CreateOrganizationRequestFactory::new()->state(['domains' => [['domain' => 'archived-domain.com']]])->create());
-
-    actingAs($user);
-
-    $component = Livewire::test(CreateOrganization::class)
-        ->fillForm($request->toArray())
-        ->call('create')
-        ->assertHasFormErrors(['domains.0.domain' => 'This domain is reserved by an archived organization.']);
-
-    expect($component->errors()->get('data.domains.0.domain'))->toBe(['This domain is reserved by an archived organization.']);
-
-    $undoRepeaterFake();
-});
-
-it('keeps the in-use message when an active organization has the domain', function (): void {
-    $undoRepeaterFake = Repeater::fake();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo('organization.view-any');
-    $user->givePermissionTo('organization.create');
-
-    Organization::factory()->create(['domains' => [['domain' => 'active-domain.com']]]);
-
-    $request = collect(CreateOrganizationRequestFactory::new()->state(['domains' => [['domain' => 'active-domain.com']]])->create());
-
-    actingAs($user);
-
-    $component = Livewire::test(CreateOrganization::class)
-        ->fillForm($request->toArray())
-        ->call('create')
-        ->assertHasFormErrors(['domains.0.domain' => 'This domain is already in use and may not be used a second time.']);
-
-    expect($component->errors()->get('data.domains.0.domain'))->not->toContain('This domain is reserved by an archived organization.');
-
-    $undoRepeaterFake();
 });
