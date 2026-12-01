@@ -222,6 +222,10 @@ html.dark .treeselect .treeselect-input__tags-element:hover .treeselect-input__t
             env(safe-area-inset-left);
     }
 
+    & .fi-simple-layout-header {
+        @apply top-[env(safe-area-inset-top)] end-[env(safe-area-inset-right)] rtl:end-[env(safe-area-inset-left)];
+    }
+
     & .fi-body-has-topbar {
         --topbar-height: calc(4rem + env(safe-area-inset-top));
 
@@ -262,7 +266,7 @@ html.dark .treeselect .treeselect-input__tags-element:hover .treeselect-input__t
         }
 
         & .fi-modal-close-btn {
-            top: calc(1.25rem + env(safe-area-inset-top));
+            @apply top-[calc(1.25rem+env(safe-area-inset-top))] end-[calc(1.5rem+env(safe-area-inset-right))] rtl:end-[calc(1.5rem+env(safe-area-inset-left))];
         }
 
         & > .fi-modal-footer {

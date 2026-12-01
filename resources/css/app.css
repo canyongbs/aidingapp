@@ -60,6 +60,8 @@
     }
 
     & .cookie-consent {
+        padding-right: env(safe-area-inset-right);
         padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        padding-left: env(safe-area-inset-left);
     }
 }
