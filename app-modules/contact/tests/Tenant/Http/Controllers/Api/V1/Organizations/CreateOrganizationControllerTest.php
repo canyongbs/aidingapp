@@ -237,24 +237,16 @@ it('allows the name of a soft deleted organization to be reused', function () us
         ->assertCreated();
 });
 
-it('requires domains that are not used by another organization', function () use ($actingAsOrganizationCreator): void {
+it('moves a domain held by another organization to the new organization', function () use ($actingAsOrganizationCreator): void {
     $actingAsOrganizationCreator();
 
-    Organization::factory()->create(['domains' => [['domain' => 'acme.test']]]);
-
-    postJson(route('api.v1.organizations.store', [], false), ['name' => 'Acme', 'domains' => ['acme.test']])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['domains.0']);
-});
-
-it('requires domains that differ from those of another organization only by case', function () use ($actingAsOrganizationCreator): void {
-    $actingAsOrganizationCreator();
-
-    Organization::factory()->create(['domains' => [['domain' => 'Shared.edu']]]);
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'Shared.edu'], ['domain' => 'kept.edu']]]);
 
     postJson(route('api.v1.organizations.store', [], false), ['name' => 'Acme', 'domains' => ['shared.edu']])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['domains.0']);
+        ->assertCreated()
+        ->assertJsonPath('data.domains', ['shared.edu']);
+
+    expect($holder->refresh()->domains)->toBe([['domain' => 'kept.edu']]);
 });
 
 it('rejects a soft deleted industry or type', function () use ($actingAsOrganizationCreator): void {
