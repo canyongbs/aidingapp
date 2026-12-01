@@ -38,9 +38,7 @@ use AidingApp\ServiceManagement\Filament\Resources\SLAs\Pages\CreateSla;
 use AidingApp\ServiceManagement\Filament\Resources\SLAs\SlaResource;
 use AidingApp\ServiceManagement\Models\Sla;
 use AidingApp\ServiceManagement\Tests\Tenant\RequestFactories\SlaRequestFactory;
-use App\Features\SlaNameUniquenessFeature;
 use App\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -115,24 +113,6 @@ it('validates the inputs', function (SlaRequestFactory $data, array $errors): vo
         ['name' => 'unique'],
     ],
 ]);
-
-// TODO: Cleanup Task (sla-name-uniqueness): delete this describe and the test within
-describe('name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        SlaNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        Sla::query()->create(['name' => 'Gold Support']);
-
-        $request = SlaRequestFactory::new()->state(['name' => 'Gold Support'])->create();
-
-        expect(fn () => Livewire::test(CreateSla::class)
-            ->fillForm($request)
-            ->call('create'))
-            ->toThrow(UniqueConstraintViolationException::class);
-    });
-});
 
 describe('authorization', function (): void {
     it('denies access to the create page without the `settings.create` permission', function (): void {
