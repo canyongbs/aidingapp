@@ -37,11 +37,12 @@
 namespace AidingApp\Contact\Filament\Resources\OrganizationResource\Pages;
 
 use AidingApp\Contact\Filament\Resources\OrganizationResource;
+use AidingApp\Contact\Filament\Resources\OrganizationResource\Pages\Concerns\ConfirmsOrganizationDomainTransfer;
+use AidingApp\Contact\Filament\Resources\OrganizationResource\Schemas\Components\OrganizationDomainInput;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Models\OrganizationType;
 use AidingApp\Contact\Rules\OrganizationNameNotArchived;
-use AidingApp\Contact\Rules\UniqueOrganizationDomain;
 use AidingApp\Contact\Support\OrganizationDomainsLock;
 use App\Filament\Forms\Components\AddressInput;
 use CanyonGBS\Common\Filament\Actions\ArchiveAction;
@@ -61,6 +62,8 @@ use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class EditOrganization extends EditRecord
 {
+    use ConfirmsOrganizationDomainTransfer;
+
     protected static string $resource = OrganizationResource::class;
 
     protected static ?string $navigationLabel = 'Edit';
@@ -108,16 +111,7 @@ class EditOrganization extends EditRecord
                                 TableColumn::make('Domain'),
                             ])
                             ->schema([
-                                TextInput::make('domain')
-                                    ->label('Domain')
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->regex(Organization::DOMAIN_PATTERN)
-                                    ->rule(new UniqueOrganizationDomain($record->getKey()))
-                                    ->distinct()
-                                    ->validationMessages([
-                                        'distinct' => 'This :attribute is already in use and may not be used a second time.',
-                                    ]),
+                                OrganizationDomainInput::make($record),
                             ])
                             ->addActionLabel('Add domains')
                             ->reorderable(false)
@@ -206,12 +200,27 @@ class EditOrganization extends EditRecord
     }
 
     /**
-     * Taken before validation so the domain uniqueness rule runs while the lock is held.
+     * Taken before validation and held until the page's transaction ends, so domain conflicts are checked and moved
+     * without another save changing them in between.
      */
     protected function beforeValidate(): void
     {
         if (filled($this->data['domains'] ?? null)) {
             app(OrganizationDomainsLock::class)->acquire();
         }
+    }
+
+    protected function beforeSave(): void
+    {
+        $record = $this->getRecord();
+
+        assert($record instanceof Organization);
+
+        $this->transferDomains($record);
+    }
+
+    protected function saveWithConfirmedDomainTransfer(): void
+    {
+        $this->save();
     }
 }
