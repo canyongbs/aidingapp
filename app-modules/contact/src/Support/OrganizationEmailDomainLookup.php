@@ -38,6 +38,7 @@ namespace AidingApp\Contact\Support;
 
 use AidingApp\Contact\Models\Organization;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -112,6 +113,45 @@ class OrganizationEmailDomainLookup
         }
 
         return $domainSet;
+    }
+
+    /**
+     * Lists the stored domains, on organizations other than the given one, that match any of the given domains.
+     * Archived organizations are included because they still hold their domains.
+     *
+     * @param array<int, string> $domains
+     *
+     * @return Collection<int, array{domain: string, organization_id: string, organization_name: string, is_archived: bool}>
+     */
+    public function heldDomains(array $domains, ?Organization $ignore = null): Collection
+    {
+        if (blank($domains)) {
+            return collect();
+        }
+
+        $storedDomain = $this->normalizedDomainSql("elem->>'domain'");
+        $givenDomain = $this->normalizedDomainSql('given.value');
+
+        return Organization::query()
+            ->when($ignore?->exists, fn (Builder $query) => $query->whereKeyNot($ignore?->getKey()))
+            ->crossJoin(DB::raw('jsonb_array_elements(domains) AS elem'))
+            ->whereRaw(
+                "{$storedDomain} IN (SELECT {$givenDomain} FROM jsonb_array_elements_text(?::jsonb) AS given)",
+                [json_encode(array_values($domains))],
+            )
+            ->orderBy('name')
+            ->orderByRaw("elem->>'domain'")
+            ->toBase()
+            ->select(['organizations.id', 'organizations.name', 'organizations.archived_at'])
+            ->selectRaw("elem->>'domain' AS domain")
+            ->get()
+            ->map(fn (object $row): array => [
+                'domain' => (string) $row->domain,
+                'organization_id' => (string) $row->id,
+                'organization_name' => (string) $row->name,
+                'is_archived' => $row->archived_at !== null,
+            ])
+            ->values();
     }
 
     public function extractEmailDomain(string $email): ?string
