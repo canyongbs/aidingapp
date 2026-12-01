@@ -37,7 +37,6 @@
 namespace AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages;
 
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
-use App\Features\MaintenanceProviderNameUniquenessFeature;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Schema;
@@ -55,11 +54,7 @@ class CreateMaintenanceProvider extends CreateRecord
                     ->required()
                     ->string()
                     ->maxLength(255)
-                    // TODO: Cleanup Task (maintenance-provider-name-uniqueness): replace this `when()` with `->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed())` once the flag is removed.
-                    ->when(
-                        MaintenanceProviderNameUniquenessFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
-                    ),
+                  ->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
             ]);
     }
 }

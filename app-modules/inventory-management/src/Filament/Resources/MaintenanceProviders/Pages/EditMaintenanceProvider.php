@@ -37,7 +37,6 @@
 namespace AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages;
 
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
-use App\Features\MaintenanceProviderNameUniquenessFeature;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\EditRecord;
@@ -57,11 +56,7 @@ class EditMaintenanceProvider extends EditRecord
                     ->string()
                     ->maxLength(255)
                     ->required()
-                    // TODO: Cleanup Task (maintenance-provider-name-uniqueness): replace this `when()` with `->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed())` once the flag is removed.
-                    ->when(
-                        MaintenanceProviderNameUniquenessFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
-                    ),
+                  ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
             ]);
     }
 
