@@ -58,7 +58,6 @@ use AidingApp\Ai\Http\Middleware\AssistantWidgetCors;
 use AidingApp\Ai\Http\Middleware\EnsureAssistantWidgetIsEmbeddableAndAuthorized;
 use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEnabled;
 use App\Http\Middleware\EncryptCookies;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -88,11 +87,8 @@ Route::middleware([
                             ->middleware(['signed:relative', 'throttle:authentication-code-request'])
                             ->name('authenticate.request');
 
-                        // A code that was already used, replaced by a newer one or pruned no longer exists, so
-                        // answer as for an expired code rather than with a 404 the widget doesn't understand.
                         Route::post('authenticate/{authentication}', AuthenticateController::class)
                             ->middleware(['signed:relative', 'throttle:authentication-code-verify'])
-                            ->missing(fn (): JsonResponse => response()->json(['is_expired' => true], 422))
                             ->name('authenticate');
 
                         Route::post('messages', SendMessageController::class)
