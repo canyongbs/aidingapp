@@ -52,3 +52,14 @@
         border-color: var(--color-gray-200, currentcolor);
     }
 }
+
+.mobile-app {
+    & .safe-area-container {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
+    }
+
+    & .cookie-consent {
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+}

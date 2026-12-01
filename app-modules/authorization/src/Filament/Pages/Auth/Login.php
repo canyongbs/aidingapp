@@ -38,13 +38,12 @@ namespace AidingApp\Authorization\Filament\Pages\Auth;
 
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
+use App\Support\MobileApp;
 use Filament\Actions\Action;
 use Filament\Support\Enums\Width;
 
 class Login extends \Filament\Auth\Pages\Login
 {
-    public const MOBILE_APP_USER_AGENT_TOKEN = 'AidingAppMobile';
-
     public const SWITCH_TENANT_URL = 'aidingappmobile://switch-tenant';
 
     public const GOOGLE_SSO_UNAVAILABLE_IN_MOBILE_APP_MESSAGE = "Google sign-in isn't available in the mobile app - please use another sign-in method.";
@@ -57,7 +56,7 @@ class Login extends \Filament\Auth\Pages\Login
 
     public function isMobileApp(): bool
     {
-        return str((string) request()->userAgent())->contains(self::MOBILE_APP_USER_AGENT_TOKEN);
+        return MobileApp::isCurrentRequest();
     }
 
     public function isGoogleSsoUnavailableInMobileApp(): bool
