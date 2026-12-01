@@ -43,7 +43,6 @@ use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\ServiceRe
 use AidingApp\ServiceManagement\Models\ServiceRequestCategoryType;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeCategory;
-use App\Features\ServiceRequestTypeCategoryNameUniquenessFeature;
 use App\Models\Tenant;
 use Closure;
 use Filament\Actions\Action;
@@ -686,12 +685,12 @@ class ListServiceRequestTypes extends ListRecords
     {
         $name = trim($name);
 
-        $rules = ['required', 'string', 'max:255'];
-
-        // TODO: Cleanup Task (service-request-type-category-name-uniqueness): drop the `if` wrapper and always append the unique rule once the flag is removed.
-        if (ServiceRequestTypeCategoryNameUniquenessFeature::active()) {
-            $rules[] = Rule::unique(ServiceRequestTypeCategory::class, 'name')->ignore($ignoreCategoryId)->withoutTrashed();
-        }
+        $rules = [
+            'required',
+            'string',
+            'max:255',
+            Rule::unique(ServiceRequestTypeCategory::class, 'name')->ignore($ignoreCategoryId)->withoutTrashed(),
+        ];
 
         Validator::validate(
             ['name' => $name],

@@ -43,11 +43,9 @@ use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeCategory;
-use App\Features\ServiceRequestTypeCategoryNameUniquenessFeature;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\LicenseSettings;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -314,30 +312,6 @@ it('allows renaming an area to its own name with different capitalization', func
         ->call('renameCategory', $category->getKey(), 'SUPPORT');
 
     expect($category->refresh()->name)->toBe('SUPPORT');
-});
-
-describe('service request type category name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        ServiceRequestTypeCategoryNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        ServiceRequestTypeCategory::factory()->create(['name' => 'Support']);
-
-        // With the form rule bypassed, the database's partial unique index is the only backstop, so the
-        // duplicate is rejected by the constraint violation path rather than by case-insensitive validation.
-        Livewire::test(ListServiceRequestTypes::class)
-            ->call('createCategory', 'support')
-            ->assertReturned(fn (array $result): bool => $result['saved'] === false)
-            ->assertNotified(
-                Notification::make()
-                    ->title('Unable to save changes')
-                    ->body('The same name is already in use by another service request type. Please select a different name.')
-                    ->danger()
-            );
-
-        expect(ServiceRequestTypeCategory::query()->whereRaw('LOWER(name) = ?', ['support'])->count())->toBe(1);
-    });
 });
 
 it('renames a type', function (): void {
