@@ -42,11 +42,9 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function (): void {
-            Schema::table('project_milestones', function (Blueprint $table): void {
-                $table->dropForeign(['project_id']);
-                $table->dropColumn('project_id');
-            });
+        Schema::table('project_milestones', function (Blueprint $table): void {
+            $table->dropForeign(['project_id']);
+            $table->dropColumn('project_id');
         });
     }
 
