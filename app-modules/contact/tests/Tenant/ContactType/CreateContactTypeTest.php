@@ -39,9 +39,7 @@ use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\CreateContact
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Tests\Tenant\ContactType\RequestFactories\CreateContactTypeRequestFactory;
-use App\Features\ContactTypeNameUniquenessFeature;
 use App\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\Rules\Enum;
 use Livewire\Livewire;
 
@@ -115,19 +113,6 @@ test('CreateContactType allows reusing the name of a soft-deleted contact type',
         ->assertHasNoFormErrors();
 
     expect(ContactType::query()->where('name', 'student')->count())->toBe(1);
-});
-
-test('CreateContactType does not apply the unique form rule when the feature is disabled', function (): void {
-    ContactTypeNameUniquenessFeature::deactivate();
-
-    asSuperAdmin();
-
-    ContactType::factory()->create(['name' => 'Student']);
-
-    expect(fn () => Livewire::test(CreateContactType::class)
-        ->fillForm(CreateContactTypeRequestFactory::new()->state(['name' => 'Student'])->create())
-        ->call('create'))
-        ->toThrow(UniqueConstraintViolationException::class);
 });
 
 // Permission Tests
