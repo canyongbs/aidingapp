@@ -45,10 +45,8 @@ use AidingApp\Notification\Models\EmailMessageEvent;
 use AidingApp\Project\Models\Pipeline;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
-use AidingApp\ServiceManagement\Models\ServiceRequestForm;
 use App\Features\AdvisoryPermissionConsolidationFeature;
 use App\Features\AssetNameUniquenessFeature;
-use App\Features\CheckboxesFormFieldFeature;
 use App\Features\ContactTypeNameUniquenessFeature;
 use App\Features\KnowledgeBaseCategoryNameUniquenessFeature;
 use App\Features\MaintenanceProviderNameUniquenessFeature;
@@ -507,6 +505,65 @@ describe('2026_10_30_002949_increase_occurred_at_precision_on_email_message_even
 
             expect($migrate)->toBe(Command::SUCCESS)
                 ->and($eventAfter->refresh()->occurred_at->format('Y-m-d H:i:s.u'))->toBe('2026-01-01 10:00:00.123456');
+        });
+    });
+});
+
+// TODO: Cleanup Task (strip-legacy-checkbox-markers): delete this describe and the test within
+describe('2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_request_forms', function (): void {
+    $migrationName = '2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_request_forms';
+    $migrationPath = "app-modules/service-management/database/migrations/{$migrationName}.php";
+
+    it('removes the legacy checkbox marker from field configs and form and step content', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $config = fn (bool $isLegacy): array => [
+                'label' => 'Agree',
+                'hasOtherOption' => false,
+                'options' => [['label' => 'Agree', 'value' => '1']],
+                ...($isLegacy ? ['isLegacyCheckbox' => true] : []),
+            ];
+            $content = fn (bool $isLegacy): string => json_encode(['type' => 'doc', 'content' => [
+                ['type' => 'customBlock', 'attrs' => ['id' => 'checkboxes', 'config' => ['fieldId' => 'field', ...$config($isLegacy)]]],
+            ]]);
+
+            $formId = (string) Str::uuid();
+            $stepId = (string) Str::uuid();
+            $fieldId = (string) Str::uuid();
+
+            DB::table('service_request_forms')->insert([
+                'id' => $formId,
+                'content' => $content(true),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('service_request_form_steps')->insert([
+                'id' => $stepId,
+                'label' => 'Step',
+                'content' => $content(true),
+                'service_request_form_id' => $formId,
+                'sort' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('service_request_form_fields')->insert([
+                'id' => $fieldId,
+                'label' => 'Agree',
+                'type' => 'checkboxes',
+                'is_required' => true,
+                'config' => json_encode($config(true)),
+                'service_request_form_id' => $formId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
+            expect($migrate)->toBe(Command::SUCCESS);
+
+            expect(json_decode(DB::table('service_request_form_fields')->where('id', $fieldId)->value('config'), associative: true))->toBe($config(false))
+                ->and(json_decode(DB::table('service_request_forms')->where('id', $formId)->value('content'), associative: true))->toBe(json_decode($content(false), associative: true))
+                ->and(json_decode(DB::table('service_request_form_steps')->where('id', $stepId)->value('content'), associative: true))->toBe(json_decode($content(false), associative: true));
         });
     });
 });
@@ -1224,102 +1281,6 @@ describe('2026_11_11_100001_convert_asset_statuses_name_to_citext_and_enforce_un
             expect(DB::table('asset_statuses')->where('id', $underMaintenanceId)->value('name'))->toBe('Under Maintenance')
                 ->and(DB::table('asset_statuses')->where('id', $olderVariantId)->value('name'))->toBe('under maintenance-2')
                 ->and(DB::table('asset_statuses')->where('name', 'Under Maintenance')->value('id'))->toBe($underMaintenanceId);
-        });
-    });
-
-    it('reverts only the converted fields, their content blocks and their responses on rollback', function (): void {
-        isolatedMigration('2026_11_03_124335_tmp_convert_checkbox_form_fields_to_checkboxes', function (): void {
-            $migrationPath = 'app-modules/service-management/database/migrations/2026_11_03_124335_tmp_convert_checkbox_form_fields_to_checkboxes.php';
-            $block = fn (string $type, string $fieldId, array $config = []): array => [
-                'type' => 'customBlock',
-                'attrs' => ['id' => $type, 'config' => ['fieldId' => $fieldId, 'label' => 'Agree', 'isRequired' => true, ...$config]],
-            ];
-
-            $form = ServiceRequestForm::factory()->create();
-            $legacyId = (string) Str::uuid();
-            $newId = (string) Str::uuid();
-
-            $insertField = fn (string $id, string $type, array $config): bool => DB::table('service_request_form_fields')->insert([
-                'id' => $id,
-                'label' => 'Agree',
-                'type' => $type,
-                'is_required' => true,
-                'config' => json_encode($config),
-                'service_request_form_id' => $form->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $insertField($legacyId, 'checkbox', ['description' => 'Please confirm']);
-
-            DB::table('service_request_forms')->where('id', $form->getKey())->update([
-                'content' => json_encode(['type' => 'doc', 'content' => [$block('checkbox', $legacyId)]]),
-            ]);
-
-            $submissionId = (string) Str::uuid();
-
-            DB::table('service_request_form_submissions')->insert([
-                'id' => $submissionId,
-                'service_request_form_id' => $form->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $insertResponse = function (string $fieldId, string $response) use ($submissionId): string {
-                $id = (string) Str::uuid();
-
-                DB::table('service_request_form_field_submission')->insert([
-                    'id' => $id,
-                    'response' => $response,
-                    'service_request_form_field_id' => $fieldId,
-                    'service_request_form_submission_id' => $submissionId,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                return $id;
-            };
-
-            $checkedResponseId = $insertResponse($legacyId, 'true');
-            $uncheckedResponseId = $insertResponse($legacyId, '0');
-
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            // A `checkboxes` field created after the migration has no legacy equivalent.
-            $newConfig = ['hasOtherOption' => false, 'options' => [['label' => 'Red', 'value' => 'red'], ['label' => 'Blue', 'value' => 'blue']]];
-            $insertField($newId, 'checkboxes', $newConfig);
-            $newResponseId = $insertResponse($newId, '["red"]');
-
-            DB::table('service_request_forms')->where('id', $form->getKey())->update([
-                'content' => json_encode(['type' => 'doc', 'content' => [
-                    ...json_decode(DB::table('service_request_forms')->where('id', $form->getKey())->value('content'), associative: true)['content'],
-                    $block('checkboxes', $newId, $newConfig),
-                ]]),
-            ]);
-
-            $rollback = Artisan::call('migrate:rollback', ['--path' => $migrationPath]);
-            expect($rollback)->toBe(Command::SUCCESS);
-
-            $legacyField = DB::table('service_request_form_fields')->where('id', $legacyId)->first();
-
-            expect($legacyField->type)->toBe('checkbox')
-                ->and(json_decode($legacyField->config, associative: true))->toBe(['description' => 'Please confirm'])
-                ->and(DB::table('service_request_form_fields')->where('id', $newId)->value('type'))->toBe('checkboxes');
-
-            $content = json_decode(DB::table('service_request_forms')->where('id', $form->getKey())->value('content'), associative: true);
-
-            expect($content['content'][0]['attrs']['id'])->toBe('checkbox')
-                ->and($content['content'][0]['attrs']['config'])->toBe(['fieldId' => $legacyId, 'label' => 'Agree', 'isRequired' => true])
-                ->and($content['content'][1]['attrs']['id'])->toBe('checkboxes')
-                ->and($content['content'][1]['attrs']['config']['options'])->toHaveCount(2);
-
-            $response = fn (string $id): string => DB::table('service_request_form_field_submission')->where('id', $id)->value('response');
-
-            expect($response($checkedResponseId))->toBe('1')
-                ->and($response($uncheckedResponseId))->toBe('0')
-                ->and($response($newResponseId))->toBe('["red"]')
-                ->and(CheckboxesFormFieldFeature::active())->toBeFalse();
         });
     });
 });
