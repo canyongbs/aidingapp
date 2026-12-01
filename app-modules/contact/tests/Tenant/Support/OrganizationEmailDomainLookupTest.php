@@ -174,3 +174,15 @@ it('does not list unheld domains, the ignored organization or soft deleted organ
 
     expect(app(OrganizationEmailDomainLookup::class)->heldDomains(['ignored.edu', 'deleted.edu', 'unheld.edu'], $ignored))->toBeEmpty();
 });
+
+it('finds the holder of each given domain in one lookup, keyed by the domain as given', function (): void {
+    $first = Organization::factory()->create(['name' => 'First College', 'domains' => [['domain' => 'WWW.First.edu']]]);
+    $second = Organization::factory()->archived()->create(['name' => 'Second College', 'domains' => [['domain' => 'second.edu']]]);
+
+    $held = app(OrganizationEmailDomainLookup::class)->heldDomainsByRequested(['first.edu', 'SECOND.edu', 'www.second.edu', 'unheld.edu']);
+
+    expect($held->keys()->all())->toBe(['first.edu', 'SECOND.edu', 'www.second.edu'])
+        ->and($held->get('first.edu'))->toBe(['domain' => 'WWW.First.edu', 'organization_id' => $first->getKey(), 'organization_name' => 'First College', 'is_archived' => false])
+        ->and($held->get('SECOND.edu')['organization_id'])->toBe($second->getKey())
+        ->and($held->get('www.second.edu')['is_archived'])->toBeTrue();
+});
