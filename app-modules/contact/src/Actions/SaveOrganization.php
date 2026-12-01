@@ -40,8 +40,6 @@ use AidingApp\Contact\DataTransferObjects\OrganizationDataObject;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Models\OrganizationType;
-use AidingApp\Contact\Rules\UniqueOrganizationDomain;
-use AidingApp\Contact\Support\OrganizationDomainsLock;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,13 +47,13 @@ use Spatie\LaravelData\Optional;
 
 class SaveOrganization
 {
-    public function __construct(protected OrganizationDomainsLock $domainsLock) {}
+    public function __construct(protected TransferOrganizationDomains $transferOrganizationDomains) {}
 
     /**
      * Creates the given organization, or updates it when an existing one is provided.
-     * Only attributes present on the data object are written.
+     * Only attributes present on the data object are written. Domains held by other organizations are moved to this one.
      *
-     * @throws ValidationException When one of the domains is claimed by another organization.
+     * @throws ValidationException When the industry or type does not exist.
      */
     public function __invoke(OrganizationDataObject $data, ?Organization $organization = null): Organization
     {
@@ -85,11 +83,8 @@ class SaveOrganization
         if (blank($attributes['domains'] ?? null)) {
             $organization->save();
         } else {
-            // The request was validated before the lock was taken, so the domains are checked again while holding it.
             DB::transaction(function () use ($organization, $attributes): void {
-                $this->domainsLock->acquire();
-
-                $this->ensureDomainsAreUnclaimed($organization, $attributes['domains']);
+                ($this->transferOrganizationDomains)($organization, array_column($attributes['domains'], 'domain'));
 
                 $organization->save();
             });
@@ -118,21 +113,5 @@ class SaveOrganization
         }
 
         return $id;
-    }
-
-    /**
-     * @param array<int, array{domain: string}> $domains
-     *
-     * @throws ValidationException
-     */
-    private function ensureDomainsAreUnclaimed(Organization $organization, array $domains): void
-    {
-        $rule = new UniqueOrganizationDomain($organization->exists ? $organization->getKey() : null);
-
-        foreach ($domains as $index => $domain) {
-            $rule->validate("domains.{$index}", $domain['domain'], function (string $message) use ($index): never {
-                throw ValidationException::withMessages(["domains.{$index}" => $message]);
-            });
-        }
     }
 }

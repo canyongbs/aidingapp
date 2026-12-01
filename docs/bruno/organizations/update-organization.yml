@@ -34,6 +34,6 @@ settings:
   encodeUrl: true
 
 docs: |-
-  Partially updates an organization: only the attributes included in the body are changed. Accepts the same attributes as **Create Organization**.
+  Partially updates an organization: only the attributes included in the body are changed. Accepts the same attributes as **Create Organization**. A domain already held by another organization, archived or not, is moved to this organization.
 
   Uses the `organizationId` runtime variable, which **Create Organization** sets automatically. You can also replace the `organization` path parameter with any organization ID from **List Organizations**.

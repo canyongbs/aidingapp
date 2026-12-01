@@ -45,6 +45,9 @@ use Illuminate\Http\JsonResponse;
 
 class CreateOrganizationController
 {
+    /**
+     * Create an organization. A domain already held by another organization, archived or not, is moved to the new organization.
+     */
     #[Group('Organizations')]
     public function __invoke(CreateOrganizationRequest $request, SaveOrganization $saveOrganization): JsonResponse
     {

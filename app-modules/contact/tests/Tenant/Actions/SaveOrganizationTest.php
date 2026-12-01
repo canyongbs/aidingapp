@@ -59,28 +59,23 @@ it('does not take the organization domains lock when no domains are saved', func
     expect(Organization::query()->where('name', 'Acme')->exists())->toBeTrue();
 });
 
-it('revalidates the domains under the lock and does not save a domain claimed by another organization', function (): void {
-    Organization::factory()->create(['domains' => [['domain' => 'Shared.edu']]]);
+it('moves a domain held by another organization to the saved organization', function (): void {
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'Shared.edu'], ['domain' => 'kept.edu']]]);
 
-    expect(fn () => app(SaveOrganization::class)(OrganizationDataObject::fromData(['name' => 'Acme', 'domains' => ['shared.edu']])))
-        ->toThrow(ValidationException::class);
+    $organization = app(SaveOrganization::class)(OrganizationDataObject::fromData(['name' => 'Acme', 'domains' => ['shared.edu']]));
 
-    expect(Organization::query()->where('name', 'Acme')->exists())->toBeFalse();
+    expect($organization->refresh()->domains)->toBe([['domain' => 'shared.edu']])
+        ->and($holder->refresh()->domains)->toBe([['domain' => 'kept.edu']]);
 });
 
-it('revalidates the domains of an updated organization but allows its own', function (): void {
-    Organization::factory()->create(['domains' => [['domain' => 'taken.edu']]]);
+it('keeps the domains of an updated organization and moves the ones held by others', function (): void {
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'taken.edu']]]);
     $organization = Organization::factory()->create(['domains' => [['domain' => 'Mine.edu']]]);
-    $action = app(SaveOrganization::class);
 
-    $action(OrganizationDataObject::fromData(['domains' => ['mine.edu', 'extra.edu']]), $organization);
+    app(SaveOrganization::class)(OrganizationDataObject::fromData(['domains' => ['mine.edu', 'TAKEN.edu']]), $organization);
 
-    expect($organization->refresh()->domains)->toBe([['domain' => 'mine.edu'], ['domain' => 'extra.edu']]);
-
-    expect(fn () => $action(OrganizationDataObject::fromData(['domains' => ['TAKEN.edu']]), $organization))
-        ->toThrow(ValidationException::class);
-
-    expect($organization->refresh()->domains)->toBe([['domain' => 'mine.edu'], ['domain' => 'extra.edu']]);
+    expect($organization->refresh()->domains)->toBe([['domain' => 'mine.edu'], ['domain' => 'TAKEN.edu']])
+        ->and($holder->refresh()->domains)->toBeNull();
 });
 
 it('resolves the industry by name and rejects a name that no longer exists', function (): void {
