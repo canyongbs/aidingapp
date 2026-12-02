@@ -34,14 +34,33 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+namespace AidingApp\Authorization\Listeners;
 
-use App\Support\AbstractFeatureFlag;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Cookie;
 
-class MilestoneProjectFromPipelineFeature extends AbstractFeatureFlag
+/**
+ * Remembers the email of the last staff user to sign in, so the sign-in page can pre-fill it.
+ */
+class RememberLastLoginEmail
 {
-    public function resolve(mixed $scope): mixed
+    public const string COOKIE_NAME = 'remembered_login_email';
+
+    private const int COOKIE_LIFETIME_MINUTES = 60 * 24 * 365;
+
+    public function __invoke(Login $event): void
     {
-        return false;
+        $user = $event->user;
+
+        if (! $user instanceof User) {
+            return;
+        }
+
+        Cookie::queue(Cookie::make(
+            self::COOKIE_NAME,
+            $user->email,
+            self::COOKIE_LIFETIME_MINUTES,
+        ));
     }
 }
