@@ -109,19 +109,27 @@ it('records no tenant on jobs monitored outside a tenant context', function (): 
 it('disables the queue monitor while `QueueMonitoringFeature` is inactive', function () use ($bootQueueObservabilityServiceProvider): void {
     QueueMonitoringFeature::deactivate();
 
-    config(['queue-monitor.enabled' => true]);
+    config(['queue-monitor.configured_enabled' => true, 'queue-monitor.enabled' => true]);
 
     $bootQueueObservabilityServiceProvider();
 
     expect(config('queue-monitor.enabled'))->toBeFalse();
 });
 
-it('leaves the queue monitor enabled once `QueueMonitoringFeature` is active', function () use ($bootQueueObservabilityServiceProvider): void {
-    config(['queue-monitor.enabled' => true]);
+it('enables the queue monitor once `QueueMonitoringFeature` is active, even when the cached config has it disabled', function () use ($bootQueueObservabilityServiceProvider): void {
+    config(['queue-monitor.configured_enabled' => true, 'queue-monitor.enabled' => false]);
 
     $bootQueueObservabilityServiceProvider();
 
     expect(config('queue-monitor.enabled'))->toBeTrue();
+});
+
+it('keeps the queue monitor disabled when it is configured off', function () use ($bootQueueObservabilityServiceProvider): void {
+    config(['queue-monitor.configured_enabled' => false, 'queue-monitor.enabled' => true]);
+
+    $bootQueueObservabilityServiceProvider();
+
+    expect(config('queue-monitor.enabled'))->toBeFalse();
 });
 
 describe('worker count sampling', function () use ($bootQueueObservabilityServiceProvider, $dispatchWorkerCountEvents): void {

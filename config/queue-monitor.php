@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use App\Support\QueueMonitoring\RecordJobQueuedForDispatchingTenant;
 use Cbox\LaravelQueueMonitor\Actions\Analytics\CalculateJobStatisticsAction;
 use Cbox\LaravelQueueMonitor\Actions\Analytics\CalculateQueueHealthAction;
 use Cbox\LaravelQueueMonitor\Actions\Analytics\CalculateServerStatisticsAction;
@@ -43,7 +44,6 @@ use Cbox\LaravelQueueMonitor\Actions\Core\CancelJobAction;
 use Cbox\LaravelQueueMonitor\Actions\Core\PruneJobsAction;
 use Cbox\LaravelQueueMonitor\Actions\Core\RecordJobCompletedAction;
 use Cbox\LaravelQueueMonitor\Actions\Core\RecordJobFailedAction;
-use Cbox\LaravelQueueMonitor\Actions\Core\RecordJobQueuedAction;
 use Cbox\LaravelQueueMonitor\Actions\Core\RecordJobStartedAction;
 use Cbox\LaravelQueueMonitor\Actions\Core\RecordJobTimeoutAction;
 use Cbox\LaravelQueueMonitor\Actions\Replay\ReplayJobAction;
@@ -79,8 +79,12 @@ return [
     | Also forced off until App\Features\QueueMonitoringFeature is active (App\Providers\QueueObservabilityServiceProvider).
     |
     */
-    // TODO: Cleanup Task (queue-monitoring): remove the QueueMonitoringFeature line from the comment above.
+    // TODO: Cleanup Task (queue-monitoring): remove the QueueMonitoringFeature line from the comment above and the `configured_enabled` key below.
     'enabled' => env('QUEUE_MONITOR_ENABLED', true),
+
+    // The switch as configured, which `enabled` is recomputed from on every boot. Startup can cache the config while the
+    // flag is still inactive, and `enabled` would then be cached as false even after the flag is activated.
+    'configured_enabled' => env('QUEUE_MONITOR_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -138,8 +142,8 @@ return [
     |
     */
     'retention' => [
-        // Number of days to retain job records (applies to statuses below)
-        'days' => 7,
+        // Number of days to retain finished job records (applies to statuses below). App\Jobs\PruneQueueMonitorJob prunes them.
+        'days' => 14,
 
         // Maximum number of rows to keep in the jobs table.
         // When exceeded, oldest prunable rows are deleted first.
@@ -162,8 +166,9 @@ return [
 
         // Days to retain full JSON payloads in cluster_events.meta.
         // After this period, meta is nulled but typed columns preserved for trends.
-        // Set to null to disable payload pruning (keep payloads for full retention period).
-        'payload_days' => (int) env('QUEUE_MONITOR_PAYLOAD_DAYS', 2),
+        // Set to null to disable payload pruning (keep payloads for full retention period). A blank or non-numeric value
+        // disables it rather than casting to 0, which would null every payload.
+        'payload_days' => is_numeric($payloadDays = env('QUEUE_MONITOR_PAYLOAD_DAYS', 2)) ? (int) $payloadDays : null,
     ],
 
     /*
@@ -396,7 +401,7 @@ return [
     */
     'actions' => [
         // Core Actions
-        'record_job_queued' => RecordJobQueuedAction::class,
+        'record_job_queued' => RecordJobQueuedForDispatchingTenant::class,
         'record_job_started' => RecordJobStartedAction::class,
         'record_job_completed' => RecordJobCompletedAction::class,
         'record_job_failed' => RecordJobFailedAction::class,

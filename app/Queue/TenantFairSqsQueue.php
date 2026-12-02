@@ -41,7 +41,6 @@ use Illuminate\Queue\SqsQueue;
 use Illuminate\Support\Str;
 use Override;
 use RuntimeException;
-use Spatie\Multitenancy\Concerns\UsesMultitenancyConfig;
 use UnitEnum;
 
 /**
@@ -51,8 +50,6 @@ use UnitEnum;
  */
 class TenantFairSqsQueue extends SqsQueue
 {
-    use UsesMultitenancyConfig;
-
     /**
      * @param mixed $job
      * @param string|null $queue
@@ -139,24 +136,8 @@ class TenantFairSqsQueue extends SqsQueue
         ], JSON_THROW_ON_ERROR);
     }
 
-    /**
-     * The tenant that was current when the job was dispatched, read from the context serialized into its payload. A job
-     * dispatched after commit is only sent once the transaction commits, when another tenant (or none) may be current.
-     */
     protected function dispatchingTenantId(string $payload): ?string
     {
-        $decodedPayload = json_decode($payload, true);
-
-        $serializedTenantId = is_array($decodedPayload)
-            ? $decodedPayload['illuminate:log:context']['data'][$this->currentTenantContextKey()] ?? null
-            : null;
-
-        if (! is_string($serializedTenantId)) {
-            return null;
-        }
-
-        $tenantId = unserialize($serializedTenantId, ['allowed_classes' => false]);
-
-        return is_string($tenantId) || is_int($tenantId) ? (string) $tenantId : null;
+        return $this->container->make(DispatchingTenant::class)->fromPayload($payload);
     }
 }
