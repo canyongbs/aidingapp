@@ -39,11 +39,7 @@ use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\EditContactTy
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Tests\Tenant\ContactType\RequestFactories\EditContactTypeRequestFactory;
-use App\Features\ContactTypeNameUniquenessFeature;
 use App\Models\User;
-use CanyonGBS\Common\Enums\Color;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Enum;
 use Livewire\Livewire;
 
@@ -154,42 +150,6 @@ test('EditContactType allows using the name of a soft-deleted contact type', fun
         ->assertHasNoFormErrors();
 
     expect($contactType->fresh()->name)->toBe('student');
-});
-
-test('EditContactType does not apply the unique form rule when the feature is disabled', function (): void {
-    ContactTypeNameUniquenessFeature::deactivate();
-
-    asSuperAdmin();
-
-    ContactType::factory()->create(['name' => 'Student']);
-    $contactType = ContactType::factory()->create(['name' => 'Employee']);
-
-    expect(fn () => Livewire::test(EditContactType::class, [
-        'record' => $contactType->getRouteKey(),
-    ])
-        ->fillForm(EditContactTypeRequestFactory::new()->state(['name' => 'Student'])->create())
-        ->call('save'))
-        ->toThrow(UniqueConstraintViolationException::class);
-});
-
-test('EditContactType does not block unrelated edits on existing duplicates when the feature is disabled', function (): void {
-    ContactTypeNameUniquenessFeature::deactivate();
-
-    DB::statement('DROP INDEX IF EXISTS contact_types_name_unique');
-
-    asSuperAdmin();
-
-    ContactType::factory()->create(['name' => 'Student']);
-    $duplicate = ContactType::factory()->create(['name' => 'STUDENT', 'color' => Color::Green]);
-
-    Livewire::test(EditContactType::class, [
-        'record' => $duplicate->getRouteKey(),
-    ])
-        ->fillForm(['name' => 'STUDENT', 'color' => Color::Blue])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    expect($duplicate->fresh()->color)->toBe(Color::Blue);
 });
 
 // Permission Tests

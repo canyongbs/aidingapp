@@ -38,7 +38,6 @@ use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
-use AidingApp\Contact\Models\ContactType;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
 use AidingApp\Project\Models\Pipeline;
@@ -46,7 +45,6 @@ use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
 use App\Features\AdvisoryPermissionConsolidationFeature;
 use App\Features\AssetNameUniquenessFeature;
-use App\Features\ContactTypeNameUniquenessFeature;
 use App\Features\ProjectMilestoneTitleUniquenessFeature;
 use App\Features\ProjectNameUniquenessFeature;
 use App\Features\SlaNameUniquenessFeature;
@@ -462,103 +460,6 @@ describe('2026_11_11_120002_purge_unneeded_advisory_permissions', function (): v
             expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
             expect($cacheStore->get(config('permission.cache.key')))->toBeNull();
-        });
-    });
-});
-
-// TODO: Cleanup Task (contact-type-name-uniqueness): delete this describe and the tests within
-describe('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-    it('rewrites case-insensitive duplicate names with a numeric suffix, keeps the oldest, and activates the feature flag', function (): void {
-        isolatedMigration('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-            $first = ContactType::factory()->create(['name' => 'Student', 'created_at' => now()->subMinutes(3)]);
-            $second = ContactType::factory()->create(['name' => 'student', 'created_at' => now()->subMinutes(2)]);
-            $third = ContactType::factory()->create(['name' => 'STUDENT', 'created_at' => now()->subMinute()]);
-            $existingSuffixed = ContactType::factory()->create(['name' => 'Student-2', 'created_at' => now()->subMinutes(4)]);
-            $unique = ContactType::factory()->create(['name' => 'Employee', 'created_at' => now()->subMinutes(5)]);
-
-            expect(ContactTypeNameUniquenessFeature::active())->toBeFalse();
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect($first->refresh()->name)->toBe('Student')
-                ->and($second->refresh()->name)->toBe('student-3')
-                ->and($third->refresh()->name)->toBe('STUDENT-4')
-                ->and($existingSuffixed->refresh()->name)->toBe('Student-2')
-                ->and($unique->refresh()->name)->toBe('Employee')
-                ->and(ContactTypeNameUniquenessFeature::active())->toBeTrue();
-        });
-    });
-
-    it('leaves soft-deleted duplicates untouched', function (): void {
-        isolatedMigration('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-            $kept = ContactType::factory()->create(['name' => 'Student', 'created_at' => now()->subMinutes(2)]);
-            $trashed = ContactType::factory()->create(['name' => 'student', 'created_at' => now()->subMinute()]);
-            $trashed->delete();
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect($kept->refresh()->name)->toBe('Student')
-                ->and($trashed->refresh()->name)->toBe('student');
-        });
-    });
-
-    it('enforces case-insensitive uniqueness among non-trashed contact types at the database level', function (): void {
-        isolatedMigration('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            ContactType::factory()->create(['name' => 'Student']);
-
-            expect(fn () => ContactType::factory()->create(['name' => 'STUDENT']))
-                ->toThrow(UniqueConstraintViolationException::class);
-        });
-    });
-
-    it('keeps the repaired names on rollback and deactivates the feature flag', function (): void {
-        isolatedMigration('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-            $first = ContactType::factory()->create(['name' => 'Student', 'created_at' => now()->subMinutes(2)]);
-            $second = ContactType::factory()->create(['name' => 'student', 'created_at' => now()->subMinute()]);
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect($second->refresh()->name)->toBe('student-2');
-
-            $first->delete();
-
-            $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($rollback)->toBe(Command::SUCCESS);
-
-            expect($second->refresh()->name)->toBe('student-2')
-                ->and(ContactTypeNameUniquenessFeature::active())->toBeFalse();
-        });
-    });
-
-    it('keeps suffixed names within the column length for names at the maximum length', function (): void {
-        isolatedMigration('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-            $first = ContactType::factory()->create(['name' => str_repeat('a', 255), 'created_at' => now()->subMinutes(2)]);
-            $second = ContactType::factory()->create(['name' => str_repeat('A', 255), 'created_at' => now()->subMinute()]);
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect($first->refresh()->name)->toBe(str_repeat('a', 255))
-                ->and($second->refresh()->name)->toBe(str_repeat('A', 253) . '-2');
-        });
-    });
-
-    it('skips a truncated candidate name that is already taken', function (): void {
-        isolatedMigration('2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique', function (): void {
-            ContactType::factory()->create(['name' => str_repeat('a', 255), 'created_at' => now()->subMinutes(3)]);
-            $second = ContactType::factory()->create(['name' => str_repeat('A', 255), 'created_at' => now()->subMinutes(2)]);
-            ContactType::factory()->create(['name' => str_repeat('a', 253) . '-2', 'created_at' => now()->subMinute()]);
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/contact/database/migrations/2026_10_29_153800_convert_contact_types_name_to_citext_and_enforce_unique.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect($second->refresh()->name)->toBe(str_repeat('A', 253) . '-3');
         });
     });
 });
