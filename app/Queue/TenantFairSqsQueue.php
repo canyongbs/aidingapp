@@ -95,7 +95,7 @@ class TenantFairSqsQueue extends SqsQueue
             return null;
         }
 
-        return new TenantFairSqsJob(
+        $job = new TenantFairSqsJob(
             $this->container,
             $this->sqs,
             $response['Messages'][0],
@@ -103,6 +103,13 @@ class TenantFairSqsQueue extends SqsQueue
             $queueUrl,
             $this->overflowStorage,
         );
+
+        // The worker reads the body to time out the job before running it, outside its job exception handling, so a
+        // payload that cannot be read would end the worker. Reading it here throws where the worker reports it and
+        // carries on: a missing payload's message is deleted, and an unreadable one is left to be redelivered.
+        $job->getRawBody();
+
+        return $job;
     }
 
     /**

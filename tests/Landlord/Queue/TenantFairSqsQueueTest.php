@@ -42,12 +42,18 @@ use Aws\Result;
 use Aws\Sqs\SqsClient;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Queue\CallQueuedClosure;
+use Illuminate\Queue\Connectors\ConnectorInterface;
 use Illuminate\Queue\SqsQueue;
+use Illuminate\Queue\Worker;
+use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Builds the queue as the `sqs` connection is configured, on an SQS client that records what is sent and deleted, and
@@ -207,6 +213,63 @@ it('pops nothing when the queue is empty', function () use ($queueRecordingInto)
     $queue = $queueRecordingInto($sentMessages);
 
     expect($queue->pop())->toBeNull();
+});
+
+it('keeps a daemon worker running when a popped message has no readable payload', function (): void {
+    Storage::fake('sqs-overflow');
+    Exceptions::fake();
+
+    $sqs = Mockery::mock(SqsClient::class);
+    $sqs->shouldReceive('receiveMessage')->andReturn(
+        new Result(['Messages' => [[
+            'MessageId' => 'message-id',
+            'ReceiptHandle' => 'receipt-handle',
+            'Body' => json_encode(['@pointer' => 'laravel:sqs-payloads:' . Str::uuid()]),
+            'Attributes' => ['ApproximateReceiveCount' => '1'],
+        ]]]),
+        new Result(['Messages' => null]),
+    );
+    $sqs->shouldReceive('deleteMessage')->once()->andReturn(new Result([]));
+
+    assert($sqs instanceof SqsClient);
+
+    $queue = new TenantFairSqsQueue($sqs, 'default', 'https://sqs.us-east-1.amazonaws.com/123456789012', '', false, config('queue.connections.sqs.overflow'));
+
+    config(['queue.connections.tenant-fair-sqs-daemon' => ['driver' => 'tenant-fair-sqs-daemon']]);
+
+    app('queue')->addConnector('tenant-fair-sqs-daemon', fn (): ConnectorInterface => new class ($queue) implements ConnectorInterface {
+        public function __construct(private TenantFairSqsQueue $queue) {}
+
+        /**
+         * @param array<string, mixed> $config
+         */
+        public function connect(array $config): TenantFairSqsQueue
+        {
+            return $this->queue;
+        }
+    });
+
+    $worker = new class (app('queue'), app('events'), app(ExceptionHandler::class), fn (): bool => false) extends Worker {
+        public function sleep($seconds): void {}
+    };
+
+    try {
+        // With async signals the worker reads the job's timeout from its body before running it, outside its job
+        // exception handling.
+        $status = $worker->daemon('tenant-fair-sqs-daemon', 'default', new WorkerOptions(memory: 4096, sleep: 0, stopWhenEmpty: true));
+    } finally {
+        pcntl_alarm(0);
+
+        foreach ([SIGALRM, SIGQUIT, SIGTERM, SIGINT, SIGUSR2, SIGCONT] as $signal) {
+            pcntl_signal($signal, SIG_DFL);
+        }
+
+        pcntl_async_signals(false);
+    }
+
+    expect($status)->toBe(Worker::EXIT_SUCCESS);
+
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), 'could not be found'));
 });
 
 describe('overflow', function () use ($queueRecordingInto, $fakeOverflowStorage, $largeQueuedClosure): void {
