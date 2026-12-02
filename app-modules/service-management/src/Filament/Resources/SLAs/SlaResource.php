@@ -42,7 +42,6 @@ use AidingApp\ServiceManagement\Filament\Resources\SLAs\Pages\ListSlas;
 use AidingApp\ServiceManagement\Filament\Resources\SLAs\RelationManagers\ServiceRequestPrioritiesRelationManager;
 use AidingApp\ServiceManagement\Models\Sla;
 use App\Enums\ServiceManagementAdministrationNavigationGroup;
-use App\Features\SlaNameUniquenessFeature;
 use App\Filament\Clusters\ServiceManagementAdministration;
 use App\Filament\Forms\Components\SecondsDurationInput;
 use Filament\Forms\Components\Textarea;
@@ -75,11 +74,7 @@ class SlaResource extends Resource
                 TextInput::make('name')
                     ->required()
                     ->maxLength(255)
-                    // TODO: Cleanup Task (sla-name-uniqueness): replace this `when()` with `->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed())` once the flag is removed.
-                    ->when(
-                        SlaNameUniquenessFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
-                    )
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
                     ->columnSpanFull(),
                 Textarea::make('description')
                     ->columnSpanFull(),
