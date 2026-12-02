@@ -39,6 +39,7 @@ use App\Support\QueueMonitoring\RecordJobQueuedForDispatchingTenant;
 use Cbox\LaravelQueueMonitor\Models\JobMonitor;
 use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Queue\Events\JobQueued;
+use Illuminate\Queue\RedisQueue;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -54,10 +55,14 @@ $queueJob = function (): JobQueued {
         $queuedEvent = $event;
     });
 
+    $connection = Queue::connection('redis');
+
+    assert($connection instanceof RedisQueue);
+
     try {
-        Queue::connection('redis')->push(CallQueuedClosure::create(static fn (): null => null), '', $queue);
+        $connection->push(CallQueuedClosure::create(static fn (): null => null), '', $queue);
     } finally {
-        Queue::connection('redis')->clear($queue);
+        $connection->clear($queue);
     }
 
     assert($queuedEvent instanceof JobQueued);
