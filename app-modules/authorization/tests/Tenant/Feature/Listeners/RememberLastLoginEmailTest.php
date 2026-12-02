@@ -34,40 +34,40 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\Form\Actions;
+use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
+use AidingApp\Contact\Models\Contact;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Cookie;
 
-use AidingApp\Form\Filament\Blocks\CheckboxesFormFieldBlock;
-use AidingApp\Form\Models\SubmissibleField;
-use Illuminate\Support\Collection;
+it('queues the remembered email cookie for the user who logged in', function (): void {
+    $user = User::factory()->create(['email' => 'user@example.com']);
 
-// TODO: Cleanup Task (convert-checkbox-form-fields): delete this action and its call sites, and the `isLegacyCheckbox` config marker set by the tmp migration.
-class NormalizeLegacyCheckboxResponses
-{
-    public const MARKER = 'isLegacyCheckbox';
+    expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME))->toBeNull();
 
-    /**
-     * Forms opened before the checkbox to checkboxes migration still submit a boolean for the converted fields.
-     *
-     * @param Collection<int, SubmissibleField> $fields
-     * @param array<string, mixed> $responses keyed by field ID
-     *
-     * @return array<string, mixed>
-     */
-    public function __invoke(Collection $fields, array $responses): array
-    {
-        foreach ($fields as $field) {
-            if ($field->type !== CheckboxesFormFieldBlock::type()
-                || ! ($field->config[self::MARKER] ?? false)
-                || ! array_key_exists($field->getKey(), $responses)
-                || ! is_bool($responses[$field->getKey()])) {
-                continue;
-            }
+    app(RememberLastLoginEmail::class)(new Login('web', $user, false));
 
-            $value = $field->config['options'][0]['value'] ?? null;
+    $cookie = Cookie::queued(RememberLastLoginEmail::COOKIE_NAME);
 
-            $responses[$field->getKey()] = $responses[$field->getKey()] && is_string($value) ? [$value] : [];
-        }
+    expect($cookie?->getValue())->toBe('user@example.com')
+        ->and($cookie?->isHttpOnly())->toBeTrue();
+});
 
-        return $responses;
-    }
-}
+it('replaces the remembered email when a different user logs in', function (): void {
+    $firstUser = User::factory()->create(['email' => 'first@example.com']);
+    $secondUser = User::factory()->create(['email' => 'second@example.com']);
+
+    $listener = app(RememberLastLoginEmail::class);
+    $listener(new Login('web', $firstUser, false));
+    $listener(new Login('web', $secondUser, false));
+
+    expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME)?->getValue())->toBe('second@example.com');
+});
+
+it('does not remember the email of a contact signing in to the portal', function (): void {
+    $contact = Contact::factory()->create();
+
+    app(RememberLastLoginEmail::class)(new Login('contact', $contact, false));
+
+    expect(Cookie::queued(RememberLastLoginEmail::COOKIE_NAME))->toBeNull();
+});

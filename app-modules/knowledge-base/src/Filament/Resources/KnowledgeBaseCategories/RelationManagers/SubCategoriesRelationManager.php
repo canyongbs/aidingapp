@@ -37,7 +37,6 @@
 namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\RelationManagers;
 
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
-use App\Features\KnowledgeBaseCategoryNameUniquenessFeature;
 use App\Filament\Forms\Components\IconSelect;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\AssociateAction;
@@ -97,11 +96,7 @@ class SubCategoriesRelationManager extends RelationManager
                     ->label('Name')
                     ->required()
                     ->string()
-                    // TODO: Cleanup Task (knowledge-base-category-name-uniqueness): replace this `when()` with `->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed())` once the flag is removed.
-                    ->when(
-                        KnowledgeBaseCategoryNameUniquenessFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
-                    ),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
                 IconSelect::make('icon'),
                 TextInput::make('slug')
                     ->regex('/^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*$/')

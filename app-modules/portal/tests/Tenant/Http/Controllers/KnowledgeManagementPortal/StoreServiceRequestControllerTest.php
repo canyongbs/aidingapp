@@ -43,7 +43,6 @@ use AidingApp\ServiceManagement\Models\ServiceRequestFormField;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
-use App\Features\CheckboxesFormFieldFeature;
 use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Crypt;
 
@@ -266,31 +265,7 @@ describe('checkbox form fields', function (): void {
         return [$type, $priority, $field];
     };
 
-    // TODO: Cleanup Task (convert-checkbox-form-fields): delete this test.
-    it('submits a legacy checkbox field and shows its answer while the feature flag is inactive', function () use ($setUp): void {
-        CheckboxesFormFieldFeature::deactivate();
-
-        [$type, $priority, $field] = $setUp('checkbox');
-        $contact = Contact::factory()->create();
-
-        actingAs($contact, 'contact')->postJson(
-            route('api.portal.service-request.store', ['type' => $type]),
-            [
-                'Main' => ['title' => 'Legacy checkbox', 'description' => 'Legacy checkbox field.', 'priority' => $priority->getKey()],
-                'Details' => [$field->getKey() => true],
-            ],
-        )->assertSuccessful();
-
-        $submission = ServiceRequest::query()->sole()->serviceRequestFormSubmission;
-
-        expect($submission->fields()->whereKey($field)->firstOrFail()->pivot->getAttribute('response'))->toBeTruthy();
-
-        $html = view('service-management::submission', ['submission' => $submission->load('submissible', 'fields')])->render();
-
-        expect($html)->toContain('Agree')->and($html)->not->toContain('No response');
-    });
-
-    it('submits a checkboxes field and shows its answer while the feature flag is active', function () use ($setUp): void {
+    it('submits a checkboxes field and shows its answer', function () use ($setUp): void {
         [$type, $priority, $field] = $setUp('checkboxes', ['hasOtherOption' => false, 'options' => [['label' => 'Red', 'value' => 'red'], ['label' => 'Blue', 'value' => 'blue']]]);
         $contact = Contact::factory()->create();
 
@@ -310,27 +285,6 @@ describe('checkbox form fields', function (): void {
 
         expect($html)->toContain('Red')->and($html)->not->toContain('No response');
     });
-
-    // TODO: Cleanup Task (convert-checkbox-form-fields): delete this dataset test.
-    it('normalizes a boolean answer from a form opened before the migration for a migrated checkboxes field', function (bool $checked, string $expectedResponse) use ($setUp): void {
-        [$type, $priority, $field] = $setUp('checkboxes', ['hasOtherOption' => false, 'options' => [['label' => 'Agree', 'value' => '1']], 'isLegacyCheckbox' => true, 'isRequired' => false]);
-        $contact = Contact::factory()->create();
-
-        actingAs($contact, 'contact')->postJson(
-            route('api.portal.service-request.store', ['type' => $type]),
-            [
-                'Main' => ['title' => 'Stale form', 'description' => 'Stale checkbox form.', 'priority' => $priority->getKey()],
-                'Details' => [$field->getKey() => $checked],
-            ],
-        )->assertSuccessful();
-
-        $submission = ServiceRequest::query()->sole()->serviceRequestFormSubmission;
-
-        expect($submission->fields()->whereKey($field)->firstOrFail()->pivot->getAttribute('response'))->toBe($expectedResponse);
-    })->with([
-        'checked' => [true, '["1"]'],
-        'unchecked' => [false, '[]'],
-    ]);
 
     it('rejects a boolean answer for a checkboxes field that was not migrated', function () use ($setUp): void {
         [$type, $priority, $field] = $setUp('checkboxes', ['hasOtherOption' => false, 'options' => [['label' => 'Red', 'value' => 'red']]]);
