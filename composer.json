@@ -46,6 +46,9 @@
         "canyon-gbs/report": "*",
         "canyongbs/common": "^2.47.0",
         "canyongbs/model-state-machine": "^2.1.0",
+        "cboxdk/laravel-queue-autoscale": "4.6.1",
+        "cboxdk/laravel-queue-metrics": "3.5.2",
+        "cboxdk/laravel-queue-monitor": "1.12.1",
         "cknow/laravel-money": "^8.1",
         "codewithdennis/filament-select-tree": "^4.0",
         "composer/composer": "^2.7",
@@ -215,8 +218,12 @@
         },
         "laravel": {
             "dont-discover": [
+                "cboxdk/laravel-queue-autoscale",
+                "cboxdk/laravel-queue-metrics",
+                "cboxdk/laravel-queue-monitor",
                 "nesbot/carbon",
-                "spatie/laravel-multitenancy"
+                "spatie/laravel-multitenancy",
+                "spatie/laravel-prometheus"
             ]
         },
         "google/apiclient-services": [

@@ -122,8 +122,9 @@ class CreateTenant extends Command
         if ($this->option('yes') || $this->option('run-queue') || $this->confirm('Run the queue to migrate tenant databases?')) {
             $queue = config('queue.landlord_queue');
 
+            // The default 128MB limit stops the worker part-way through seeding a tenant database.
             Artisan::call(
-                command: "queue:work --queue={$queue} --stop-when-empty",
+                command: "queue:work --queue={$queue} --stop-when-empty --memory=512",
                 outputBuffer: $this->output,
             );
         }

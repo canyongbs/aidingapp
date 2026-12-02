@@ -151,7 +151,16 @@ return [
 
     'landlord_queue' => env('LANDLORD_SQS_QUEUE', 'landlord'),
 
-    'outbound_communication_queue' => env('OUTBOUND_COMMUNICATION_QUEUE', env('SQS_QUEUE', 'default')),
+    'outbound_communication_queue' => env('OUTBOUND_COMMUNICATION_QUEUE', 'outbound-communication'),
 
-    'import_export_queue' => env('IMPORT_EXPORT_QUEUE', env('SQS_QUEUE', 'default')),
+    'import_export_queue' => env('IMPORT_EXPORT_QUEUE', 'import-export'),
+
+    // Every static queue, shown on the queue monitoring page by name.
+    'queues' => [
+        env('SQS_QUEUE', 'default'),
+        env('LANDLORD_SQS_QUEUE', 'landlord'),
+        env('OUTBOUND_COMMUNICATION_QUEUE', 'outbound-communication'),
+        env('AUDIT_QUEUE_QUEUE', 'audit'),
+        env('IMPORT_EXPORT_QUEUE', 'import-export'),
+    ],
 ];

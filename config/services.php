@@ -110,4 +110,11 @@ return [
     'google_recaptcha' => [
         'url' => 'https://www.google.com/recaptcha/api/siteverify',
     ],
+
+    // Leave key and secret blank so the SDK falls back to the ECS task role; they exist only for environments without one.
+    'cloudwatch' => [
+        'key' => env('AWS_CLOUDWATCH_ACCESS_KEY_ID') ?? '',
+        'secret' => env('AWS_CLOUDWATCH_SECRET_ACCESS_KEY') ?? '',
+        'region' => env('AWS_CLOUDWATCH_REGION', 'us-west-2'),
+    ],
 ];

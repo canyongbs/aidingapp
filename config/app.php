@@ -43,8 +43,12 @@ use App\Providers\FilamentServiceProvider;
 use App\Providers\HealthServiceProvider;
 use App\Providers\MorphServiceProvider;
 use App\Providers\MultiConnectionParallelTestingServiceProvider;
+use App\Providers\QueueObservabilityServiceProvider;
 use App\Providers\QueueServiceProvider as ProvidersQueueServiceProvider;
 use App\Providers\RouteServiceProvider;
+use Cbox\LaravelQueueAutoscale\LaravelQueueAutoscaleServiceProvider;
+use Cbox\LaravelQueueMetrics\LaravelQueueMetricsServiceProvider;
+use Cbox\LaravelQueueMonitor\LaravelQueueMonitorServiceProvider;
 use Illuminate\Auth\AuthServiceProvider;
 use Illuminate\Auth\Passwords\PasswordResetServiceProvider;
 use Illuminate\Broadcasting\BroadcastServiceProvider;
@@ -129,6 +133,14 @@ return [
     'force_https' => env('APP_FORCE_HTTPS', true),
 
     'asset_url' => env('ASSET_URL', '/'),
+
+    // Injected by ECS into every container; empty everywhere else.
+    'ecs_agent_uri' => env('ECS_AGENT_URI', ''),
+
+    'queue-autoscale-metrics' => [
+        // ?: so a blank env value falls back to the default rather than publishing to an empty namespace.
+        'namespace' => env('QUEUE_AUTOSCALE_METRICS_NAMESPACE') ?: 'CanyonGBS/QueueAutoscale',
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -246,6 +258,12 @@ return [
         QueueServiceProvider::class,
         ProvidersQueueServiceProvider::class,
         MultitenancyServiceProvider::class,
+        // The queue packages are not auto-discovered so their listeners register after multitenancy's, which makes a
+        // job's tenant current first.
+        QueueObservabilityServiceProvider::class,
+        LaravelQueueAutoscaleServiceProvider::class,
+        LaravelQueueMetricsServiceProvider::class,
+        LaravelQueueMonitorServiceProvider::class,
         RedisServiceProvider::class,
         PasswordResetServiceProvider::class,
         SessionServiceProvider::class,
