@@ -45,8 +45,9 @@ use RuntimeException;
 class TenantFairSqsJob extends SqsJob
 {
     /**
-     * A message whose offloaded payload is gone can never be processed, so it is deleted rather than redelivered
-     * until the queue's retention period expires.
+     * A message whose offloaded payload is confirmed gone can never be processed, so it is deleted rather than
+     * redelivered until the queue's retention period expires. Both the overflow store and the S3 disk also return
+     * null when a read fails, so a payload that still exists leaves the message on the queue to be retried.
      *
      * @throws RuntimeException
      */
@@ -58,20 +59,29 @@ class TenantFairSqsJob extends SqsJob
         }
 
         $legacyPointer = $this->legacyPointer();
+        $pointer = $legacyPointer ?? $this->overflowPointer();
 
-        $rawBody = $legacyPointer
-            ? $this->overflowStorage()->disk($this->tenantId())?->get($legacyPointer)
-            : parent::getRawBody();
-
-        if (! is_string($rawBody)) {
-            if (! $this->isDeleted()) {
-                $this->delete();
-            }
-
-            throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be found.");
+        if ($pointer === null) {
+            return $this->cachedRawBody = parent::getRawBody();
         }
 
-        return $this->cachedRawBody = $rawBody;
+        $rawBody = $legacyPointer !== null
+            ? $this->overflowStorage()->disk($this->tenantId())?->get($legacyPointer)
+            : $this->overflowStore()->get($pointer);
+
+        if (is_string($rawBody)) {
+            return $this->cachedRawBody = $rawBody;
+        }
+
+        if (! $this->overflowStorage()->isMissing($this->tenantId(), $pointer, isLegacyPath: $legacyPointer !== null)) {
+            throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be read, so the message is left to be retried.");
+        }
+
+        if (! $this->isDeleted()) {
+            $this->delete();
+        }
+
+        throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be found.");
     }
 
     #[Override]

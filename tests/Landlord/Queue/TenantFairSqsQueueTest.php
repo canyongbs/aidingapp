@@ -43,6 +43,7 @@ use Aws\Sqs\SqsClient;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Queue\Queue as QueueContract;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Queue\SqsQueue;
 use Illuminate\Support\Facades\Cache;
@@ -356,5 +357,85 @@ describe('overflow', function () use ($queueRecordingInto, $fakeOverflowStorage,
         $poppedJob->delete();
 
         expect(Storage::disk('sqs-overflow')->allFiles())->toBeEmpty();
+    });
+});
+
+/**
+ * Dispatches from inside the tenant within a transaction that only commits once the tenant is no longer current, as
+ * when a transaction opened outside `Tenant::execute()` commits after it returns. The transactions manager is driven
+ * directly because the test's own wrapping transaction never commits, so it would never run after-commit callbacks.
+ */
+$dispatchFromTenantCommittedAfterLeaving = function (Tenant $tenant, Closure $dispatch): void {
+    $transactions = new DatabaseTransactionsManager();
+    app()->instance('db.transactions', $transactions);
+
+    Tenant::forgetCurrent();
+
+    $transactions->begin('landlord', 1);
+
+    $tenant->execute($dispatch);
+
+    expect(Tenant::current())->toBeNull();
+
+    $transactions->commit('landlord', 1, 0);
+};
+
+describe('after-commit dispatch', function () use ($queueRecordingInto, $fakeOverflowStorage, $largeQueuedClosure, $dispatchFromTenantCommittedAfterLeaving): void {
+    it('tags the job with the tenant it was dispatched from', function () use ($queueRecordingInto, $dispatchFromTenantCommittedAfterLeaving): void {
+        $sentMessages = [];
+        $queue = $queueRecordingInto($sentMessages);
+
+        $job = CallQueuedClosure::create(static fn (): null => null)->afterCommit();
+
+        $tenant = Tenant::query()->first();
+
+        $dispatchFromTenantCommittedAfterLeaving($tenant, function () use ($queue, $job, &$sentMessages): void {
+            $queue->push($job);
+
+            expect($sentMessages)->toBeEmpty();
+        });
+
+        expect($sentMessages)->toHaveCount(1)
+            ->and($sentMessages[0]['MessageGroupId'])->toBe($tenant->getKey());
+    });
+
+    it('stores a large payload under the tenant it was dispatched from', function () use ($queueRecordingInto, $fakeOverflowStorage, $largeQueuedClosure, $dispatchFromTenantCommittedAfterLeaving): void {
+        $overflowStorage = $fakeOverflowStorage();
+
+        $sentMessages = [];
+        $queue = $queueRecordingInto($sentMessages);
+
+        $job = $largeQueuedClosure()->afterCommit();
+
+        $tenant = Tenant::query()->first();
+
+        $dispatchFromTenantCommittedAfterLeaving($tenant, fn () => $queue->push($job));
+
+        $body = json_decode($sentMessages[0]['MessageBody'], true);
+
+        expect($body['tenantId'])->toBe($tenant->getKey())
+            ->and($sentMessages[0]['MessageGroupId'])->toBe($tenant->getKey())
+            ->and($overflowStorage->store($tenant->getKey())->get($body['@pointer']))->toContain('"uuid"')
+            ->and($overflowStorage->store(null)->get($body['@pointer']))->toBeNull();
+    });
+
+    it('tags every job in a batch with the tenant it was dispatched from', function () use ($queueRecordingInto, $dispatchFromTenantCommittedAfterLeaving): void {
+        $sentMessages = [];
+        $queue = $queueRecordingInto($sentMessages);
+
+        $jobs = [
+            CallQueuedClosure::create(static fn (): null => null)->afterCommit(),
+            CallQueuedClosure::create(static fn (): null => null)->afterCommit(),
+        ];
+
+        $tenant = Tenant::query()->first();
+
+        $dispatchFromTenantCommittedAfterLeaving($tenant, function () use ($queue, $jobs, &$sentMessages): void {
+            $queue->bulk($jobs);
+
+            expect($sentMessages)->toBeEmpty();
+        });
+
+        expect(array_column($sentMessages, 'MessageGroupId'))->toBe([$tenant->getKey(), $tenant->getKey()]);
     });
 });

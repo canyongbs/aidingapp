@@ -40,8 +40,12 @@ use App\Queue\SqsOverflowStorage;
 use Aws\Result;
 use Aws\Sqs\SqsClient;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use League\Flysystem\Filesystem as Flysystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToReadFile;
 
 $jobWithBody = function (string $body, ?SqsClient $sqs = null): TenantFairSqsJob {
     $sqs ??= Mockery::mock(SqsClient::class);
@@ -137,6 +141,48 @@ it('deletes the message and throws when the tenant named in the message no longe
     expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class)
         ->and($job->isDeleted())->toBeTrue();
 });
+
+it('leaves the message to be retried when its offloaded payload exists but cannot be read', function (bool $isLegacyPointer) use ($jobWithBody, $overflowStorageWithTenantDisk): void {
+    $tenant = Tenant::query()->first();
+
+    // A real S3-style disk (`throw` off) whose reads fail, as a timeout, throttling or permissions error would.
+    $adapter = new class (Storage::fake('tenant-sqs-overflow')->path('')) extends LocalFilesystemAdapter {
+        public function read(string $path): string
+        {
+            throw UnableToReadFile::fromLocation($path, 'Simulated S3 read failure.');
+        }
+    };
+
+    $tenantDisk = new FilesystemAdapter(new Flysystem($adapter), $adapter, ['throw' => false]);
+
+    $overflowStorageWithTenantDisk($tenant->getKey(), $tenantDisk);
+
+    if ($isLegacyPointer) {
+        $tenantDisk->put('sqs-payloads/legacy.json', '{"uuid":"legacy"}');
+
+        $body = ['pointer' => 'sqs-payloads/legacy.json', 'tenantId' => $tenant->getKey()];
+    } else {
+        $pointer = 'laravel:sqs-payloads:' . Str::uuid();
+
+        app(SqsOverflowStorage::class)->store($tenant->getKey())->put($pointer, '{"uuid":"offloaded"}');
+
+        $body = ['@pointer' => $pointer, 'tenantId' => $tenant->getKey()];
+    }
+
+    $sqs = Mockery::mock(SqsClient::class);
+    $sqs->shouldNotReceive('deleteMessage');
+
+    assert($sqs instanceof SqsClient);
+
+    $job = $jobWithBody(json_encode($body), $sqs);
+
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
+        ->and($job->isDeleted())->toBeFalse()
+        ->and($tenantDisk->allFiles())->toHaveCount(1);
+})->with([
+    'overflow pointer' => [false],
+    'legacy pointer' => [true],
+]);
 
 describe('legacy pointer messages', function () use ($jobWithBody, $sqsClientExpectingDeletion, $overflowStorageWithTenantDisk): void {
     it('reads a landlord payload from the landlord S3 root', function () use ($jobWithBody): void {

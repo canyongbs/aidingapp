@@ -36,12 +36,12 @@
 
 namespace App\Queue;
 
-use App\Models\Tenant;
 use App\Queue\Jobs\TenantFairSqsJob;
 use Illuminate\Queue\SqsQueue;
 use Illuminate\Support\Str;
 use Override;
 use RuntimeException;
+use Spatie\Multitenancy\Concerns\UsesMultitenancyConfig;
 use UnitEnum;
 
 /**
@@ -51,6 +51,8 @@ use UnitEnum;
  */
 class TenantFairSqsQueue extends SqsQueue
 {
+    use UsesMultitenancyConfig;
+
     /**
      * @param mixed $job
      * @param string|null $queue
@@ -67,13 +69,13 @@ class TenantFairSqsQueue extends SqsQueue
             return $options;
         }
 
-        $tenantId = Tenant::current()?->getKey();
+        $tenantId = $this->dispatchingTenantId($payload);
 
         if ($tenantId === null) {
             return $options;
         }
 
-        $options['MessageGroupId'] = (string) $tenantId;
+        $options['MessageGroupId'] = $tenantId;
 
         return $options;
     }
@@ -118,9 +120,7 @@ class TenantFairSqsQueue extends SqsQueue
             ? $decodedPayload->uuid
             : Str::uuid());
 
-        $tenantId = Tenant::current()?->getKey();
-
-        assert($tenantId === null || is_string($tenantId));
+        $tenantId = $this->dispatchingTenantId($payload);
 
         if (! $this->container->make(SqsOverflowStorage::class)->store($tenantId)->put($pointer, $payload)) {
             throw new RuntimeException("The payload of SQS message [{$pointer}] could not be offloaded.");
@@ -130,5 +130,26 @@ class TenantFairSqsQueue extends SqsQueue
             '@pointer' => $pointer,
             ...($tenantId === null ? [] : ['tenantId' => $tenantId]),
         ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The tenant that was current when the job was dispatched, read from the context serialized into its payload. A job
+     * dispatched after commit is only sent once the transaction commits, when another tenant (or none) may be current.
+     */
+    protected function dispatchingTenantId(string $payload): ?string
+    {
+        $decodedPayload = json_decode($payload, true);
+
+        $serializedTenantId = is_array($decodedPayload)
+            ? $decodedPayload['illuminate:log:context']['data'][$this->currentTenantContextKey()] ?? null
+            : null;
+
+        if (! is_string($serializedTenantId)) {
+            return null;
+        }
+
+        $tenantId = unserialize($serializedTenantId, ['allowed_classes' => false]);
+
+        return is_string($tenantId) || is_int($tenantId) ? (string) $tenantId : null;
     }
 }
