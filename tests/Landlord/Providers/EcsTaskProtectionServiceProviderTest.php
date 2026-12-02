@@ -64,7 +64,15 @@ afterEach(function (): void {
     app()->forgetInstance(EcsTaskProtector::class);
 });
 
-$jobProcessingWithTimeout = fn (?int $timeout): JobProcessing => new JobProcessing('sync', new SyncJob(app(), (string) json_encode(['timeout' => $timeout]), 'sync', 'default'));
+$jobProcessingWithTimeout = function (?int $timeout): JobProcessing {
+    $job = Mockery::mock(Job::class);
+    $job->allows('payload')->andReturn(['timeout' => $timeout]);
+    $job->allows('getQueue')->andReturn('default');
+
+    assert($job instanceof Job);
+
+    return new JobProcessing('sqs', $job);
+};
 
 it('protects the ECS task while a job with a long timeout runs', function (int $timeout) use ($jobProcessingWithTimeout): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
@@ -92,6 +100,17 @@ it('does not protect the ECS task for a short job timeout', function () use ($jo
 
     event($jobProcessingWithTimeout(99));
 });
+
+it('does not protect the ECS task for a job run in-process rather than by a queue worker', function (?int $timeout): void {
+    $protector = Mockery::mock(EcsTaskProtector::class);
+    $protector->shouldNotReceive('protectForJobTimeout');
+    app()->instance(EcsTaskProtector::class, $protector);
+
+    event(new JobProcessing('sync', new SyncJob(app(), (string) json_encode(['timeout' => $timeout]), 'sync', 'default')));
+})->with([
+    'with a long timeout' => 1140,
+    'without its own timeout' => null,
+]);
 
 it('does not protect the ECS task for a job without its own timeout when the worker timeout is short', function (): void {
     config(['queue-autoscale.queues.short-timeout-queue' => ['workers' => ['timeout_seconds' => 60]]]);

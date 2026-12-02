@@ -90,9 +90,21 @@ class WorkerDrainCoordinator
         return $this->state->isDraining();
     }
 
-    public function drainManually(): void
+    /**
+     * Returns false, leaving the drain as it is, when the task is already draining: starting again would replace the
+     * reason and release state that decide whether the drain can be cancelled.
+     */
+    public function drainManually(): bool
     {
-        $this->drain(WorkerDrainReason::Manual);
+        return $this->state->whileLocked(function (): bool {
+            if ($this->state->isDraining()) {
+                return false;
+            }
+
+            $this->drain(WorkerDrainReason::Manual);
+
+            return true;
+        });
     }
 
     /**
@@ -101,22 +113,25 @@ class WorkerDrainCoordinator
      */
     public function resume(): bool
     {
-        $reason = $this->state->reason();
+        // Under the drain lock, so protection cannot be released between these checks and the workers starting again.
+        return $this->state->whileLocked(function (): bool {
+            $reason = $this->state->reason();
 
-        if ($reason === null) {
+            if ($reason === null) {
+                return true;
+            }
+
+            if (($reason === WorkerDrainReason::Deployment) || $this->state->isProtectionReleased()) {
+                return false;
+            }
+
+            $this->queueAutoscale->start();
+            $this->state->clear();
+
+            $this->log()->info('Worker task drain cancelled; taking jobs again', ['reason' => $reason->value]);
+
             return true;
-        }
-
-        if (($reason === WorkerDrainReason::Deployment) || $this->state->isProtectionReleased()) {
-            return false;
-        }
-
-        $this->queueAutoscale->start();
-        $this->state->clear();
-
-        $this->log()->info('Worker task drain cancelled; taking jobs again', ['reason' => $reason->value]);
-
-        return true;
+        });
     }
 
     /**
@@ -209,9 +224,12 @@ class WorkerDrainCoordinator
 
         $excess = ($runningTaskArns === null) ? 0 : (count($runningTaskArns) - $service->desiredCount);
 
+        $stoppableTaskArns = [];
+
         // ECS stops unprotected tasks itself, and runs an extra task while it replaces an unhealthy one, so neither needs a drain.
         if (($runningTaskArns !== null) && ($excess > 0)) {
-            $excess -= count($this->ecs->stoppableTaskArns($task, array_values(array_diff($runningTaskArns, [$task->taskArn]))));
+            $stoppableTaskArns = $this->ecs->stoppableTaskArns($task, array_values(array_diff($runningTaskArns, [$task->taskArn])));
+            $excess -= count($stoppableTaskArns);
         }
 
         if ($excess > 0) {
@@ -223,10 +241,12 @@ class WorkerDrainCoordinator
         // ECS needs a moment to pick an unprotected task to stop, so only excess that persists means every task is protected.
         $isExcessConfirmed = $this->excessSince?->addSeconds(self::EXCESS_CONFIRMATION_SECONDS)->isPast() ?? false;
 
+        // Tasks ECS can stop itself are already left out of the excess, so they must not hold a drain slot too: a task
+        // that has drained and released its protection would otherwise count twice and cancel a drain still needed.
         $shouldDrain = $this->claims->reconcile(
             $task,
             $this->protector->protectedUntil(),
-            $runningTaskArns,
+            ($runningTaskArns === null) ? null : array_values(array_diff($runningTaskArns, $stoppableTaskArns)),
             ($isClaimed || $isExcessConfirmed) ? $excess : 0,
             $isClaimed,
         );
@@ -279,31 +299,35 @@ class WorkerDrainCoordinator
 
     private function finishDrain(): void
     {
-        if ($this->state->isProtectionReleased()) {
-            return;
-        }
+        // Under the drain lock, so a cancelled drain cannot restart the workers while protection is being released.
+        $this->state->whileLocked(function (): void {
+            // A drain cancelled while this waited for the lock has nothing left to finish.
+            if ((! $this->state->isDraining()) || $this->state->isProtectionReleased()) {
+                return;
+            }
 
-        // The manager is still waiting for its workers to finish their jobs.
-        if ($this->queueAutoscale->isRunning()) {
-            return;
-        }
+            // The manager is still waiting for its workers to finish their jobs.
+            if ($this->queueAutoscale->isRunning()) {
+                return;
+            }
 
-        // Workers that outlived their manager would otherwise keep taking jobs.
-        if ($this->queueAutoscale->workerProcessIds() !== []) {
-            $this->queueAutoscale->terminateWorkers();
+            // Workers that outlived their manager would otherwise keep taking jobs.
+            if ($this->queueAutoscale->workerProcessIds() !== []) {
+                $this->queueAutoscale->terminateWorkers();
 
-            return;
-        }
+                return;
+            }
 
-        if (! $this->protector->release()) {
-            return;
-        }
+            if (! $this->protector->release()) {
+                return;
+            }
 
-        $this->state->markProtectionReleased();
+            $this->state->markProtectionReleased();
 
-        $this->log()->info('Worker task drained and released its scale-in protection', [
-            'reason' => $this->state->reason()?->value,
-        ]);
+            $this->log()->info('Worker task drained and released its scale-in protection', [
+                'reason' => $this->state->reason()?->value,
+            ]);
+        });
     }
 
     private function reportOverdueDrain(): void
