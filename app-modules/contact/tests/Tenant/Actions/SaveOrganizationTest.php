@@ -78,6 +78,20 @@ it('keeps the domains of an updated organization and moves the ones held by othe
         ->and($holder->refresh()->domains)->toBeNull();
 });
 
+it('keeps a domain that another request moved away from a stale organization and back to it', function (): void {
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'shared.edu']]]);
+    $holder = Organization::factory()->create();
+    $staleOrganization = Organization::query()->findOrFail($organization->getKey());
+
+    $organization->update(['domains' => null]);
+    $holder->update(['domains' => [['domain' => 'shared.edu']]]);
+
+    app(SaveOrganization::class)(OrganizationDataObject::fromData(['domains' => ['shared.edu']]), $staleOrganization);
+
+    expect($organization->refresh()->domains)->toBe([['domain' => 'shared.edu']])
+        ->and($holder->refresh()->domains)->toBeNull();
+});
+
 it('resolves the industry by name and rejects a name that no longer exists', function (): void {
     $industry = OrganizationIndustry::factory()->create(['name' => 'Retail']);
     $action = app(SaveOrganization::class);

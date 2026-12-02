@@ -86,6 +86,12 @@ class SaveOrganization
             DB::transaction(function () use ($organization, $attributes): void {
                 ($this->transferOrganizationDomains)($organization, array_column($attributes['domains'], 'domain'));
 
+                // Another request may have changed this organization's domains since it was loaded, which would hide them from the dirty check.
+                if ($organization->exists) {
+                    $organization->refresh();
+                    $organization->fill($attributes);
+                }
+
                 $organization->save();
             });
         }
