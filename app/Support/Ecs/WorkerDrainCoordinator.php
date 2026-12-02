@@ -195,7 +195,7 @@ class WorkerDrainCoordinator
         if ($service->primaryDeploymentId !== $task->startedBy) {
             // A task that has released protection is already free for the deployment to stop.
             if (! $isReleased) {
-                $this->drain(WorkerDrainReason::Deployment, [
+                $this->drainUnlessChanged($reason, $isReleased, WorkerDrainReason::Deployment, [
                     'started_by' => $task->startedBy,
                     'primary_deployment' => $service->primaryDeploymentId,
                 ]);
@@ -252,7 +252,7 @@ class WorkerDrainCoordinator
         );
 
         if ($shouldDrain && (! $isClaimed)) {
-            $this->drain(WorkerDrainReason::ScaleIn, [
+            $this->drainUnlessChanged($reason, $isReleased, WorkerDrainReason::ScaleIn, [
                 'desired_count' => $service->desiredCount,
                 'running_count' => $runningTaskArns === null ? $service->runningCount : count($runningTaskArns),
             ]);
@@ -276,6 +276,25 @@ class WorkerDrainCoordinator
     }
 
     /**
+     * Starts an automatic drain under the drain lock, so it cannot interleave with `ecs:worker-drain`. If the drain
+     * changed since this check read it (started or cancelled by hand), it does nothing and the next check decides again.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function drainUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased, WorkerDrainReason $reason, array $context): void
+    {
+        $this->state->whileLocked(function () use ($readReason, $wasReleased, $reason, $context): void {
+            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleased() !== $wasReleased)) {
+                return;
+            }
+
+            $this->drain($reason, $context);
+        });
+    }
+
+    /**
+     * Callers must hold the drain lock.
+     *
      * @param array<string, mixed> $context
      */
     private function drain(WorkerDrainReason $reason, array $context = []): void
