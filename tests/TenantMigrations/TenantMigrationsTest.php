@@ -39,7 +39,6 @@ use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
-use AidingApp\Notification\Enums\EmailMessageEventType;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
 use AidingApp\Project\Models\Pipeline;
@@ -353,60 +352,6 @@ describe('2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_reque
                 ->and(json_decode(DB::table('service_request_form_steps')->where('id', $stepId)->value('content'), associative: true))->toBe(json_decode($content(false), associative: true));
         });
     });
-});
-
-// TODO: Cleanup Task (email-message-events-occurred-at-backfill): delete this describe and the tests within
-describe('2026_10_30_003135_tmp_backfill_email_message_events_occurred_at', function (): void {
-    it('backfills occurred_at from the event\'s own payload timestamp', function (EmailMessageEventType $type, ?string $path, string $expected): void {
-        isolatedMigration('2026_10_30_003135_tmp_backfill_email_message_events_occurred_at', function () use ($type, $path, $expected): void {
-            $payload = ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']];
-
-            if ($path !== null) {
-                $payload[$path] = ['timestamp' => '2016-10-19T23:21:04.133Z'];
-            }
-
-            $event = EmailMessage::factory()->create()->events()->save(EmailMessageEvent::factory()->make([
-                'type' => $type,
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', ['--path' => 'database/migrations/2026_10_30_003135_tmp_backfill_email_message_events_occurred_at.php']);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe($expected);
-        });
-    })->with([
-        'send' => [EmailMessageEventType::Send, null, '2016-10-19 23:20:52.240'],
-        'reject' => [EmailMessageEventType::Reject, null, '2016-10-19 23:20:52.240'],
-        'rendering failure' => [EmailMessageEventType::RenderingFailure, null, '2016-10-19 23:20:52.240'],
-        'bounce' => [EmailMessageEventType::Bounce, 'bounce', '2016-10-19 23:21:04.133'],
-        'complaint' => [EmailMessageEventType::Complaint, 'complaint', '2016-10-19 23:21:04.133'],
-        'delivery' => [EmailMessageEventType::Delivery, 'delivery', '2016-10-19 23:21:04.133'],
-        'open' => [EmailMessageEventType::Open, 'open', '2016-10-19 23:21:04.133'],
-        'click' => [EmailMessageEventType::Click, 'click', '2016-10-19 23:21:04.133'],
-        'subscription' => [EmailMessageEventType::Subscription, 'subscription', '2016-10-19 23:21:04.133'],
-        'delivery delay' => [EmailMessageEventType::DeliveryDelay, 'deliveryDelay', '2016-10-19 23:21:04.133'],
-    ]);
-
-    it('leaves occurred_at unchanged when the payload has no usable timestamp', function (EmailMessageEventType $type, array $payload): void {
-        isolatedMigration('2026_10_30_003135_tmp_backfill_email_message_events_occurred_at', function () use ($type, $payload): void {
-            $event = EmailMessage::factory()->create()->events()->save(EmailMessageEvent::factory()->make([
-                'type' => $type,
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', ['--path' => 'database/migrations/2026_10_30_003135_tmp_backfill_email_message_events_occurred_at.php']);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe('2026-05-06 07:08:09.000');
-        });
-    })->with([
-        'type without a provider timestamp' => [EmailMessageEventType::Dispatched, ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']]],
-        'missing event object' => [EmailMessageEventType::DeliveryDelay, ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']]],
-        'unparseable timestamp' => [EmailMessageEventType::Delivery, ['delivery' => ['timestamp' => 'not-a-date']]],
-    ]);
 });
 
 // TODO: Cleanup Task (advisories-permission-consolidation): delete this describe and the test within
