@@ -40,7 +40,6 @@ use AidingApp\ServiceManagement\Enums\SystemAdvisoryStatusClassification;
 use AidingApp\ServiceManagement\Models\AdvisoryUpdate;
 use App\Concerns\PerformsFeatureChecks;
 use App\Enums\Feature;
-use App\Features\AdvisoryPermissionConsolidationFeature;
 use App\Models\Authenticatable;
 use Illuminate\Auth\Access\Response;
 
@@ -60,7 +59,7 @@ class AdvisoryUpdatePolicy
     public function viewAny(Authenticatable $authenticatable): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.view-any' : 'advisory_update.view-any',
+            abilities: 'advisories.view-any',
             denyResponse: 'You do not have permissions to view advisory updates.'
         );
     }
@@ -68,7 +67,7 @@ class AdvisoryUpdatePolicy
     public function view(Authenticatable $authenticatable, AdvisoryUpdate $advisoryUpdate): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.view' : 'advisory_update.*.view',
+            abilities: 'advisories.*.view',
             denyResponse: 'You do not have permissions to view this advisory update.'
         );
     }
@@ -76,7 +75,7 @@ class AdvisoryUpdatePolicy
     public function create(Authenticatable $authenticatable): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.create' : 'advisory_update.create',
+            abilities: 'advisories.create',
             denyResponse: 'You do not have permissions to create advisory updates.'
         );
     }
@@ -88,7 +87,7 @@ class AdvisoryUpdatePolicy
         }
 
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.update' : 'advisory_update.*.update',
+            abilities: 'advisories.*.update',
             denyResponse: 'You do not have permissions to update advisory updates.'
         );
     }
@@ -96,7 +95,7 @@ class AdvisoryUpdatePolicy
     public function delete(Authenticatable $authenticatable, AdvisoryUpdate $advisoryUpdate): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.delete' : 'advisory_update.*.delete',
+            abilities: 'advisories.*.delete',
             denyResponse: 'You do not have permissions to delete advisory updates.'
         );
     }
@@ -104,7 +103,7 @@ class AdvisoryUpdatePolicy
     public function deleteAny(Authenticatable $authenticatable): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.delete' : 'advisory_update.*.delete',
+            abilities: 'advisories.*.delete',
             denyResponse: 'You do not have permissions to delete advisory updates.'
         );
     }
@@ -112,7 +111,7 @@ class AdvisoryUpdatePolicy
     public function restore(Authenticatable $authenticatable, AdvisoryUpdate $advisoryUpdate): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.restore' : 'advisory_update.*.restore',
+            abilities: 'advisories.*.restore',
             denyResponse: 'You do not have permissions to restore advisory updates.'
         );
     }
@@ -120,7 +119,7 @@ class AdvisoryUpdatePolicy
     public function restoreAny(Authenticatable $authenticatable): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.restore' : 'advisory_update.*.restore',
+            abilities: 'advisories.*.restore',
             denyResponse: 'You do not have permissions to restore advisory updates.'
         );
     }
@@ -128,7 +127,7 @@ class AdvisoryUpdatePolicy
     public function forceDelete(Authenticatable $authenticatable, AdvisoryUpdate $advisoryUpdate): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.force-delete' : 'advisory_update.*.force-delete',
+            abilities: 'advisories.*.force-delete',
             denyResponse: 'You do not have permissions to force delete advisory updates.'
         );
     }
@@ -136,7 +135,7 @@ class AdvisoryUpdatePolicy
     public function forceDeleteAny(Authenticatable $authenticatable): Response
     {
         return $authenticatable->canOrElse(
-            abilities: AdvisoryPermissionConsolidationFeature::active() ? 'advisories.*.force-delete' : 'advisory_update.*.force-delete',
+            abilities: 'advisories.*.force-delete',
             denyResponse: 'You do not have permissions to force delete advisory updates.'
         );
     }

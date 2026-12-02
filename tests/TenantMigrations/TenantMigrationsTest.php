@@ -43,13 +43,10 @@ use AidingApp\Notification\Models\EmailMessageEvent;
 use AidingApp\Project\Models\Pipeline;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
-use App\Features\AdvisoryPermissionConsolidationFeature;
 use App\Features\AssetNameUniquenessFeature;
 use App\Features\ProjectMilestoneTitleUniquenessFeature;
 use App\Features\ProjectNameUniquenessFeature;
 use App\Features\SlaNameUniquenessFeature;
-use App\Models\SystemUser;
-use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -352,52 +349,6 @@ describe('2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_reque
     });
 });
 
-// TODO: Cleanup Task (advisories-permission-consolidation): delete this describe and the test within
-describe('2026_11_11_120001_tmp_grant_advisories_permissions_to_users_and_roles_with_related_permissions', function (): void {
-    it('grants the equivalent advisories permissions to users and roles with a related permission', function (): void {
-        isolatedMigration('2026_11_11_120001_tmp_grant_advisories_permissions_to_users_and_roles_with_related_permissions', function (): void {
-            $actions = ['view-any', 'create', '*.view', '*.update', '*.delete', '*.restore', '*.force-delete'];
-            $permissionsFor = fn (string $prefix, array $actions): array => array_map(fn (string $action): string => "{$prefix}.{$action}", $actions);
-            $advisoriesPermissions = $permissionsFor('advisories', $actions);
-
-            $advisoryUser = User::factory()->create();
-            $advisoryUser->givePermissionTo($permissionsFor('advisory', $actions));
-
-            $advisoryUpdateUser = User::factory()->create();
-            $advisoryUpdateUser->givePermissionTo($permissionsFor('advisory_update', $actions));
-
-            $advisoryUpdateRestoreUser = User::factory()->create();
-            $advisoryUpdateRestoreUser->givePermissionTo('advisory_update.*.restore', 'advisory_update.*.force-delete');
-
-            $systemUser = SystemUser::factory()->create();
-            $systemUser->givePermissionTo('advisory_update.create');
-
-            $roleUser = User::factory()->create();
-            $role = Role::factory()->create();
-            $role->givePermissionTo('advisory.*.update');
-            $roleUser->assignRole($role);
-
-            $unrelatedUser = User::factory()->create();
-            $unrelatedUser->givePermissionTo('product.view-any');
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/service-management/database/migrations/2026_11_11_120001_tmp_grant_advisories_permissions_to_users_and_roles_with_related_permissions.php']);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            $directPermissionNames = fn (User|SystemUser $user): array => $user->refresh()->getDirectPermissions()->pluck('name')->filter(fn (string $name): bool => str_starts_with($name, 'advisories.'))->sort()->values()->all();
-            $sorted = fn (array $names): array => collect($names)->sort()->values()->all();
-
-            expect($directPermissionNames($advisoryUser))->toBe($sorted($advisoriesPermissions))
-                ->and($directPermissionNames($advisoryUpdateUser))->toBe($sorted($permissionsFor('advisories', ['view-any', 'create', '*.view', '*.update', '*.delete'])))
-                ->and($directPermissionNames($advisoryUpdateRestoreUser))->toBe([])
-                ->and($directPermissionNames($systemUser))->toBe(['advisories.create'])
-                ->and($role->refresh()->permissions()->pluck('name')->all())->toContain('advisories.*.update')
-                ->and($directPermissionNames($unrelatedUser))->toBe([])
-                ->and($unrelatedUser->refresh()->getDirectPermissions()->pluck('name')->all())->toBe(['product.view-any'])
-                ->and(AdvisoryPermissionConsolidationFeature::active())->toBeFalse();
-        });
-    });
-});
-
 describe('2026_11_11_120002_purge_unneeded_advisory_permissions', function (): void {
     $migrationName = '2026_11_11_120002_purge_unneeded_advisory_permissions';
     $migrationPath = "app-modules/service-management/database/migrations/{$migrationName}.php";
@@ -409,7 +360,7 @@ describe('2026_11_11_120002_purge_unneeded_advisory_permissions', function (): v
         ))
         ->all();
 
-    it('deletes the Advisory and Advisory Update permissions and groups and activates the consolidation flag without touching the Advisories group or unrelated permissions', function () use ($migrationName, $migrationPath, $retiredNames): void {
+    it('deletes the Advisory and Advisory Update permissions and groups without touching the Advisories group or unrelated permissions', function () use ($migrationName, $migrationPath, $retiredNames): void {
         isolatedMigration($migrationName, function () use ($migrationPath, $retiredNames): void {
             foreach (['web', 'api'] as $guard) {
                 foreach ($retiredNames() as $name) {
@@ -417,11 +368,7 @@ describe('2026_11_11_120002_purge_unneeded_advisory_permissions', function (): v
                 }
             }
 
-            expect(AdvisoryPermissionConsolidationFeature::active())->toBeFalse();
-
             expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
-
-            expect(AdvisoryPermissionConsolidationFeature::active())->toBeTrue();
 
             foreach (['web', 'api'] as $guard) {
                 foreach ($retiredNames() as $name) {
@@ -446,8 +393,6 @@ describe('2026_11_11_120002_purge_unneeded_advisory_permissions', function (): v
 
             assertDatabaseHas('permission_groups', ['name' => 'Advisory']);
             assertDatabaseHas('permission_groups', ['name' => 'Advisory Update']);
-
-            expect(AdvisoryPermissionConsolidationFeature::active())->toBeFalse();
         });
     });
 
