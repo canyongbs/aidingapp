@@ -38,7 +38,6 @@ use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
-use AidingApp\Notification\Enums\EmailMessageEventType;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
 use AidingApp\Project\Models\Pipeline;
@@ -46,7 +45,6 @@ use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
 use App\Features\AdvisoryPermissionConsolidationFeature;
 use App\Features\AssetNameUniquenessFeature;
-use App\Features\MaintenanceProviderNameUniquenessFeature;
 use App\Features\ProjectMilestoneTitleUniquenessFeature;
 use App\Features\ProjectNameUniquenessFeature;
 use App\Features\SlaNameUniquenessFeature;
@@ -273,95 +271,6 @@ describe('2026_10_26_083011_convert_slas_name_to_citext_and_enforce_unique', fun
     });
 });
 
-// TODO: Cleanup Task (maintenance-provider-name-uniqueness): delete this describe and the tests within
-describe('2026_10_29_112040_convert_maintenance_providers_name_to_citext_and_enforce_unique', function (): void {
-    $migrationName = '2026_10_29_112040_convert_maintenance_providers_name_to_citext_and_enforce_unique';
-    $migrationPath = "app-modules/inventory-management/database/migrations/{$migrationName}.php";
-
-    $insertProvider = function (string $name, CarbonInterface $createdAt, ?CarbonInterface $deletedAt = null): string {
-        $id = (string) Str::uuid();
-
-        DB::table('maintenance_providers')->insert([
-            'id' => $id,
-            'name' => $name,
-            'created_at' => $createdAt,
-            'updated_at' => $createdAt,
-            'deleted_at' => $deletedAt,
-        ]);
-
-        return $id;
-    };
-
-    it('rewrites case-insensitive duplicate names with a numeric suffix, keeps the oldest, and activates the feature flag', function () use ($migrationName, $migrationPath, $insertProvider): void {
-        isolatedMigration($migrationName, function () use ($migrationPath, $insertProvider): void {
-            $firstId = $insertProvider('Acme Repairs', now()->subMinutes(3));
-            $secondId = $insertProvider('acme repairs', now()->subMinutes(2));
-            $thirdId = $insertProvider('ACME REPAIRS', now()->subMinute());
-            $existingSuffixedId = $insertProvider('Acme Repairs-2', now()->subMinutes(4));
-            $uniqueId = $insertProvider('Globex Services', now()->subMinutes(5));
-
-            expect(MaintenanceProviderNameUniquenessFeature::active())->toBeFalse();
-
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            $name = fn (string $id): string => DB::table('maintenance_providers')->where('id', $id)->value('name');
-
-            expect($name($firstId))->toBe('Acme Repairs')
-                ->and($name($secondId))->toBe('acme repairs-3')
-                ->and($name($thirdId))->toBe('ACME REPAIRS-4')
-                ->and($name($existingSuffixedId))->toBe('Acme Repairs-2')
-                ->and($name($uniqueId))->toBe('Globex Services')
-                ->and(MaintenanceProviderNameUniquenessFeature::active())->toBeTrue();
-        });
-    });
-
-    it('leaves soft-deleted duplicates untouched', function () use ($migrationName, $migrationPath, $insertProvider): void {
-        isolatedMigration($migrationName, function () use ($migrationPath, $insertProvider): void {
-            $keptId = $insertProvider('Acme Repairs', now()->subMinutes(2));
-            $trashedId = $insertProvider('acme repairs', now()->subMinute(), now());
-
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect(DB::table('maintenance_providers')->where('id', $keptId)->value('name'))->toBe('Acme Repairs')
-                ->and(DB::table('maintenance_providers')->where('id', $trashedId)->value('name'))->toBe('acme repairs');
-        });
-    });
-
-    it('enforces case-insensitive uniqueness among non-trashed maintenance providers at the database level', function () use ($migrationName, $migrationPath, $insertProvider): void {
-        isolatedMigration($migrationName, function () use ($migrationPath, $insertProvider): void {
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            $insertProvider('Acme Repairs', now());
-
-            expect(fn (): string => $insertProvider('ACME REPAIRS', now()))
-                ->toThrow(UniqueConstraintViolationException::class);
-        });
-    });
-
-    it('strips the numeric suffix on rollback once the original name is no longer taken', function () use ($migrationName, $migrationPath, $insertProvider): void {
-        isolatedMigration($migrationName, function () use ($migrationPath, $insertProvider): void {
-            $firstId = $insertProvider('Acme Repairs', now()->subMinutes(2));
-            $secondId = $insertProvider('acme repairs', now()->subMinute());
-
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect(DB::table('maintenance_providers')->where('id', $secondId)->value('name'))->toBe('acme repairs-2');
-
-            DB::table('maintenance_providers')->where('id', $firstId)->update(['deleted_at' => now()]);
-
-            $rollback = Artisan::call('migrate:rollback', ['--path' => $migrationPath]);
-            expect($rollback)->toBe(Command::SUCCESS);
-
-            expect(DB::table('maintenance_providers')->where('id', $secondId)->value('name'))->toBe('acme repairs')
-                ->and(MaintenanceProviderNameUniquenessFeature::active())->toBeFalse();
-        });
-    });
-});
-
 describe('2026_10_30_002949_increase_occurred_at_precision_on_email_message_events_table', function (): void {
     it('keeps fractional seconds on occurred_at', function (): void {
         isolatedMigration('2026_10_30_002949_increase_occurred_at_precision_on_email_message_events_table', function (): void {
@@ -441,60 +350,6 @@ describe('2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_reque
                 ->and(json_decode(DB::table('service_request_form_steps')->where('id', $stepId)->value('content'), associative: true))->toBe(json_decode($content(false), associative: true));
         });
     });
-});
-
-// TODO: Cleanup Task (email-message-events-occurred-at-backfill): delete this describe and the tests within
-describe('2026_10_30_003135_tmp_backfill_email_message_events_occurred_at', function (): void {
-    it('backfills occurred_at from the event\'s own payload timestamp', function (EmailMessageEventType $type, ?string $path, string $expected): void {
-        isolatedMigration('2026_10_30_003135_tmp_backfill_email_message_events_occurred_at', function () use ($type, $path, $expected): void {
-            $payload = ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']];
-
-            if ($path !== null) {
-                $payload[$path] = ['timestamp' => '2016-10-19T23:21:04.133Z'];
-            }
-
-            $event = EmailMessage::factory()->create()->events()->save(EmailMessageEvent::factory()->make([
-                'type' => $type,
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', ['--path' => 'database/migrations/2026_10_30_003135_tmp_backfill_email_message_events_occurred_at.php']);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe($expected);
-        });
-    })->with([
-        'send' => [EmailMessageEventType::Send, null, '2016-10-19 23:20:52.240'],
-        'reject' => [EmailMessageEventType::Reject, null, '2016-10-19 23:20:52.240'],
-        'rendering failure' => [EmailMessageEventType::RenderingFailure, null, '2016-10-19 23:20:52.240'],
-        'bounce' => [EmailMessageEventType::Bounce, 'bounce', '2016-10-19 23:21:04.133'],
-        'complaint' => [EmailMessageEventType::Complaint, 'complaint', '2016-10-19 23:21:04.133'],
-        'delivery' => [EmailMessageEventType::Delivery, 'delivery', '2016-10-19 23:21:04.133'],
-        'open' => [EmailMessageEventType::Open, 'open', '2016-10-19 23:21:04.133'],
-        'click' => [EmailMessageEventType::Click, 'click', '2016-10-19 23:21:04.133'],
-        'subscription' => [EmailMessageEventType::Subscription, 'subscription', '2016-10-19 23:21:04.133'],
-        'delivery delay' => [EmailMessageEventType::DeliveryDelay, 'deliveryDelay', '2016-10-19 23:21:04.133'],
-    ]);
-
-    it('leaves occurred_at unchanged when the payload has no usable timestamp', function (EmailMessageEventType $type, array $payload): void {
-        isolatedMigration('2026_10_30_003135_tmp_backfill_email_message_events_occurred_at', function () use ($type, $payload): void {
-            $event = EmailMessage::factory()->create()->events()->save(EmailMessageEvent::factory()->make([
-                'type' => $type,
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', ['--path' => 'database/migrations/2026_10_30_003135_tmp_backfill_email_message_events_occurred_at.php']);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe('2026-05-06 07:08:09.000');
-        });
-    })->with([
-        'type without a provider timestamp' => [EmailMessageEventType::Dispatched, ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']]],
-        'missing event object' => [EmailMessageEventType::DeliveryDelay, ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']]],
-        'unparseable timestamp' => [EmailMessageEventType::Delivery, ['delivery' => ['timestamp' => 'not-a-date']]],
-    ]);
 });
 
 // TODO: Cleanup Task (advisories-permission-consolidation): delete this describe and the test within
