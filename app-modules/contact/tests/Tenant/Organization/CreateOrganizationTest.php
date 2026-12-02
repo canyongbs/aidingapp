@@ -216,6 +216,39 @@ it('moves the domains and creates the organization once the move is confirmed', 
     $undoRepeaterFake();
 });
 
+it('keeps the create another choice when the move is confirmed', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.create');
+
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'shared.edu']]]);
+
+    $request = collect(CreateOrganizationRequestFactory::new()->state(['name' => 'New College'])->create())
+        ->put('domains', [['domain' => 'shared.edu']]);
+
+    actingAs($user);
+
+    $component = Livewire::test(CreateOrganization::class)
+        ->fillForm($request->toArray())
+        ->call('create', true)
+        ->assertActionMounted('confirmDomainTransfer');
+
+    assertDatabaseMissing(Organization::class, ['name' => 'New College']);
+
+    $component
+        ->callMountedAction()
+        ->assertNoRedirect()
+        ->assertSchemaStateSet(['name' => null]);
+
+    assertDatabaseHas(Organization::class, ['name' => 'New College']);
+
+    expect($holder->refresh()->domains)->toBeNull();
+
+    $undoRepeaterFake();
+});
+
 it('still asks to confirm when the confirmation flag is set without a confirmed dialog', function (): void {
     $undoRepeaterFake = Repeater::fake();
 
