@@ -34,14 +34,33 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\Project\Models\Pipeline;
+use AidingApp\Project\Models\ProjectMilestone;
+use Illuminate\Database\UniqueConstraintViolationException;
 
-use App\Support\AbstractFeatureFlag;
+it('does not allow two live milestones in the same pipeline with titles that differ only by case', function (): void {
+    $pipeline = Pipeline::factory()->create();
 
-class ContactTypeNameUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+    ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review']);
+
+    expect(fn () => ProjectMilestone::factory()->for($pipeline)->create(['title' => 'DESIGN REVIEW']))
+        ->toThrow(UniqueConstraintViolationException::class, 'project_milestones_title_unique');
+});
+
+it('allows milestones in different pipelines to share a title', function (): void {
+    ProjectMilestone::factory()->for(Pipeline::factory())->create(['title' => 'Design Review']);
+
+    $milestone = ProjectMilestone::factory()->for(Pipeline::factory())->create(['title' => 'Design Review']);
+
+    expect($milestone->refresh()->title)->toBe('Design Review');
+});
+
+it('allows a live milestone to reuse the title of a soft-deleted milestone in the same pipeline', function (): void {
+    $pipeline = Pipeline::factory()->create();
+
+    ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review'])->delete();
+
+    $milestone = ProjectMilestone::factory()->for($pipeline)->create(['title' => 'Design Review']);
+
+    expect($milestone->refresh()->title)->toBe('Design Review');
+});

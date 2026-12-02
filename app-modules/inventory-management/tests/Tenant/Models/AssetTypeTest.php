@@ -34,14 +34,20 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\InventoryManagement\Models\AssetType;
+use Illuminate\Database\UniqueConstraintViolationException;
 
-use App\Support\AbstractFeatureFlag;
+it('does not allow two live asset types with names that differ only by case', function (): void {
+    AssetType::factory()->create(['name' => 'Storage']);
 
-class AssetNameUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+    expect(fn () => AssetType::factory()->create(['name' => 'STORAGE']))
+        ->toThrow(UniqueConstraintViolationException::class, 'asset_types_name_unique');
+});
+
+it('allows a live asset type to reuse the name of a soft-deleted asset type', function (): void {
+    AssetType::factory()->create(['name' => 'Storage'])->delete();
+
+    $assetType = AssetType::factory()->create(['name' => 'Storage']);
+
+    expect($assetType->refresh()->name)->toBe('Storage');
+});

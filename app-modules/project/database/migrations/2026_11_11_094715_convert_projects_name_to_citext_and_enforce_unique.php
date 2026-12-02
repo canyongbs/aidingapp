@@ -34,8 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\ProjectNameUniquenessFeature;
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -43,20 +41,9 @@ use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    /*
-     * TODO: Cleanup Task (project-and-milestone-name-uniqueness): after ProjectNameUniquenessFeature is removed:
-     * - remove the `FixesDuplicateNames` trait, the `$chunkSize` and `$usesSoftDeletes` properties, and the `fixDuplicates()` / `reconcileDuplicatesAcrossAllRows()` calls
-     * - keep the citext column conversion and the partial unique index, they are permanent
-     */
-    use FixesDuplicateNames;
-
     private string $table = 'projects';
 
     private string $column = 'name';
-
-    private int $chunkSize = 500;
-
-    private bool $usesSoftDeletes = true;
 
     public function up(): void
     {
@@ -65,33 +52,22 @@ return new class () extends Migration {
                 $table->dropUnique('projects_name_unique');
             });
 
-            $this->fixDuplicates();
-
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
 
             Schema::table($this->table, function (Blueprint $table): void {
                 $table->uniqueIndex($this->column, 'projects_name_unique')
                     ->where(fn (Builder $condition) => $condition->whereNull('deleted_at'));
             });
-
-            ProjectNameUniquenessFeature::activate();
         });
     }
 
     public function down(): void
     {
         DB::transaction(function (): void {
-            ProjectNameUniquenessFeature::deactivate();
-
             DB::statement('DROP INDEX projects_name_unique');
 
             // Names rewritten by `fixDuplicates()` are kept: the `-N` suffix cannot be told apart from a genuine name.
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE varchar(255)");
-
-            // The partial unique index permits a live row and a soft-deleted row to share an exact
-            // name. Reconcile those collisions before restoring the global unique constraint, otherwise
-            // rollback fails with a unique-constraint violation on that supported data.
-            $this->reconcileDuplicatesAcrossAllRows();
 
             Schema::table($this->table, function (Blueprint $table): void {
                 $table->unique($this->column, 'projects_name_unique');

@@ -38,7 +38,6 @@ use AidingApp\Department\Models\Department;
 use AidingApp\Project\Filament\Resources\Projects\Widgets\ProjectDashboardHeaderWidget;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Tests\Tenant\Filament\Resources\ProjectResource\RequestFactory\EditProjectRequestFactory;
-use App\Features\ProjectNameUniquenessFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Action;
@@ -234,21 +233,6 @@ describe('name uniqueness', function (): void {
             ->assertNotified();
 
         expect($project->refresh()->name)->toBe('campus renovation');
-    });
-
-    it('rejects a project name that was used by a deleted project when the feature is inactive', function (): void {
-        ProjectNameUniquenessFeature::deactivate();
-
-        Project::factory()->create(['name' => 'Campus Renovation'])->delete();
-        $project = Project::factory()->create(['name' => 'Library Expansion']);
-
-        Livewire::test(ProjectDashboardHeaderWidget::class, ['record' => $project])
-            ->mountAction('editProject')
-            ->setActionData(['name' => 'Campus Renovation'])
-            ->callMountedAction()
-            ->assertHasActionErrors(['name' => 'unique']);
-
-        expect($project->refresh()->name)->toBe('Library Expansion');
     });
 });
 

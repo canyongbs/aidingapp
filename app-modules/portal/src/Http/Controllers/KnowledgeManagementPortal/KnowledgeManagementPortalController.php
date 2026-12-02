@@ -42,6 +42,7 @@ use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
 use AidingApp\Portal\Actions\ResolvePortalDisplayTimezone;
 use AidingApp\Portal\Models\PortalGuest;
 use AidingApp\Portal\Settings\PortalSettings;
+use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\Scopes\VisibleToPortalContact;
 use App\Http\Controllers\Controller;
@@ -68,6 +69,9 @@ class KnowledgeManagementPortalController extends Controller
             $portalGuest = PortalGuest::create();
             session()->put('guest_id', $portalGuest->getKey());
         }
+
+        // Always pulled so a handoff is never shown later, but only offered to someone not yet signed in.
+        $pendingAuthentication = PendingKnowledgeManagementPortalAuthentication::pull();
 
         return response()->json([
             'header_logo' => $logo ? $logo->getTemporaryUrl(
@@ -105,6 +109,7 @@ class KnowledgeManagementPortalController extends Controller
                     absolute: false,
                 )
             ),
+            'pending_authentication' => $contact ? null : $pendingAuthentication,
             'footer_logo' => Vite::asset('resources/svg/CGBS_Logo_FullColor_Light.svg'),
             'assistant_widget_loader_url' => (app(AiSupportAssistantSettings::class)->is_enabled && app(PortalSettings::class)->ai_support_assistant)
                 ? url('widgets/assistant/' . json_decode(Storage::disk('public')->get('widgets/assistant/.vite/manifest.json'), true)['src/loader.js']['file'])

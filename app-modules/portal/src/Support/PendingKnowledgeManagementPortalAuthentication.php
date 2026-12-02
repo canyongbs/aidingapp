@@ -34,14 +34,33 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+namespace AidingApp\Portal\Support;
 
-use App\Support\AbstractFeatureFlag;
-
-class AdvisoryPermissionConsolidationFeature extends AbstractFeatureFlag
+/**
+ * Hands a Knowledge Management Portal sign-in that was started elsewhere (the staff sign-in page)
+ * over to the portal, which opens on its code step. The handoff lives in the session, so no code
+ * or signed URL is exposed in a redirect URL, and it is read once.
+ */
+final class PendingKnowledgeManagementPortalAuthentication
 {
-    public function resolve(mixed $scope): mixed
+    public const string SESSION_KEY = 'portal_pending_authentication';
+
+    public static function put(string $email, string $authenticationUrl): void
     {
-        return false;
+        session()->put(self::SESSION_KEY, [
+            'email' => $email,
+            'url' => $authenticationUrl,
+            'message' => "We've sent an authentication code to {$email}.",
+        ]);
+    }
+
+    /**
+     * @return array{email: string, url: string, message: string}|null
+     */
+    public static function pull(): ?array
+    {
+        $pendingAuthentication = session()->pull(self::SESSION_KEY);
+
+        return is_array($pendingAuthentication) ? $pendingAuthentication : null;
     }
 }

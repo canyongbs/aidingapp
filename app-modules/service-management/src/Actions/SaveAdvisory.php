@@ -162,11 +162,6 @@ class SaveAdvisory
     }
 
     /**
-     * Contact type names are not unique, so each name must match exactly one type, ignoring case.
-     *
-     * TODO: Cleanup Task (contact-type-name-uniqueness): once the flag is removed, every name is unique,
-     * so drop the ambiguous-name error.
-     *
      * @param array<int, string> $names
      * @param array<string, string> $errors
      *
@@ -177,22 +172,20 @@ class SaveAdvisory
         $contactTypesByName = ContactType::query()
             ->whereIn(new Expression('lower(name)'), array_map(Str::lower(...), $names))
             ->get(['id', 'name'])
-            ->groupBy(fn (ContactType $contactType): string => Str::lower($contactType->name));
+            ->keyBy(fn (ContactType $contactType): string => Str::lower($contactType->name));
 
         $ids = [];
 
         foreach ($names as $index => $name) {
             $contactTypes = $contactTypesByName->get(Str::lower($name));
 
-            if ($contactTypes?->count() === 1) {
-                $ids[] = $contactTypes->first()->getKey();
+            if ($contactTypes instanceof ContactType) {
+                $ids[] = $contactTypes->getKey();
 
                 continue;
             }
 
-            $errors["restricted_to_contact_types.{$index}"] = $contactTypes === null
-                ? 'The specified contact type does not exist.'
-                : 'The specified contact type name is ambiguous.';
+            $errors["restricted_to_contact_types.{$index}"] = 'The specified contact type does not exist.';
         }
 
         return $ids;
