@@ -54,7 +54,7 @@ class CreateMaintenanceProvider extends CreateRecord
                     ->required()
                     ->string()
                     ->maxLength(255)
-                  ->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
+                    ->unique(modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
             ]);
     }
 }

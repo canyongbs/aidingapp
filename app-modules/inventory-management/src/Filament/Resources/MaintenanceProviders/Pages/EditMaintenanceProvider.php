@@ -56,7 +56,7 @@ class EditMaintenanceProvider extends EditRecord
                     ->string()
                     ->maxLength(255)
                     ->required()
-                  ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
             ]);
     }
 
