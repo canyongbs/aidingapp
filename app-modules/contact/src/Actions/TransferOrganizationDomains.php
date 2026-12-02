@@ -43,6 +43,8 @@ use Illuminate\Support\Collection;
 
 class TransferOrganizationDomains
 {
+    private const int HOLDER_CHUNK_SIZE = 500;
+
     public function __construct(
         protected OrganizationEmailDomainLookup $domainLookup,
         protected OrganizationDomainsLock $domainsLock,
@@ -68,19 +70,22 @@ class TransferOrganizationDomains
             ->groupBy('organization_id')
             ->map(fn (Collection $holderConflicts): array => $holderConflicts->pluck('domain')->all());
 
-        Organization::query()
-            ->whereKey($transferredDomainsByHolder->keys())
-            ->get()
-            ->each(function (Organization $holder) use ($transferredDomainsByHolder): void {
-                $transferredDomains = $transferredDomainsByHolder->get($holder->getKey(), []);
+        // Holders are updated in chunks so a large request does not hydrate every holder at once.
+        $transferredDomainsByHolder->keys()->chunk(self::HOLDER_CHUNK_SIZE)->each(
+            fn (Collection $holderIds) => Organization::query()
+                ->whereKey($holderIds->all())
+                ->get()
+                ->each(function (Organization $holder) use ($transferredDomainsByHolder): void {
+                    $transferredDomains = $transferredDomainsByHolder->get($holder->getKey(), []);
 
-                $remainingDomains = collect($holder->domains ?? [])
-                    ->reject(fn (array $domain): bool => in_array($domain['domain'] ?? null, $transferredDomains, true))
-                    ->values()
-                    ->all();
+                    $remainingDomains = collect($holder->domains ?? [])
+                        ->reject(fn (array $domain): bool => in_array($domain['domain'] ?? null, $transferredDomains, true))
+                        ->values()
+                        ->all();
 
-                $holder->domains = filled($remainingDomains) ? $remainingDomains : null;
-                $holder->save();
-            });
+                    $holder->domains = filled($remainingDomains) ? $remainingDomains : null;
+                    $holder->save();
+                }),
+        );
     }
 }
