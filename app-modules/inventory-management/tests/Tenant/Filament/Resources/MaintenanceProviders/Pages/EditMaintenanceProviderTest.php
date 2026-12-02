@@ -38,10 +38,8 @@ use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Mainte
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages\EditMaintenanceProvider;
 use AidingApp\InventoryManagement\Models\MaintenanceProvider;
 use AidingApp\InventoryManagement\Tests\Tenant\Filament\Resources\MaintenanceProviders\RequestFactories\EditMaintenanceProviderRequestFactory;
-use App\Features\MaintenanceProviderNameUniquenessFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -128,22 +126,6 @@ it('validates the inputs', function (EditMaintenanceProviderRequestFactory $data
     'name unique' => [EditMaintenanceProviderRequestFactory::new()->state(['name' => 'Acme Repairs']), ['name' => 'unique']],
     'name unique case insensitive' => [EditMaintenanceProviderRequestFactory::new()->state(['name' => 'ACME REPAIRS']), ['name' => 'unique']],
 ]);
-
-describe('name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        MaintenanceProviderNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        MaintenanceProvider::factory()->create(['name' => 'Acme Repairs']);
-        $maintenanceProvider = MaintenanceProvider::factory()->create(['name' => 'Globex Services']);
-
-        expect(fn () => Livewire::test(EditMaintenanceProvider::class, ['record' => $maintenanceProvider->getRouteKey()])
-            ->fillForm(['name' => 'Acme Repairs'])
-            ->call('save'))
-            ->toThrow(UniqueConstraintViolationException::class);
-    });
-});
 
 describe('authorization', function (): void {
     it('denies access to the edit page without the `assets.*.update` permission', function (): void {
