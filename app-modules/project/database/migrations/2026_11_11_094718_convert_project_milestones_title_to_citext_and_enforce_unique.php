@@ -34,8 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\ProjectMilestoneTitleUniquenessFeature;
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -43,23 +41,9 @@ use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    /*
-     * TODO: Cleanup Task (project-and-milestone-name-uniqueness): after ProjectMilestoneTitleUniquenessFeature is removed:
-     * - remove the `FixesDuplicateNames` trait, the `$chunkSize`, `$usesSoftDeletes` and `$groupByColumns` properties, and the `fixDuplicates()` / `reconcileDuplicatesAcrossAllRows()` calls
-     * - keep the citext column conversion and the partial unique index, they are permanent
-     */
-    use FixesDuplicateNames;
-
     private string $table = 'project_milestones';
 
     private string $column = 'title';
-
-    /** @var array<int, string> */
-    private array $groupByColumns = ['pipeline_id'];
-
-    private int $chunkSize = 500;
-
-    private bool $usesSoftDeletes = true;
 
     public function up(): void
     {
@@ -68,36 +52,22 @@ return new class () extends Migration {
                 $table->dropUnique('project_milestones_title_unique');
             });
 
-            $this->fixDuplicates();
-
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
 
             Schema::table($this->table, function (Blueprint $table): void {
                 $table->uniqueIndex(['pipeline_id', $this->column], 'project_milestones_title_unique')
                     ->where(fn (Builder $condition) => $condition->whereNull('deleted_at'));
             });
-
-            ProjectMilestoneTitleUniquenessFeature::activate();
         });
     }
 
     public function down(): void
     {
         DB::transaction(function (): void {
-            ProjectMilestoneTitleUniquenessFeature::deactivate();
-
             DB::statement('DROP INDEX project_milestones_title_unique');
 
             // Titles rewritten by `fixDuplicates()` are kept: the `-N` suffix cannot be told apart from a genuine title.
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE varchar(255)");
-
-            // The restored constraint is global, so titles may no longer be shared across pipelines,
-            // nor between a live row and a soft-deleted one. Reconcile duplicates across every row of
-            // the table, not just within each pipeline, otherwise rollback fails with a unique-constraint
-            // violation on that supported data.
-            $this->groupByColumns = [];
-
-            $this->reconcileDuplicatesAcrossAllRows();
 
             Schema::table($this->table, function (Blueprint $table): void {
                 $table->unique($this->column, 'project_milestones_title_unique');
