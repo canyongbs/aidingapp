@@ -94,6 +94,11 @@ trait ConfirmsOrganizationDomainTransfer
             ->values()
             ->all();
 
+        // The record was loaded before the lock was taken, and changes made to its domains since then would be hidden from the dirty check.
+        if ($domains !== [] && $organization->exists) {
+            $organization->refresh();
+        }
+
         $conflicts = app(OrganizationEmailDomainLookup::class)->heldDomains($domains, $organization)->all();
 
         if ($conflicts === []) {

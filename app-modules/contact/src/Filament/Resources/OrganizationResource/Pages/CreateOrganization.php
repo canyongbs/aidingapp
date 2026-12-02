@@ -55,12 +55,15 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Validation\Rules\Unique;
 use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class CreateOrganization extends CreateRecord
 {
     use ConfirmsOrganizationDomainTransfer;
+
+    public bool $isCreatingAnother = false;
 
     protected static string $resource = OrganizationResource::class;
 
@@ -193,6 +196,17 @@ class CreateOrganization extends CreateRecord
         }
     }
 
+    /**
+     * Remembers the create mode so the save that follows the confirmation dialog keeps it.
+     */
+    #[Exposed]
+    public function create(bool $another = false): void
+    {
+        $this->isCreatingAnother = $another;
+
+        parent::create($another);
+    }
+
     protected function beforeCreate(): void
     {
         $this->transferDomains(new Organization());
@@ -200,6 +214,6 @@ class CreateOrganization extends CreateRecord
 
     protected function saveWithConfirmedDomainTransfer(): void
     {
-        $this->create();
+        $this->create($this->isCreatingAnother);
     }
 }

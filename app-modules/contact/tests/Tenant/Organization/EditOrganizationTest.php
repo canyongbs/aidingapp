@@ -291,6 +291,32 @@ it('still asks to confirm when the confirmation flag is set without a confirmed 
     $undoRepeaterFake();
 });
 
+it('keeps its domains when another request cleared them after the page loaded the organization', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('organization.view-any');
+    $user->givePermissionTo('organization.*.update');
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'mine.edu']]]);
+
+    actingAs($user);
+
+    $component = Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['domains' => [['domain' => 'mine.edu']]]);
+
+    // Simulates another request clearing the domains after this request loaded the organization but before it took the lock.
+    mock(OrganizationDomainsLock::class)
+        ->shouldReceive('acquire')
+        ->andReturnUsing(fn () => Organization::query()->whereKey($organization->getKey())->update(['domains' => null]));
+
+    $component->call('save')->assertHasNoFormErrors();
+
+    expect($organization->refresh()->domains)->toBe([['domain' => 'mine.edu']]);
+
+    $undoRepeaterFake();
+});
+
 it('changes nothing when the move is cancelled', function (): void {
     $undoRepeaterFake = Repeater::fake();
 
