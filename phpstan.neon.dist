@@ -77,6 +77,11 @@ parameters:
         -
             message: '#Anonymous function should return Illuminate\\Database\\Eloquent\\Builder<Illuminate\\Database\\Eloquent\\Model> but returns Illuminate\\Database\\Eloquent\\Builder<.+>#'
             identifier: return.type
+        # SqsQueue::push() documents $job as a string, but it accepts job objects like the Queue contract it implements.
+        -
+            message: '#Parameter \#1 \$job of method Illuminate\\Queue\\SqsQueue::push\(\) expects string, Illuminate\\Queue\\CallQueuedClosure given\.#'
+            identifier: argument.type
+            path: tests/Landlord/Queue/TenantFairSqsQueueTest.php
 
     typeAliases:
         ValidationRules: 'array<string, array<\Illuminate\Contracts\Validation\Rule|\Illuminate\Contracts\Validation\ValidationRule|string>|string>'

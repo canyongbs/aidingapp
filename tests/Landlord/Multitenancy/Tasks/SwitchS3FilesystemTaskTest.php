@@ -34,43 +34,20 @@
 </COPYRIGHT>
 */
 
-declare(strict_types = 1);
+use App\Models\Tenant;
 
-namespace App\Overrides\LaravelSqsExtended;
+it('switches the `s3` disk but not the `sqs-overflow` disk to the tenant', function (): void {
+    Tenant::forgetCurrent();
 
-use Aws\Sqs\SqsClient;
-use DefectiveCode\LaravelSqsExtended\SqsDiskConnector as BaseSqsDiskConnector;
-use Illuminate\Contracts\Queue\Queue;
-use Illuminate\Support\Arr;
+    $landlordOverflowDisk = config('filesystems.disks.sqs-overflow');
 
-class SqsDiskConnector extends BaseSqsDiskConnector
-{
-    /**
-     * Establish a queue connection.
-     *
-     *
-     *
-     * @param array<string, mixed> $config
-     *
-     * @return Queue
-     */
-    public function connect(array $config)
-    {
-        $config = $this->getDefaultConfiguration($config);
+    $tenant = Tenant::query()->first();
 
-        if (! empty($config['key']) && ! empty($config['secret'])) {
-            $config['credentials'] = Arr::only($config, ['key', 'secret', 'token']);
-        }
+    [$tenantS3Bucket, $tenantOverflowDisk] = $tenant->execute(fn (): array => [
+        config('filesystems.disks.s3.bucket'),
+        config('filesystems.disks.sqs-overflow'),
+    ]);
 
-        return new SqsDiskQueue(
-            new SqsClient(
-                Arr::except($config, ['token'])
-            ),
-            $config['queue'],
-            $config['disk_options'],
-            $config['prefix'] ?? '',
-            $config['suffix'] ?? '',
-            $config['after_commit'] ?? null,
-        );
-    }
-}
+    expect($tenantS3Bucket)->toBe($tenant->config->s3Filesystem->bucket)
+        ->and($tenantOverflowDisk)->toBe($landlordOverflowDisk);
+});
