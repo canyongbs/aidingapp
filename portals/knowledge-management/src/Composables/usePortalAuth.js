@@ -119,7 +119,7 @@ export function usePortalAuth() {
                 }
 
                 if (response.data.is_expired) {
-                    node.setErrors(['The authentication code expires after 24 hours. Please authenticate again.']);
+                    node.setErrors(['This code has expired or has already been used. Please request a new one.']);
 
                     authentication.value.isRequested = false;
                     authentication.value.requestedMessage = null;

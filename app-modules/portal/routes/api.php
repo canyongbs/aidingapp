@@ -69,6 +69,7 @@ use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalServiceManag
 use AidingApp\Portal\Http\Middleware\EnsurePortalContactWhenAuthenticationRequired;
 use AidingApp\ServiceManagement\Http\Controllers\ServiceRequestMediaDownloadController;
 use App\Http\Middleware\TrackContactPresence;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpFoundation\Response;
@@ -101,12 +102,16 @@ Route::prefix('api')
                     ->middleware(['signed:relative', 'throttle:authentication-code-request'])
                     ->name('request-authentication');
 
+                // A code that was already used, replaced by a newer one or pruned no longer exists, so tell the
+                // client it can't be used rather than returning a 404 it doesn't understand.
                 Route::post('/authenticate/{authentication}', KnowledgeManagementPortalAuthenticateController::class)
                     ->middleware(['signed:relative', 'throttle:authentication-code-verify', EnsureFrontendRequestsAreStateful::class])
+                    ->missing(fn (): JsonResponse => response()->json(['is_expired' => true]))
                     ->name('authenticate.embedded');
 
                 Route::post('/register/{authentication}', KnowledgeManagementPortalRegisterController::class)
                     ->middleware(['signed:relative', 'throttle:authentication-code-verify', EnsureFrontendRequestsAreStateful::class])
+                    ->missing(fn (): JsonResponse => response()->json(['is_expired' => true]))
                     ->name('authenticate.register.embedded');
 
                 Route::post('/logout', KnowledgeManagementPortalLogoutController::class)

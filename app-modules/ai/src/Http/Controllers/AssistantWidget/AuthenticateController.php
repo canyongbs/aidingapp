@@ -46,27 +46,40 @@ use Illuminate\Http\Request;
 
 class AuthenticateController extends Controller
 {
+    /**
+     * The authentication is looked up here rather than through route model binding so that a missing
+     * (used, replaced or pruned) code is answered inside `AssistantWidgetCors`, which only adds its CORS
+     * headers to responses from the routes it wraps. Without them, a widget embedded on another domain
+     * couldn't read the response.
+     */
     public function __invoke(
         Request $request,
-        PortalAuthentication $authentication,
+        string $authentication,
         AuthenticatePortalContact $authenticatePortalContact,
     ): JsonResponse {
+        $portalAuthentication = PortalAuthentication::query()->find($authentication);
+
         if (
-            $authentication->isExpired()
+            (! $portalAuthentication)
+            || $portalAuthentication->isExpired()
             || (
-                $authentication->educatable instanceof Contact
-                && $authentication->educatable->isArchived()
+                $portalAuthentication->educatable instanceof Contact
+                && $portalAuthentication->educatable->isArchived()
             )
         ) {
             return response()->json(['is_expired' => true], 422);
         }
 
         $request->validate([
-            'code' => ['required', 'integer', 'digits:6', new ValidAuthenticationCode($authentication)],
+            'code' => ['required', 'integer', 'digits:6', new ValidAuthenticationCode($portalAuthentication)],
         ]);
 
+        if (! $portalAuthentication->consume()) {
+            return response()->json(['is_expired' => true], 422);
+        }
+
         /** @var Contact $contact */
-        $contact = $authentication->educatable;
+        $contact = $portalAuthentication->educatable;
 
         $authenticatePortalContact($contact);
 

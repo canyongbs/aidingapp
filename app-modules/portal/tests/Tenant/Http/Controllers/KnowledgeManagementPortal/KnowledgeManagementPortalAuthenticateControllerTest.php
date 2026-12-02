@@ -152,6 +152,34 @@ test('it authenticates contact and clears guest session when code is valid', fun
         ->and(auth('contact')->check())->toBeTrue();
 });
 
+test('it does not accept the same code twice', function (): void {
+    $contact = Contact::factory()->create();
+
+    $plainCode = 654321;
+
+    $authentication = PortalAuthentication::factory()->create([
+        'portal_type' => PortalType::KnowledgeManagement,
+        'code' => Hash::make((string) $plainCode),
+        'created_at' => now(),
+    ]);
+    $authentication->educatable()->associate($contact);
+    $authentication->save();
+
+    $url = URL::signedRoute(
+        name: 'api.portal.authenticate.embedded',
+        parameters: ['authentication' => $authentication],
+        absolute: false,
+    );
+
+    postJson($url, ['code' => $plainCode])->assertOk()->assertJsonPath('success', true);
+
+    expect($contact->tokens()->count())->toBe(1);
+
+    postJson($url, ['code' => $plainCode])->assertOk()->assertExactJson(['is_expired' => true]);
+
+    expect($contact->tokens()->count())->toBe(1);
+});
+
 test('it does not authenticate an archived contact', function (): void {
     $contact = Contact::factory()->create();
 

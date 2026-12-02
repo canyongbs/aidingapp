@@ -92,6 +92,60 @@ test('it authenticates the contact when the code is valid', function () use ($as
         ->and(auth('contact')->check())->toBeTrue();
 });
 
+test('it does not accept the same code twice', function () use ($assistantAuthenticate): void {
+    $contact = Contact::factory()->create();
+
+    $plainCode = 123456;
+
+    $authentication = PortalAuthentication::factory()->create([
+        'portal_type' => PortalType::KnowledgeManagement,
+        'code' => Hash::make((string) $plainCode),
+        'created_at' => now(),
+    ]);
+    $authentication->educatable()->associate($contact);
+    $authentication->save();
+
+    $assistantAuthenticate($authentication, ['code' => $plainCode])->assertOk();
+
+    expect($contact->tokens()->count())->toBe(1);
+
+    $assistantAuthenticate($authentication, ['code' => $plainCode])->assertUnprocessable()->assertExactJson(['is_expired' => true]);
+
+    expect($contact->tokens()->count())->toBe(1);
+});
+
+test('it tells a widget embedded on another domain that a used code has expired', function (): void {
+    $settings = app(PortalSettings::class);
+    $settings->embed_assistant = true;
+    $settings->embed_assistant_allowed_domains = ['customer-site.example'];
+    $settings->save();
+
+    $plainCode = 123456;
+
+    $authentication = PortalAuthentication::factory()->create([
+        'portal_type' => PortalType::KnowledgeManagement,
+        'code' => Hash::make((string) $plainCode),
+        'created_at' => now(),
+    ]);
+    $authentication->educatable()->associate(Contact::factory()->create());
+    $authentication->save();
+
+    $url = URL::signedRoute(
+        name: 'widgets.assistant.api.authenticate',
+        parameters: ['authentication' => $authentication],
+        absolute: false,
+    );
+
+    $headers = ['Origin' => 'https://customer-site.example'];
+
+    postJson($url, ['code' => $plainCode], $headers)->assertOk();
+
+    postJson($url, ['code' => $plainCode], $headers)
+        ->assertUnprocessable()
+        ->assertExactJson(['is_expired' => true])
+        ->assertHeader('Access-Control-Allow-Origin', 'https://customer-site.example');
+});
+
 test('it returns a validation error when the code is invalid', function () use ($assistantAuthenticate): void {
     $contact = Contact::factory()->create();
 

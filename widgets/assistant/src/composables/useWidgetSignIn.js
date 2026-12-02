@@ -72,16 +72,13 @@ export function useWidgetSignIn(authenticateRequestUrl, { onAuthenticated } = {}
         try {
             const response = await axios.post(authenticationUrl.value, { code: code.value });
 
-            if (response.data.is_expired) {
-                errorMessage.value = 'This code has expired. Please start over.';
-                step.value = 'email';
-                code.value = '';
-                return;
-            }
-
             onAuthenticated?.(response.data.token);
         } catch (error) {
-            if (error.response?.data?.errors?.code) {
+            if (error.response?.data?.is_expired) {
+                errorMessage.value = 'This code has expired or has already been used. Please start over.';
+                step.value = 'email';
+                code.value = '';
+            } else if (error.response?.data?.errors?.code) {
                 errorMessage.value = error.response.data.errors.code[0];
             } else {
                 errorMessage.value = 'Something went wrong. Please try again.';
