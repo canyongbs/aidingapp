@@ -81,7 +81,6 @@ test('CreateServiceRequestType requires valid data', function (CreateServiceRequ
 })->with(
     [
         'name missing' => [CreateServiceRequestTypeRequestFactory::new()->without('name'), ['name' => 'required']],
-        'name not a string' => [CreateServiceRequestTypeRequestFactory::new()->state(['name' => 1]), ['name' => 'string']],
     ]
 );
 

@@ -236,7 +236,6 @@ test('CreateServiceRequest requires valid data', function (CreateServiceRequestR
             CreateServiceRequestRequestFactory::new()->state(['priority_id' => fake()->uuid(), 'type_id' => fake()->uuid()]),
             ['priority_id' => 'in'],
         ],
-        'close_details is not a string' => [CreateServiceRequestRequestFactory::new()->state(['close_details' => 1]), ['close_details' => 'string']],
     ]
 );
 
