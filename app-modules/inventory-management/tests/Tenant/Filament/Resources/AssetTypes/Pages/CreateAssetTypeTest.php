@@ -38,8 +38,6 @@ use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResourc
 use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\Pages\CreateAssetType;
 use AidingApp\InventoryManagement\Models\AssetType;
 use AidingApp\InventoryManagement\Tests\Tenant\Filament\Resources\AssetTypes\RequestFactories\CreateAssetTypeRequestFactory;
-use App\Features\AssetNameUniquenessFeature;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -99,21 +97,3 @@ it('validates the inputs', function (CreateAssetTypeRequestFactory $data, array 
     'name unique' => [CreateAssetTypeRequestFactory::new()->state(['name' => 'Laptop']), ['name' => 'unique']],
     'name unique case insensitive' => [CreateAssetTypeRequestFactory::new()->state(['name' => 'LAPTOP']), ['name' => 'unique']],
 ]);
-
-// TODO: Cleanup Task (asset-type-status-and-location-name-uniqueness): delete this describe and the test within
-describe('name uniqueness feature flag', function (): void {
-    it('does not apply the unique form rule when the feature is disabled', function (): void {
-        AssetNameUniquenessFeature::deactivate();
-
-        asSuperAdmin();
-
-        AssetType::factory()->create(['name' => 'Laptop']);
-
-        $request = CreateAssetTypeRequestFactory::new()->state(['name' => 'Laptop'])->create();
-
-        expect(fn () => Livewire::test(CreateAssetType::class)
-            ->fillForm($request)
-            ->call('create'))
-            ->toThrow(UniqueConstraintViolationException::class);
-    });
-});

@@ -34,14 +34,20 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\InventoryManagement\Models\AssetLocation;
+use Illuminate\Database\UniqueConstraintViolationException;
 
-use App\Support\AbstractFeatureFlag;
+it('does not allow two live asset locations with names that differ only by case', function (): void {
+    AssetLocation::factory()->create(['name' => 'Main Office']);
 
-class AssetNameUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+    expect(fn () => AssetLocation::factory()->create(['name' => 'MAIN OFFICE']))
+        ->toThrow(UniqueConstraintViolationException::class, 'asset_locations_name_unique');
+});
+
+it('allows a live asset location to reuse the name of a soft-deleted asset location', function (): void {
+    AssetLocation::factory()->create(['name' => 'Main Office'])->delete();
+
+    $assetLocation = AssetLocation::factory()->create(['name' => 'Main Office']);
+
+    expect($assetLocation->refresh()->name)->toBe('Main Office');
+});

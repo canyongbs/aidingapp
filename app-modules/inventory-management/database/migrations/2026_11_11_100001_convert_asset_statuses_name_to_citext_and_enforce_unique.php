@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -42,26 +41,13 @@ use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    /*
-     * TODO: Cleanup Task (asset-type-status-and-location-name-uniqueness): after AssetNameUniquenessFeature is removed:
-     * - remove the `FixesDuplicateNames` trait, the `orderDuplicateRecords()` override, the `$chunkSize` and `$usesSoftDeletes` properties, and the `fixDuplicates()` call
-     * - keep the citext column conversion and the unique index, they are permanent
-     */
-    use FixesDuplicateNames;
-
     private string $table = 'asset_statuses';
 
     private string $column = 'name';
 
-    private int $chunkSize = 500;
-
-    private bool $usesSoftDeletes = true;
-
     public function up(): void
     {
         DB::transaction(function (): void {
-            $this->fixDuplicates();
-
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
 
             Schema::table($this->table, function (Blueprint $table): void {
@@ -79,18 +65,5 @@ return new class () extends Migration {
             // Names rewritten by `fixDuplicates()` are kept: the `-N` suffix cannot be told apart from a genuine name.
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE varchar(255)");
         });
-    }
-
-    /**
-     * Keep the exact `Under Maintenance` status ahead of the default oldest-first ordering, since
-     * `Asset::transitionToUnderMaintenance()` looks it up by name and would otherwise resolve to a
-     * case-variant duplicate once the column becomes case-insensitive.
-     */
-    protected function orderDuplicateRecords(Builder $query): Builder
-    {
-        return $query
-            ->orderByRaw("CASE WHEN {$this->column} = ? THEN 0 ELSE 1 END", ['Under Maintenance'])
-            ->orderBy('created_at', 'asc')
-            ->orderBy('id', 'asc');
     }
 };
