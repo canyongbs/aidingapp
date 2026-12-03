@@ -1,7 +1,7 @@
 ---
 title: Queue Monitoring
 created: 2026-12-01
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -15,3 +15,4 @@ ready: false
 ## Additional Cleanup
 
 - Search for `TODO: Cleanup Task (queue-monitoring)` and follow the instructions at each site.
+- Delete the Aiding App queue autoscaling deployment runbook from the devops repository, and point the `docker/devops` submodule at the commit that removes it.
