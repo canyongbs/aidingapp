@@ -50,9 +50,11 @@ use AidingApp\ServiceManagement\Jobs\DispatchEndServiceRequestConversationsForEa
 use AidingApp\ServiceManagement\Jobs\DispatchServiceMonitoringForEachTenant;
 use AidingApp\ServiceManagement\Jobs\DispatchServiceMonitoringReportForEachTenant;
 use AidingApp\ServiceManagement\Jobs\DispatchStaleDraftServiceRequestAutoSubmissionForEachTenant;
+use App\Console\Commands\PublishQueueScaleSignalCommand;
 use App\Jobs\DispatchHealthChecksForEachTenant;
 use App\Jobs\DispatchModelPruningForEachTenant;
 use App\Jobs\DispatchStaleCacheTagPruningForEachTenant;
+use App\Jobs\PruneQueueMonitorJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -164,6 +166,44 @@ class Kernel extends ConsoleKernel
         $schedule->command('health:schedule-check-heartbeat')
             ->everyMinute()
             ->onOneServer();
+
+        // Feeds ECS scaling of the worker service, so it is only published from ECS.
+        $schedule->command(PublishQueueScaleSignalCommand::class)
+            ->everyMinute()
+            ->when(fn (): bool => filled(config('app.ecs_agent_uri')))
+            ->onOneServer()
+            ->withoutOverlapping(5)
+            ->runInBackground();
+
+        $schedule->job(new PruneQueueMonitorJob())
+            ->everyFiveMinutes()
+            ->onOneServer();
+
+        // The queue metrics package schedules these itself without onOneServer(), so its scheduling is turned off.
+        $schedule->command('queue-metrics:cleanup-stale-workers', ['--threshold' => config('queue-metrics.worker_heartbeat.stale_threshold')])
+            ->everyMinute()
+            ->onOneServer()
+            ->withoutOverlapping(5)
+            ->runInBackground();
+
+        $schedule->command('queue-metrics:calculate')
+            ->everyMinute()
+            ->onOneServer()
+            ->withoutOverlapping(5)
+            ->runInBackground();
+
+        $schedule->command('queue-metrics:record-trends')
+            ->everyMinute()
+            ->onOneServer()
+            ->withoutOverlapping(5)
+            ->runInBackground();
+
+        // The package's shortest baseline interval; it recalculates less often only once a baseline is confident.
+        $schedule->command('queue-metrics:calculate-baselines')
+            ->everyFiveMinutes()
+            ->onOneServer()
+            ->withoutOverlapping(5)
+            ->runInBackground();
 
         // Registered last so it only records once a full schedule run has been dispatched.
         $schedule->call(fn (): bool => touch(storage_path('framework/schedule-heartbeat')))
