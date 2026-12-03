@@ -208,6 +208,7 @@ jobs:
             DB_PASSWORD: root
             DB_DATABASE: testing_landlord
             REDIS_HOST: 127.0.0.1
+            REDIS_PORT: '7000'
 
         timeout-minutes: 15
 
@@ -390,6 +391,8 @@ jobs:
             QUEUE_CONNECTION: sync
             AUDIT_QUEUE_CONNECTION: sync
             SESSION_DRIVER: array
+            REDIS_HOST: 127.0.0.1
+            REDIS_PORT: '7000'
 
         services:
             postgres:
@@ -408,6 +411,27 @@ jobs:
                     --health-retries 5
 
         steps:
+            # The landlord cache stores are always Redis, so setting up a tenant needs the cluster too.
+            - name: Start Redis (3-master cluster)
+              run: |
+                  docker run -d --name redis --network host \
+                    redis:7.4.12@sha256:bd28fff4b665fdf1b73e8b5b73ec05d2f858f4fa3c8ea0d7c9bc09f7f6bf7039 \
+                    sh -c '
+                      for port in 7000 7001 7002; do
+                        redis-server --daemonize yes --port "$port" --appendonly no --save "" \
+                          --cluster-enabled yes --cluster-config-file "nodes-$port.conf" --cluster-node-timeout 5000
+                      done
+                      for port in 7000 7001 7002; do
+                        until redis-cli -p "$port" ping | grep -q PONG; do sleep 1; done
+                      done
+                      redis-cli --cluster create 127.0.0.1:7000 127.0.0.1:7001 127.0.0.1:7002 --cluster-replicas 0 --cluster-yes
+                      tail -f /dev/null
+                    '
+
+                  for port in 7000 7001 7002; do
+                    until docker exec redis redis-cli -p "$port" cluster info | grep -q 'cluster_state:ok'; do sleep 1; done
+                  done
+
             - name: Setup cache environment
               id: extcache
               uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 # 1.15.12

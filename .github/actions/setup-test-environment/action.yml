@@ -15,17 +15,27 @@ inputs:
 runs:
     using: composite
     steps:
-        - name: Start Redis
+        # A real 3-master cluster (ports 7000-7002) so tests exercise the same cluster client and CROSSSLOT rules as ElastiCache Serverless.
+        - name: Start Redis (3-master cluster)
           shell: bash
           run: |
-              docker run -d \
-                --name redis \
-                -p 6379:6379 \
-                --health-cmd 'redis-cli ping' \
-                --health-interval 1s \
-                --health-timeout 5s \
-                --health-retries 30 \
-                redis:7.4@sha256:e9b2e45ecd47fbb69b877cf8d045d5cccaaaed52524b6e098b4abe8212994f73
+              docker run -d --name redis --network host \
+                redis:7.4.12@sha256:bd28fff4b665fdf1b73e8b5b73ec05d2f858f4fa3c8ea0d7c9bc09f7f6bf7039 \
+                sh -c '
+                  for port in 7000 7001 7002; do
+                    redis-server --daemonize yes --port "$port" --appendonly no --save "" \
+                      --cluster-enabled yes --cluster-config-file "nodes-$port.conf" --cluster-node-timeout 5000
+                  done
+                  for port in 7000 7001 7002; do
+                    until redis-cli -p "$port" ping | grep -q PONG; do sleep 1; done
+                  done
+                  redis-cli --cluster create 127.0.0.1:7000 127.0.0.1:7001 127.0.0.1:7002 --cluster-replicas 0 --cluster-yes
+                  tail -f /dev/null
+                '
+
+              for port in 7000 7001 7002; do
+                until docker exec redis redis-cli -p "$port" cluster info | grep -q 'cluster_state:ok'; do sleep 1; done
+              done
 
         - name: Start PostgreSQL
           shell: bash
@@ -47,21 +57,19 @@ runs:
                 -c synchronous_commit=off \
                 -c full_page_writes=off
 
-        - name: Wait for Redis and PostgreSQL
+        - name: Wait for PostgreSQL
           shell: bash
           run: |
-              for container in redis postgres; do
-                for _ in $(seq 1 60); do
-                  status=$(docker inspect --format='{{.State.Health.Status}}' "${container}")
-                  [[ "${status}" == healthy || "${status}" == unhealthy ]] && break
-                  sleep 1
-                done
-                if [[ "${status}" != healthy ]]; then
-                  docker logs "${container}"
-                  echo "::error::${container} is ${status} instead of healthy."
-                  exit 1
-                fi
+              for _ in $(seq 1 60); do
+                status=$(docker inspect --format='{{.State.Health.Status}}' postgres)
+                [[ "${status}" == healthy || "${status}" == unhealthy ]] && break
+                sleep 1
               done
+              if [[ "${status}" != healthy ]]; then
+                docker logs postgres
+                echo "::error::postgres is ${status} instead of healthy."
+                exit 1
+              fi
 
         - name: Create tenant database
           shell: bash

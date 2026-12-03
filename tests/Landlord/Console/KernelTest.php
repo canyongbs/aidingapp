@@ -40,6 +40,7 @@ use AidingApp\Engagement\Jobs\DispatchDeliverEngagementsForEachTenant;
 use AidingApp\Engagement\Jobs\DispatchUnmatchedInboundCommunicationsForEachTenant;
 use AidingApp\Engagement\Jobs\GatherAndDispatchSesS3InboundEmails;
 use AidingApp\InAppCommunication\Jobs\DispatchPruneEphemeralMessagesForEachTenant;
+use AidingApp\IntegrationAwsSesEventHandling\Jobs\ConsumeSesEventsFromSqs;
 use AidingApp\KnowledgeBase\Jobs\DispatchKnowledgeBaseArticleChecksForEachTenant;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringFrequency;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringReportFrequency;
@@ -51,6 +52,7 @@ use AidingApp\ServiceManagement\Jobs\DispatchStaleDraftServiceRequestAutoSubmiss
 use App\Jobs\DispatchHealthChecksForEachTenant;
 use App\Jobs\DispatchModelPruningForEachTenant;
 use App\Jobs\DispatchStaleCacheTagPruningForEachTenant;
+use App\Jobs\PruneQueueMonitorJob;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Queue;
@@ -138,6 +140,7 @@ describe('schedule', function (): void {
         Queue::assertNotPushed(DispatchKnowledgeBaseArticleChecksForEachTenant::class);
         Queue::assertNotPushed(DispatchModelPruningForEachTenant::class);
         Queue::assertNotPushed(DispatchMatchUnaffiliatedContactsForEachTenant::class);
+        Queue::assertNotPushed(PruneQueueMonitorJob::class);
     });
 
     it('dispatches contact reconciliation on a ten-minute boundary', function (): void {
@@ -159,6 +162,7 @@ describe('schedule', function (): void {
 
         Queue::assertNotPushed(DispatchMatchUnaffiliatedContactsForEachTenant::class);
         Queue::assertPushed(DispatchPrepareKnowledgeBaseVectorStoreForEachTenant::class);
+        Queue::assertPushed(PruneQueueMonitorJob::class);
         Queue::assertPushed(DispatchServiceMonitoringForEachTenant::class, 1);
         Queue::assertPushed(
             DispatchServiceMonitoringForEachTenant::class,
@@ -229,4 +233,49 @@ describe('schedule', function (): void {
 
         @unlink($path);
     });
+
+    it('only publishes the queue scale signal when running on ECS', function (string $ecsAgentUri, bool $publishes): void {
+        config(['app.ecs_agent_uri' => $ecsAgentUri]);
+
+        $scaleSignal = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
+            ->first(fn (Event $event): bool => str_contains((string) $event->command, 'queue:autoscale:publish-scale-signal'));
+
+        assert($scaleSignal instanceof Event);
+
+        expect($scaleSignal->filtersPass(app()))->toBe($publishes);
+    })->with([
+        'on ECS' => ['http://169.254.170.2/api/task', true],
+        'elsewhere' => ['', false],
+    ]);
+
+    it('only consumes SES events when their queue is configured', function (?string $queueUrl, bool $consumes): void {
+        config(['services.ses_events_queue.url' => $queueUrl]);
+
+        $consumer = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
+            ->first(fn (Event $event): bool => $event->description === ConsumeSesEventsFromSqs::class);
+
+        assert($consumer instanceof Event);
+
+        expect($consumer->filtersPass(app()))->toBe($consumes);
+    })->with([
+        'configured' => ['https://sqs.us-west-2.amazonaws.com/000000000000/ses-events', true],
+        'not configured' => [null, false],
+    ]);
+
+    it('runs the queue commands in the background without overlapping', function (string $command): void {
+        $event = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
+            ->first(fn (Event $event): bool => str_contains("{$event->command} ", "{$command} "));
+
+        assert($event instanceof Event);
+
+        expect($event->runInBackground)->toBeTrue()
+            ->and($event->withoutOverlapping)->toBeTrue()
+            ->and($event->expiresAt)->toBe(5);
+    })->with([
+        'queue:autoscale:publish-scale-signal',
+        'queue-metrics:cleanup-stale-workers',
+        'queue-metrics:calculate',
+        'queue-metrics:record-trends',
+        'queue-metrics:calculate-baselines',
+    ]);
 });
