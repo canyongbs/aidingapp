@@ -36,6 +36,7 @@
 
 use App\Providers\ApiServiceProvider;
 use App\Providers\AppServiceProvider;
+use App\Providers\EcsTaskProtectionServiceProvider;
 use App\Providers\EventServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\Filament\LandlordPanelProvider;
@@ -134,8 +135,11 @@ return [
 
     'asset_url' => env('ASSET_URL', '/'),
 
-    // Injected by ECS into every container; empty everywhere else.
+    // Injected by ECS into every container; empty everywhere else, which disables task scale-in protection.
     'ecs_agent_uri' => env('ECS_AGENT_URI', ''),
+
+    // Injected by ECS into every container; empty everywhere else, which disables worker draining.
+    'ecs_container_metadata_uri' => env('ECS_CONTAINER_METADATA_URI_V4', ''),
 
     'queue-autoscale-metrics' => [
         // ?: so a blank env value falls back to the default rather than publishing to an empty namespace.
@@ -264,6 +268,7 @@ return [
         LaravelQueueAutoscaleServiceProvider::class,
         LaravelQueueMetricsServiceProvider::class,
         LaravelQueueMonitorServiceProvider::class,
+        EcsTaskProtectionServiceProvider::class,
         RedisServiceProvider::class,
         PasswordResetServiceProvider::class,
         SessionServiceProvider::class,
