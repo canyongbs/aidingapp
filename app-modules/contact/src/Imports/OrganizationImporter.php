@@ -36,13 +36,12 @@
 
 namespace AidingApp\Contact\Imports;
 
+use AidingApp\Contact\Actions\TransferOrganizationDomains;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Models\OrganizationType;
-use AidingApp\Contact\Rules\UniqueOrganizationDomain;
 use AidingApp\Contact\Support\OrganizationDomainsLock;
 use Closure;
-use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
@@ -252,28 +251,19 @@ class OrganizationImporter extends Importer
     }
 
     /**
-     * Earlier rows in this chunk share its transaction and other chunks wait on the domains lock, so this also
-     * rejects domains claimed earlier in the same import.
+     * Moves this row's domains away from any other organization holding them. Rows run in order within a chunk and
+     * other chunks wait on the domains lock, so when several rows list the same domain the last one processed keeps it.
      */
     protected function beforeSave(): void
     {
         assert($this->record instanceof Organization);
 
-        // Domain uniqueness only needs enforcing when this row actually sets domains.
+        // Domains only need moving when this row actually sets them.
         if (! $this->record->isDirty('domains')) {
             return;
         }
 
-        /** @var array<int, array{domain: string}> $domains */
-        $domains = $this->record->domains ?? [];
-
-        $rule = new UniqueOrganizationDomain($this->record->exists ? $this->record->getKey() : null);
-
-        foreach ($domains as $domain) {
-            $rule->validate('domains', $domain['domain'], function (string $message) use ($domain): never {
-                throw new RowImportFailedException("The domain '{$domain['domain']}' is already in use by another organization.");
-            });
-        }
+        app(TransferOrganizationDomains::class)($this->record, array_column($this->record->domains ?? [], 'domain'));
     }
 
     /**

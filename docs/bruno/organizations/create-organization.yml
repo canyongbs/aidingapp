@@ -45,7 +45,7 @@ runtime:
         bru.setVar('organizationName', null);
         bru.setVar('organizationDomain', null);
 
-        // Organization names and domains must be unique, so each run uses a fresh suffix.
+        // Organization names must be unique, so each run uses a fresh suffix.
         bru.setVar('exampleSuffix', Date.now().toString());
     - type: after-response
       code: |-
@@ -69,4 +69,4 @@ docs: |-
 
   - Only `name` is required, and it must be unique among organizations (including archived ones).
   - `industry` and `type` take the exact **name** of an existing organization industry / type (set via the `organizationIndustry` / `organizationType` environment variables).
-  - `domains` must be valid, unique domain names; they are used to match contacts to the organization by email domain.
+  - `domains` must be valid domain names; they are used to match contacts to the organization by email domain. A domain already held by another organization, archived or not, is moved to this organization.
