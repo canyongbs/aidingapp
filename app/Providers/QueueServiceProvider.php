@@ -36,8 +36,8 @@
 
 namespace App\Providers;
 
-use App\Overrides\LaravelSqsExtended\SqsDiskConnector;
 use App\Queue\Connectors\TenantAwareBackgroundConnector;
+use App\Queue\Connectors\TenantFairSqsConnector;
 use Illuminate\Support\ServiceProvider;
 
 class QueueServiceProvider extends ServiceProvider
@@ -45,7 +45,7 @@ class QueueServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $manager = $this->app->make('queue');
-        $manager->addConnector('canyongbs-sqs-disk', fn (): SqsDiskConnector => new SqsDiskConnector());
+        $manager->addConnector('tenant-fair-sqs', fn (): TenantFairSqsConnector => new TenantFairSqsConnector());
         $manager->addConnector('tenant-aware-background', fn (): TenantAwareBackgroundConnector => new TenantAwareBackgroundConnector());
     }
 }
