@@ -34,14 +34,20 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\InventoryManagement\Models\AssetStatus;
+use Illuminate\Database\UniqueConstraintViolationException;
 
-use App\Support\AbstractFeatureFlag;
+it('does not allow two live asset statuses with names that differ only by case', function (): void {
+    AssetStatus::factory()->create(['name' => 'In Repair']);
 
-class ProjectMilestoneTitleUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+    expect(fn () => AssetStatus::factory()->create(['name' => 'IN REPAIR']))
+        ->toThrow(UniqueConstraintViolationException::class, 'asset_statuses_name_unique');
+});
+
+it('allows a live asset status to reuse the name of a soft-deleted asset status', function (): void {
+    AssetStatus::factory()->create(['name' => 'In Repair'])->delete();
+
+    $assetStatus = AssetStatus::factory()->create(['name' => 'In Repair']);
+
+    expect($assetStatus->refresh()->name)->toBe('In Repair');
+});

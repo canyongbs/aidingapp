@@ -37,6 +37,7 @@
 namespace AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal;
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Portal\Actions\SignOutPortalContact;
 use AidingApp\Portal\Models\PortalGuest;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +45,7 @@ use Illuminate\Http\Request;
 
 class KnowledgeManagementPortalLogoutController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, SignOutPortalContact $signOutPortalContact): JsonResponse
     {
         /** @var Contact $contact */
         $contact = auth('contact')->user();
@@ -55,9 +56,7 @@ class KnowledgeManagementPortalLogoutController extends Controller
             ]);
         }
 
-        $contact->tokens()->where('name', 'knowledge-management-portal-access-token')->delete();
-
-        auth('contact')->logout();
+        $signOutPortalContact($contact);
 
         if (! session()->has('guest_id')) {
             $portalGuest = PortalGuest::create();

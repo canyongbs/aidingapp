@@ -40,6 +40,12 @@ use AidingApp\Authorization\Enums\SocialiteProvider;
 use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
+use AidingApp\Contact\Models\Contact;
+use AidingApp\Portal\Actions\RequestKnowledgeManagementPortalAuthentication;
+use AidingApp\Portal\Actions\SignOutPortalContact;
+use AidingApp\Portal\Settings\PortalSettings;
+use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
+use App\Actions\ResolveEducatableFromEmail;
 use App\Models\User;
 use App\Support\MobileApp;
 use CanyonGBS\Common\Support\ClientIp;
@@ -140,8 +146,9 @@ class EmailFirstLogin extends Login
     }
 
     /**
-     * Resolve the entered email to its sign-in method: external users to single sign-on,
-     * everyone else (including unknown emails) to the password step.
+     * Resolve the entered email to its sign-in method: external users to single sign-on, contacts
+     * without a user account to the portal's code sign-in, and everyone else (including unknown
+     * emails) to the password step. A user always takes priority over a contact with the same email.
      */
     public function continue(): void
     {
@@ -165,6 +172,10 @@ class EmailFirstLogin extends Login
         if ($user?->is_external) {
             $this->routeExternalUser($user);
 
+            return;
+        }
+
+        if ((! $user) && $this->handOffContactToPortal($data['email'])) {
             return;
         }
 
@@ -204,6 +215,53 @@ class EmailFirstLogin extends Login
             ->color('gray')
             ->url(fn (): string => $this->getSsoUrl(SocialiteProvider::Google))
             ->visible(fn (): bool => $this->step === 'sso' && in_array(SocialiteProvider::Google, $this->getAvailableSsoProviders()));
+    }
+
+    /**
+     * Sends a contact without a user account a portal sign-in code and redirects to the portal,
+     * which opens on its code step. A contact already signed in to the portal in this browser is
+     * taken straight there; a different signed-in contact is signed out first.
+     *
+     * @return bool Whether the email belonged to a contact who was handed off to the portal.
+     */
+    protected function handOffContactToPortal(string $email): bool
+    {
+        if (! app(PortalSettings::class)->knowledge_management_portal_enabled) {
+            return false;
+        }
+
+        $contact = app(ResolveEducatableFromEmail::class)($email);
+
+        if (! $contact) {
+            return false;
+        }
+
+        $signedInContact = auth('contact')->user();
+
+        if ($signedInContact instanceof Contact && $signedInContact->is($contact)) {
+            $this->redirect(route('portal.show'));
+
+            return true;
+        }
+
+        try {
+            $authenticationUrl = app(RequestKnowledgeManagementPortalAuthentication::class)($contact, $email);
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages([
+                'data.email' => $exception->validator->errors()->first('email'),
+            ]);
+        }
+
+        // Only now that the new code is on its way, so a failed request leaves the current contact signed in.
+        if ($signedInContact instanceof Contact) {
+            app(SignOutPortalContact::class)($signedInContact);
+        }
+
+        PendingKnowledgeManagementPortalAuthentication::put($email, $authenticationUrl);
+
+        $this->redirect(route('portal.show'));
+
+        return true;
     }
 
     protected function routeExternalUser(User $user): void

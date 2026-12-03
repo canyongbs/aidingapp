@@ -44,7 +44,7 @@ use Illuminate\Support\Str;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * Contact type names are not unique, so a name must match exactly one type, ignoring case.
+ * Contact type names are unique, so a name must match an existing type, ignoring case.
  */
 class ResolvableContactTypeName implements ValidationRule
 {
@@ -63,9 +63,6 @@ class ResolvableContactTypeName implements ValidationRule
 
         if ($matchingTypeCount === 0) {
             $fail('The specified contact type does not exist.');
-            // TODO: Cleanup Task (contact-type-name-uniqueness): remove this ambiguity branch; names are unique once the flag is gone
-        } elseif ($matchingTypeCount > 1) {
-            $fail('The specified contact type name is ambiguous.');
         }
     }
 }

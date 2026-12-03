@@ -62,6 +62,7 @@ class KnowledgeManagementPortalAuthenticateController extends Controller
                 $authentication->educatable instanceof Contact
                 && $authentication->educatable->isArchived()
             )
+            || (! $authentication->consume())
         ) {
             if (! session()->has('guest_id')) {
                 $portalGuest = PortalGuest::create();

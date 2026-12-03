@@ -62,6 +62,7 @@ export const useConfigStore = defineStore('config', () => {
     const categoryTabOrder = ref(['all-articles', 'featured', 'most-viewed']);
 
     const authenticationRequestUrl = ref(null);
+    const pendingAuthentication = ref(null);
 
     const assistantWidgetLoaderUrl = ref(null);
     const assistantWidgetConfigUrl = ref(null);
@@ -84,6 +85,7 @@ export const useConfigStore = defineStore('config', () => {
         categoryTabOrder.value = data.category_tab_order ?? ['all-articles', 'featured', 'most-viewed'];
 
         authenticationRequestUrl.value = data.authentication_url ?? null;
+        pendingAuthentication.value = data.pending_authentication ?? null;
 
         assistantWidgetLoaderUrl.value = data.assistant_widget_loader_url ?? null;
         assistantWidgetConfigUrl.value = data.assistant_widget_config_url ?? null;
@@ -104,6 +106,7 @@ export const useConfigStore = defineStore('config', () => {
         rounding,
         categoryTabOrder,
         authenticationRequestUrl,
+        pendingAuthentication,
         assistantWidgetLoaderUrl,
         assistantWidgetConfigUrl,
         applyResponse,

@@ -34,11 +34,20 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\KnowledgeBase\Enums\KnowledgeBaseCategoryTabOrder;
 use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
 use AidingApp\Portal\Settings\PortalSettings;
+use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
+
+$enablePortal = function (): void {
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = true;
+    $portalSettings->save();
+};
 
 it('returns the configured category tab order', function (): void {
     $portalSettings = app(PortalSettings::class);
@@ -54,4 +63,31 @@ it('returns the configured category tab order', function (): void {
     $response->assertOk();
 
     expect($response->json('category_tab_order'))->toBe(['most-viewed', 'featured', 'all-articles']);
+});
+
+describe('pending authentication', function () use ($enablePortal): void {
+    it('returns a sign-in handed off from the staff sign-in page only once', function () use ($enablePortal): void {
+        $enablePortal();
+
+        PendingKnowledgeManagementPortalAuthentication::put('contact@example.com', '/api/portal/authenticate/1?signature=abc');
+
+        expect(getJson(route('api.portal.define'))->assertOk()->json('pending_authentication'))->toBe([
+            'email' => 'contact@example.com',
+            'url' => '/api/portal/authenticate/1?signature=abc',
+            'message' => "We've sent an authentication code to contact@example.com.",
+        ]);
+
+        expect(getJson(route('api.portal.define'))->assertOk()->json('pending_authentication'))->toBeNull();
+    });
+
+    it('does not return a handed off sign-in to a contact who is already signed in', function () use ($enablePortal): void {
+        $enablePortal();
+
+        PendingKnowledgeManagementPortalAuthentication::put('contact@example.com', '/api/portal/authenticate/1?signature=abc');
+
+        actingAs(Contact::factory()->create(), 'contact');
+
+        expect(getJson(route('api.portal.define'))->assertOk()->json('pending_authentication'))->toBeNull()
+            ->and(session()->has(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toBeFalse();
+    });
 });

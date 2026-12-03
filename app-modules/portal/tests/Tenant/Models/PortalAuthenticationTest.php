@@ -34,14 +34,17 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\Portal\Models\PortalAuthentication;
 
-use App\Support\AbstractFeatureFlag;
+use function Pest\Laravel\assertModelMissing;
 
-class AssetNameUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+it('can only be consumed once, even by two requests holding the same code', function (): void {
+    $authentication = PortalAuthentication::factory()->create();
+
+    $sameAuthenticationInAnotherRequest = PortalAuthentication::query()->findOrFail($authentication->getKey());
+
+    expect($authentication->consume())->toBeTrue()
+        ->and($sameAuthenticationInAnotherRequest->consume())->toBeFalse();
+
+    assertModelMissing($authentication);
+});

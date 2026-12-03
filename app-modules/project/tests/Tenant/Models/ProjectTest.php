@@ -34,14 +34,20 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AidingApp\Project\Models\Project;
+use Illuminate\Database\UniqueConstraintViolationException;
 
-use App\Support\AbstractFeatureFlag;
+it('does not allow two live projects with names that differ only by case', function (): void {
+    Project::factory()->create(['name' => 'Campus Renovation']);
 
-class MaintenanceProviderNameUniquenessFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+    expect(fn () => Project::factory()->create(['name' => 'CAMPUS RENOVATION']))
+        ->toThrow(UniqueConstraintViolationException::class, 'projects_name_unique');
+});
+
+it('allows a live project to reuse the name of a soft-deleted project', function (): void {
+    Project::factory()->create(['name' => 'Campus Renovation'])->delete();
+
+    $project = Project::factory()->create(['name' => 'Campus Renovation']);
+
+    expect($project->refresh()->name)->toBe('Campus Renovation');
+});
