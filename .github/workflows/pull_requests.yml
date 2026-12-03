@@ -208,6 +208,7 @@ jobs:
             DB_PASSWORD: root
             DB_DATABASE: testing_landlord
             REDIS_HOST: 127.0.0.1
+            REDIS_PORT: '7000'
 
         timeout-minutes: 15
 

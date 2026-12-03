@@ -118,11 +118,13 @@ return [
             ],
         ],
 
+        // Local development only. On a cluster connection Laravel hash-tags each queue's keys (queues:{name}) itself,
+        // and retry_after matches the 1200s visibility timeout of the SQS queues used in staging and production.
         'redis' => [
             'driver' => 'redis',
-            'connection' => 'default',
-            'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => 90,
+            'connection' => 'queue',
+            'queue' => env('REDIS_QUEUE', env('SQS_QUEUE', 'default')),
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 1200),
             'block_for' => null,
             'after_commit' => false,
         ],

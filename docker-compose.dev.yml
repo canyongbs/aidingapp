@@ -39,9 +39,16 @@ services:
         dns:
             - 172.16.1.1
         depends_on:
-            - aidingapp-redis
-            - aidingapp-mailpit
-            - aidingapp-pgsql
+            aidingapp-pgsql:
+                condition: service_started
+            aidingapp-mailpit:
+                condition: service_started
+            aidingapp-redis-1:
+                condition: service_healthy
+            aidingapp-redis-2:
+                condition: service_healthy
+            aidingapp-redis-3:
+                condition: service_healthy
 
     worker:
         build:
@@ -78,9 +85,16 @@ services:
         dns:
             - 172.16.1.1
         depends_on:
-            - aidingapp-redis
-            - aidingapp-mailpit
-            - aidingapp-pgsql
+            aidingapp-pgsql:
+                condition: service_started
+            aidingapp-mailpit:
+                condition: service_started
+            aidingapp-redis-1:
+                condition: service_healthy
+            aidingapp-redis-2:
+                condition: service_healthy
+            aidingapp-redis-3:
+                condition: service_healthy
 
     scheduler:
         build:
@@ -110,20 +124,68 @@ services:
         dns:
             - 172.16.1.1
         depends_on:
-            - aidingapp-redis
-            - aidingapp-mailpit
-            - aidingapp-pgsql
+            aidingapp-pgsql:
+                condition: service_started
+            aidingapp-mailpit:
+                condition: service_started
+            aidingapp-redis-1:
+                condition: service_healthy
+            aidingapp-redis-2:
+                condition: service_healthy
+            aidingapp-redis-3:
+                condition: service_healthy
 
-    aidingapp-redis:
-        image: 'redis:7.4-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2'
+    # A 3-master Redis Cluster so local development exercises the same cluster client, slot routing,
+    # and CROSSSLOT rules as ElastiCache Serverless. Node 1 also initializes the cluster.
+    aidingapp-redis-1:
+        image: 'redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99'
+        entrypoint: ['sh', '/usr/local/bin/cluster-entrypoint.sh']
+        command: ['aidingapp-redis-1:6379', 'aidingapp-redis-2:6379', 'aidingapp-redis-3:6379']
         ports:
             - '${FORWARD_REDIS_PORT:-63793}:6379'
         volumes:
-            - 'aidingapp-redis:/data'
+            - 'aidingapp-redis-1:/data'
+            - './docker/redis/cluster-entrypoint.sh:/usr/local/bin/cluster-entrypoint.sh:ro'
+            - './docker/redis/cluster-init-entrypoint.sh:/usr/local/bin/cluster-init-entrypoint.sh:ro'
         networks:
             - cgbs-development
         healthcheck:
-            test: ['CMD', 'redis-cli', 'ping']
+            test:
+                ['CMD-SHELL', "test -f /tmp/redis-cluster-ready && redis-cli cluster info | grep -q 'cluster_state:ok'"]
+            interval: 5s
+            start_period: 120s
+            retries: 3
+            timeout: 5s
+
+    aidingapp-redis-2:
+        image: 'redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99'
+        entrypoint: ['sh', '/usr/local/bin/cluster-entrypoint.sh']
+        command: []
+        volumes:
+            - 'aidingapp-redis-2:/data'
+            - './docker/redis/cluster-entrypoint.sh:/usr/local/bin/cluster-entrypoint.sh:ro'
+        networks:
+            - cgbs-development
+        healthcheck:
+            test: ['CMD-SHELL', "redis-cli cluster info | grep -q 'cluster_state:ok'"]
+            interval: 5s
+            start_period: 120s
+            retries: 3
+            timeout: 5s
+
+    aidingapp-redis-3:
+        image: 'redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99'
+        entrypoint: ['sh', '/usr/local/bin/cluster-entrypoint.sh']
+        command: []
+        volumes:
+            - 'aidingapp-redis-3:/data'
+            - './docker/redis/cluster-entrypoint.sh:/usr/local/bin/cluster-entrypoint.sh:ro'
+        networks:
+            - cgbs-development
+        healthcheck:
+            test: ['CMD-SHELL', "redis-cli cluster info | grep -q 'cluster_state:ok'"]
+            interval: 5s
+            start_period: 120s
             retries: 3
             timeout: 5s
 
@@ -164,7 +226,11 @@ networks:
         external: true
 
 volumes:
-    aidingapp-redis:
+    aidingapp-redis-1:
+        driver: local
+    aidingapp-redis-2:
+        driver: local
+    aidingapp-redis-3:
         driver: local
     aidingapp-pgsql:
         driver: local
