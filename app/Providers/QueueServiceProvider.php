@@ -38,6 +38,8 @@ namespace App\Providers;
 
 use App\Queue\Connectors\TenantAwareBackgroundConnector;
 use App\Queue\Connectors\TenantFairSqsConnector;
+use App\Support\Sentry\ForgetUnsampledTraceDecision;
+use Illuminate\Queue\Queue;
 use Illuminate\Support\ServiceProvider;
 
 class QueueServiceProvider extends ServiceProvider
@@ -47,5 +49,7 @@ class QueueServiceProvider extends ServiceProvider
         $manager = $this->app->make('queue');
         $manager->addConnector('tenant-fair-sqs', fn (): TenantFairSqsConnector => new TenantFairSqsConnector());
         $manager->addConnector('tenant-aware-background', fn (): TenantAwareBackgroundConnector => new TenantAwareBackgroundConnector());
+
+        Queue::createPayloadUsing(new ForgetUnsampledTraceDecision());
     }
 }
