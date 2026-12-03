@@ -1,0 +1,5 @@
+# Files a reviewer does not read, in addition to the built-in list.
+# See https://github.com/canyongbs/common/blob/main/docs/references/pr-checks.md#readable-lines-comment
+
+# Raw inbound email fixtures
+app-modules/engagement/tests/Landlord/Fixtures/s3_email*
