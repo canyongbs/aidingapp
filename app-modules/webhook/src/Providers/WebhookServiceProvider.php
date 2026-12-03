@@ -37,10 +37,12 @@
 namespace AidingApp\Webhook\Providers;
 
 use AidingApp\Webhook\Models\InboundWebhook;
+use AidingApp\Webhook\Support\CachedSnsCertificateFetcher;
 use AidingApp\Webhook\WebhookPlugin;
 use Aws\Sns\MessageValidator;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider;
 
 class WebhookServiceProvider extends ServiceProvider
@@ -57,7 +59,7 @@ class WebhookServiceProvider extends ServiceProvider
 
         $this->app->bind(
             MessageValidator::class,
-            fn (): MessageValidator => new MessageValidator()
+            fn (): MessageValidator => new MessageValidator(new CachedSnsCertificateFetcher(Cache::store('landlord')))
         );
     }
 
