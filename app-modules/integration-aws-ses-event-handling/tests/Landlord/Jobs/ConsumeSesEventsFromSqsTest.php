@@ -50,6 +50,8 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;
 
+use function Pest\Laravel\freezeTime;
+use function Pest\Laravel\travel;
 use function Tests\loadFixtureFromModule;
 
 /**
@@ -184,6 +186,31 @@ it('confirms a subscription before deleting its message', function (int $status,
     'confirmed' => [200, 1],
     'not confirmed' => [500, 0],
 ]);
+
+it('caps each long poll to the time left in the run', function () use ($consumeSesEvents): void {
+    Exceptions::fake();
+    freezeTime();
+
+    $waitTimes = [];
+
+    $client = Mockery::mock(SqsClient::class);
+    $client->shouldReceive('receiveMessage')->andReturnUsing(function (array $arguments) use (&$waitTimes): Result {
+        $waitTimes[] = $arguments['WaitTimeSeconds'];
+
+        if (count($waitTimes) > 1) {
+            return new Result([]);
+        }
+
+        // The first poll and its messages take most of the run.
+        travel(45)->seconds();
+
+        return new Result(['Messages' => [['MessageId' => 'sqs-message', 'ReceiptHandle' => 'receipt-handle', 'Body' => 'not-json']]]);
+    });
+
+    $consumeSesEvents($client);
+
+    expect($waitTimes)->toBe([20, 5]);
+});
 
 it('does nothing when the queue is not configured', function () use ($consumeSesEvents): void {
     config(['services.ses_events_queue.url' => null]);

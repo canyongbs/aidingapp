@@ -213,6 +213,27 @@ it('records a repeated delivery once when it reaches the listener', function () 
     });
 });
 
+it('records an event queued before SNS message ids were recorded', function () use ($sesNotificationFor): void {
+    $tenant = Tenant::query()->firstOrFail();
+
+    $tenant->execute(function () use ($tenant, $sesNotificationFor): void {
+        $emailMessage = EmailMessage::factory()->create();
+
+        $data = SesEventData::createFromSnsEnvelope($sesNotificationFor($tenant, $emailMessage, 'Bounce'));
+
+        // Restores the event the way a worker unserializes a listener job queued before the property existed.
+        $serialized = (new SesBounceEvent($data))->__serialize();
+        unset($serialized['snsMessageId']);
+
+        $event = (new ReflectionClass(SesBounceEvent::class))->newInstanceWithoutConstructor();
+        $event->__unserialize($serialized);
+
+        app(HandleSesBounceEvent::class)->handle($event);
+
+        expect($emailMessage->events()->sole()->sns_message_id)->toBeNull();
+    });
+});
+
 // TODO: Cleanup Task (ses-sqs): delete this test.
 it('records the event without its SNS message id while deduplication is inactive', function () use ($postSesNotification, $sesNotificationFor): void {
     $tenant = Tenant::query()->firstOrFail();

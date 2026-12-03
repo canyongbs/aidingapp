@@ -45,8 +45,13 @@ abstract class SesEvent
     use Dispatchable;
     use SerializesModels;
 
+    // Declared with its own default, unlike a promoted property, so events in jobs queued before it existed unserialize with null.
+    public ?string $snsMessageId = null;
+
     public function __construct(
         public SesEventData $data,
-        public ?string $snsMessageId = null,
-    ) {}
+        ?string $snsMessageId = null,
+    ) {
+        $this->snsMessageId = $snsMessageId;
+    }
 }
