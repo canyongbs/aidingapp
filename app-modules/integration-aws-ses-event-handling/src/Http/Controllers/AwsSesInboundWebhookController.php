@@ -36,48 +36,29 @@
 
 namespace AidingApp\IntegrationAwsSesEventHandling\Http\Controllers;
 
+use AidingApp\IntegrationAwsSesEventHandling\Actions\DispatchSesEvent;
 use AidingApp\IntegrationAwsSesEventHandling\DataTransferObjects\SesEventData;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesBounceEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesClickEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesComplaintEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesDeliveryDelayEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesDeliveryEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesOpenEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesRejectEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesRenderingFailureEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesSendEvent;
-use AidingApp\IntegrationAwsSesEventHandling\Events\SesSubscriptionEvent;
+use AidingApp\IntegrationAwsSesEventHandling\Exceptions\CouldNotFindTenantFromData;
 use App\Http\Controllers\Controller;
-use App\Models\Tenant;
-use Exception;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+// TODO: Cleanup Task (ses-sqs): delete this controller and its route once the HTTP SNS subscription is removed everywhere.
 class AwsSesInboundWebhookController extends Controller
 {
-    public function __invoke(Request $request): ResponseFactory|Response
+    public function __invoke(Request $request, DispatchSesEvent $dispatchSesEvent): ResponseFactory|Response
     {
-        $data = SesEventData::fromRequest($request);
+        $snsMessageId = $request->json('MessageId');
 
-        /** @var Tenant $tenant */
-        $tenant = Tenant::query()->findOrFail(data_get($data->mail->tags, 'tenant_id'))->first();
+        try {
+            $dispatchSesEvent(SesEventData::fromRequest($request), is_string($snsMessageId) ? $snsMessageId : null);
+        } catch (CouldNotFindTenantFromData $exception) {
+            report($exception);
 
-        $tenant->execute(function () use ($data): void {
-            match ($data->eventType) {
-                'Bounce' => SesBounceEvent::dispatch($data),
-                'Click' => SesClickEvent::dispatch($data),
-                'Complaint' => SesComplaintEvent::dispatch($data),
-                'Delivery' => SesDeliveryEvent::dispatch($data),
-                'DeliveryDelay' => SesDeliveryDelayEvent::dispatch($data),
-                'Open' => SesOpenEvent::dispatch($data),
-                'Reject' => SesRejectEvent::dispatch($data),
-                'RenderingFailure' => SesRenderingFailureEvent::dispatch($data),
-                'Send' => SesSendEvent::dispatch($data),
-                'Subscription' => SesSubscriptionEvent::dispatch($data),
-                default => throw new Exception('Unknown AWS SES event type'),
-            };
-        });
+            // A 4xx tells SNS not to retry an event that can never be routed.
+            return response(status: 404);
+        }
 
         return response(status: 200);
     }

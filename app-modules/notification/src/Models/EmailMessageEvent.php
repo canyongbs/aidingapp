@@ -71,6 +71,7 @@ class EmailMessageEvent extends Model
         'type',
         'payload',
         'occurred_at',
+        'sns_message_id',
     ];
 
     protected $casts = [

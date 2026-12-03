@@ -42,6 +42,7 @@ use AidingApp\Engagement\Jobs\DispatchDeliverEngagementsForEachTenant;
 use AidingApp\Engagement\Jobs\DispatchUnmatchedInboundCommunicationsForEachTenant;
 use AidingApp\Engagement\Jobs\GatherAndDispatchSesS3InboundEmails;
 use AidingApp\InAppCommunication\Jobs\DispatchPruneEphemeralMessagesForEachTenant;
+use AidingApp\IntegrationAwsSesEventHandling\Jobs\ConsumeSesEventsFromSqs;
 use AidingApp\KnowledgeBase\Jobs\DispatchKnowledgeBaseArticleChecksForEachTenant;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringFrequency;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringReportFrequency;
@@ -68,6 +69,11 @@ class Kernel extends ConsoleKernel
         $schedule->job(new GatherAndDispatchSesS3InboundEmails())
             ->everyMinute()
             ->name('Gather and Dispatch SES S3 Inbound Emails')
+            ->onOneServer();
+
+        $schedule->job(new ConsumeSesEventsFromSqs())
+            ->everyMinute()
+            ->when(fn (): bool => filled(config('services.ses_events_queue.url')))
             ->onOneServer();
 
         $schedule->job(new DispatchDeliverEngagementsForEachTenant())

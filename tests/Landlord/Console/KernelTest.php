@@ -40,6 +40,7 @@ use AidingApp\Engagement\Jobs\DispatchDeliverEngagementsForEachTenant;
 use AidingApp\Engagement\Jobs\DispatchUnmatchedInboundCommunicationsForEachTenant;
 use AidingApp\Engagement\Jobs\GatherAndDispatchSesS3InboundEmails;
 use AidingApp\InAppCommunication\Jobs\DispatchPruneEphemeralMessagesForEachTenant;
+use AidingApp\IntegrationAwsSesEventHandling\Jobs\ConsumeSesEventsFromSqs;
 use AidingApp\KnowledgeBase\Jobs\DispatchKnowledgeBaseArticleChecksForEachTenant;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringFrequency;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringReportFrequency;
@@ -245,6 +246,20 @@ describe('schedule', function (): void {
     })->with([
         'on ECS' => ['http://169.254.170.2/api/task', true],
         'elsewhere' => ['', false],
+    ]);
+
+    it('only consumes SES events when their queue is configured', function (?string $queueUrl, bool $consumes): void {
+        config(['services.ses_events_queue.url' => $queueUrl]);
+
+        $consumer = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
+            ->first(fn (Event $event): bool => $event->description === ConsumeSesEventsFromSqs::class);
+
+        assert($consumer instanceof Event);
+
+        expect($consumer->filtersPass(app()))->toBe($consumes);
+    })->with([
+        'configured' => ['https://sqs.us-west-2.amazonaws.com/000000000000/ses-events', true],
+        'not configured' => [null, false],
     ]);
 
     it('runs the queue commands in the background without overlapping', function (string $command): void {
