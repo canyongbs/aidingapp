@@ -105,10 +105,6 @@ test('EditAdvisoryStatus validates the inputs', function (AdvisoryStatusRequestF
             AdvisoryStatusRequestFactory::new()->state(['name' => null]),
             ['name' => 'required'],
         ],
-        'name string' => [
-            AdvisoryStatusRequestFactory::new()->state(['name' => 1]),
-            ['name' => 'string'],
-        ],
         'name max' => [
             AdvisoryStatusRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],

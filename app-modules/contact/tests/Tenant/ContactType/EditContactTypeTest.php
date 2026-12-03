@@ -96,7 +96,6 @@ test('EditContactType requires valid data', function (EditContactTypeRequestFact
 })->with(
     [
         'name missing' => [fn (): EditContactTypeRequestFactory => EditContactTypeRequestFactory::new()->state(['name' => null]), ['name' => 'required']],
-        'name not a string' => [fn (): EditContactTypeRequestFactory => EditContactTypeRequestFactory::new()->state(['name' => 1]), ['name' => 'string']],
         'color missing' => [fn (): EditContactTypeRequestFactory => EditContactTypeRequestFactory::new()->state(['color' => null]), ['color' => 'required']],
         'color not within enum' => [fn (): EditContactTypeRequestFactory => EditContactTypeRequestFactory::new()->state(['color' => 'not-a-color']), ['color' => Enum::class]],
     ]

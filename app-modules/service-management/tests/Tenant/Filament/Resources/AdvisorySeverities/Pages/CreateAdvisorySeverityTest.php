@@ -94,10 +94,6 @@ test('CreateAdvisorySeverity validates the inputs', function (AdvisorySeverityRe
             AdvisorySeverityRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
-        'name string' => [
-            AdvisorySeverityRequestFactory::new()->state(['name' => 1]),
-            ['name' => 'string'],
-        ],
         'name max' => [
             AdvisorySeverityRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],

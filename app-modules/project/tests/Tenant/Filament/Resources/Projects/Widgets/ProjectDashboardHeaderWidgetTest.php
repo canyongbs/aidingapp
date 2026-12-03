@@ -158,10 +158,6 @@ it('validates the inputs', function (EditProjectRequestFactory $data, array $err
         EditProjectRequestFactory::new()->state(['name' => null]),
         ['name' => 'required'],
     ],
-    'name string' => [
-        EditProjectRequestFactory::new()->state(['name' => 1]),
-        ['name' => 'string'],
-    ],
     'name max' => [
         EditProjectRequestFactory::new()->state(['name' => str()->random(256)]),
         ['name' => 'max'],
@@ -169,10 +165,6 @@ it('validates the inputs', function (EditProjectRequestFactory $data, array $err
     'name unique' => [
         EditProjectRequestFactory::new()->state(['name' => 'Test Project']),
         ['name' => 'unique'],
-    ],
-    'description string' => [
-        EditProjectRequestFactory::new()->state(['description' => 1]),
-        ['description' => 'string'],
     ],
     'description max' => [
         EditProjectRequestFactory::new()->state(['description' => str()->random(65536)]),

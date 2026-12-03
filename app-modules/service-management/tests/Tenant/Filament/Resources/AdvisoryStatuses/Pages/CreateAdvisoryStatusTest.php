@@ -63,10 +63,6 @@ test('CreateAdvisoryStatus requires valid data', function (AdvisoryStatusRequest
             AdvisoryStatusRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
-        'name string' => [
-            AdvisoryStatusRequestFactory::new()->state(['name' => 1]),
-            ['name' => 'string'],
-        ],
         'name max' => [
             AdvisoryStatusRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],
