@@ -186,17 +186,6 @@ class CreateOrganization extends CreateRecord
     }
 
     /**
-     * Taken before validation and held until the page's transaction ends, so domain conflicts are checked and moved
-     * without another save changing them in between.
-     */
-    protected function beforeValidate(): void
-    {
-        if (filled($this->data['domains'] ?? null)) {
-            app(OrganizationDomainsLock::class)->acquire();
-        }
-    }
-
-    /**
      * Remembers the create mode so the save that follows the confirmation dialog keeps it.
      */
     #[Exposed]
@@ -205,6 +194,17 @@ class CreateOrganization extends CreateRecord
         $this->isCreatingAnother = $another;
 
         parent::create($another);
+    }
+
+    /**
+     * Taken before validation and held until the page's transaction ends, so domain conflicts are checked and moved
+     * without another save changing them in between.
+     */
+    protected function beforeValidate(): void
+    {
+        if (filled($this->data['domains'] ?? null)) {
+            app(OrganizationDomainsLock::class)->acquire();
+        }
     }
 
     protected function beforeCreate(): void
