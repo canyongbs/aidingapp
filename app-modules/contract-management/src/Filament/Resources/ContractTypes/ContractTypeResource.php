@@ -36,25 +36,29 @@
 
 namespace AidingApp\ContractManagement\Filament\Resources\ContractTypes;
 
+use AidingApp\ContractManagement\Filament\Pages\ManageContractManagement;
 use AidingApp\ContractManagement\Filament\Resources\ContractTypes\Pages\CreateContractType;
 use AidingApp\ContractManagement\Filament\Resources\ContractTypes\Pages\EditContractType;
-use AidingApp\ContractManagement\Filament\Resources\ContractTypes\Pages\ListContractTypes;
 use AidingApp\ContractManagement\Models\ContractType;
-use App\Filament\Clusters\ContractManagement;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class ContractTypeResource extends Resource
 {
     protected static ?string $model = ContractType::class;
 
-    protected static ?string $cluster = ContractManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListContractTypes::route('/'),
             'create' => CreateContractType::route('/create'),
             'edit' => EditContractType::route('/{record}/edit'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageContractManagement::getUrl(['tab' => 'contract-types'], $isAbsolute, $panel, $tenant);
     }
 }

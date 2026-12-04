@@ -34,48 +34,50 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\ContractManagement\Filament\Resources\ContractTypes\Pages;
+namespace AidingApp\ContractManagement\Filament\Resources\ContractTypes\Tables;
 
 use AidingApp\ContractManagement\Filament\Resources\ContractTypes\ContractTypeResource;
+use AidingApp\ContractManagement\Models\ContractType;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 
-class ListContractTypes extends ListRecords
+class ContractTypesTable
 {
-    protected static string $resource = ContractTypeResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
         return $table
+            ->query(ContractType::query())
             ->columns([
                 TextColumn::make('name'),
                 IconColumn::make('is_default')->label('Is Default')->boolean(),
             ])
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', ContractType::class)
+                    ->url(fn (): string => ContractTypeResource::getUrl('create')),
+            ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->authorize('update')
+                    ->url(fn (ContractType $record): string => ContractTypeResource::getUrl('edit', ['record' => $record])),
+                DeleteAction::make()
+                    ->authorize('delete'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->authorize('deleteAny', ContractType::class)
                         ->authorizeIndividualRecords('delete'),
                 ]),
             ])
             ->defaultSort('order', 'ASC')
-            ->reorderable('order');
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
+            ->reorderable('order', fn (): bool => Auth::user()?->can('update', new ContractType()) ?? false);
     }
 }

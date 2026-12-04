@@ -99,7 +99,7 @@ class EditContractType extends EditRecord
 
         /** @var array<string, string> $breadcrumbs */
         $breadcrumbs = [
-            $resource::getUrl() => $resource::getBreadcrumb(),
+            $resource::getIndexUrl() => $resource::getBreadcrumb(),
             $resource::getUrl('edit', ['record' => $record]) => Str::limit($record->name, 16),
             ...(filled($breadcrumb = $this->getBreadcrumb()) ? [$breadcrumb] : []),
         ];
