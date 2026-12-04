@@ -43,11 +43,9 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class AdvisorySeveritiesTable
@@ -84,20 +82,7 @@ class AdvisorySeveritiesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->authorize('deleteAny', AdvisorySeverity::class)
-                        ->authorizeIndividualRecords('delete')
-                        ->action(function (Collection $records): void {
-                            /** @var Collection<int, AdvisorySeverity> $records */
-                            $deletedAdvisorySeveritiesCount = AdvisorySeverity::query()
-                                ->whereKey($records->modelKeys())
-                                ->whereDoesntHave('advisories')
-                                ->delete();
-
-                            Notification::make()
-                                ->title('Deleted ' . $deletedAdvisorySeveritiesCount . ' advisory severities')
-                                ->body(($deletedAdvisorySeveritiesCount < $records->count()) ? ($records->count() - $deletedAdvisorySeveritiesCount) . ' advisory severities were not deleted because they have advisories.' : null)
-                                ->success()
-                                ->send();
-                        }),
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
     }

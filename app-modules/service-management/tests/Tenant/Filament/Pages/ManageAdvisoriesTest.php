@@ -53,12 +53,12 @@ it('renders the severities and statuses tabs', function (): void {
     actingAs($user);
 
     $response = get(ManageAdvisories::getUrl())
-      ->assertSuccessful();
+        ->assertSuccessful();
 
     expect($response->getContent())
-      ->toContain('role="tab"')
-      ->toContain('Severities')
-      ->toContain('Statuses');
+        ->toContain('role="tab"')
+        ->toContain('Severities')
+        ->toContain('Statuses');
 });
 
 it('falls back to the first visible tab when the requested tab is unknown', function (): void {
@@ -117,8 +117,19 @@ it('is forbidden when advisory management feature is disabled', function (): voi
 });
 
 it('routes advisory resource index links to the tabbed page with query tabs', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('settings.view-any');
+
+    actingAs($user);
+
     expect(AdvisorySeverityResource::getIndexUrl())
         ->toBe(ManageAdvisories::getUrl(['tab' => 'severities']))
         ->and(AdvisoryStatusResource::getIndexUrl())
         ->toBe(ManageAdvisories::getUrl(['tab' => 'statuses']));
+
+    get(AdvisorySeverityResource::getUrl('index'))
+        ->assertRedirect(AdvisorySeverityResource::getIndexUrl());
+
+    get(AdvisoryStatusResource::getUrl('index'))
+        ->assertRedirect(AdvisoryStatusResource::getIndexUrl());
 });

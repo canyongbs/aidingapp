@@ -39,6 +39,7 @@ namespace AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities;
 use AidingApp\ServiceManagement\Filament\Pages\ManageAdvisories;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\CreateAdvisorySeverity;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\EditAdvisorySeverity;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\RedirectToAdvisorySeveritiesTab;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\ViewAdvisorySeverity;
 use AidingApp\ServiceManagement\Models\AdvisorySeverity;
 use Filament\Resources\Resource;
@@ -61,6 +62,7 @@ class AdvisorySeverityResource extends Resource
     public static function getPages(): array
     {
         return [
+            'index' => RedirectToAdvisorySeveritiesTab::route('/'),
             'create' => CreateAdvisorySeverity::route('/create'),
             'view' => ViewAdvisorySeverity::route('/{record}'),
             'edit' => EditAdvisorySeverity::route('/{record}/edit'),

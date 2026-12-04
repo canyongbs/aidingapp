@@ -39,6 +39,7 @@ namespace AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses;
 use AidingApp\ServiceManagement\Filament\Pages\ManageAdvisories;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\CreateAdvisoryStatus;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\EditAdvisoryStatus;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\RedirectToAdvisoryStatusesTab;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\ViewAdvisoryStatus;
 use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use Filament\Resources\Resource;
@@ -61,6 +62,7 @@ class AdvisoryStatusResource extends Resource
     public static function getPages(): array
     {
         return [
+            'index' => RedirectToAdvisoryStatusesTab::route('/'),
             'create' => CreateAdvisoryStatus::route('/create'),
             'view' => ViewAdvisoryStatus::route('/{record}'),
             'edit' => EditAdvisoryStatus::route('/{record}/edit'),

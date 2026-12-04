@@ -40,6 +40,7 @@ use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use App\Concerns\PerformsFeatureChecks;
 use App\Enums\Feature;
 use App\Models\Authenticatable;
+use Filament\Support\Authorization\DenyResponse;
 use Illuminate\Auth\Access\Response;
 
 class AdvisoryStatusPolicy
@@ -90,7 +91,24 @@ class AdvisoryStatusPolicy
     public function delete(Authenticatable $authenticatable, AdvisoryStatus $advisoryStatus): Response
     {
         if ($advisoryStatus->advisories()->exists()) {
-            return Response::deny('The advisory status cannot be deleted because it is associated with an advisory.');
+            return DenyResponse::make(
+                'advisory_status_has_advisories',
+                message: function (int $failureCount, int $totalCount): string {
+                    if ($failureCount === 1 && $totalCount === 1) {
+                        return 'This advisory status cannot be deleted because it is associated with an advisory.';
+                    }
+
+                    if ($failureCount === $totalCount) {
+                        return 'All of the selected advisory statuses cannot be deleted because they are associated with advisories.';
+                    }
+
+                    if ($failureCount === 1) {
+                        return 'One of the selected advisory statuses cannot be deleted because it is associated with an advisory.';
+                    }
+
+                    return "{$failureCount} of the selected advisory statuses cannot be deleted because they are associated with advisories.";
+                },
+            );
         }
 
         return $authenticatable->canOrElse(

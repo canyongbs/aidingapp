@@ -36,6 +36,7 @@
 
 namespace AidingApp\ServiceManagement\Filament\Widgets;
 
+use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Tables\AdvisorySeveritiesTable;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -43,6 +44,11 @@ use Filament\Widgets\TableWidget;
 class AdvisorySeveritiesTableWidget extends TableWidget
 {
     protected static ?string $heading = null;
+
+    public static function canView(): bool
+    {
+        return AdvisorySeverityResource::canViewAny();
+    }
 
     public function table(Table $table): Table
     {
