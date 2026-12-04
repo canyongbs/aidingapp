@@ -34,15 +34,26 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AidingApp\ContractManagement\Enums;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use AidingApp\ContractManagement\Filament\Resources\ContractTypes\ContractTypeResource;
+use Filament\Support\Contracts\HasLabel;
 
-class ContractManagement extends Cluster
+enum ContractManagementTab: string implements HasLabel
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+    case ContractTypes = 'contract-types';
 
-    protected static ?int $navigationSort = 30;
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::ContractTypes => 'Contract Types',
+        };
+    }
+
+    public function canView(): bool
+    {
+        return match ($this) {
+            self::ContractTypes => ContractTypeResource::canViewAny(),
+        };
+    }
 }
