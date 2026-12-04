@@ -91,7 +91,7 @@ it('routes contract type resource index links to the tabbed page with query tabs
 });
 
 describe('authorization', function (): void {
-    it('hides create, edit, and bulk delete actions for a view-only user', function (): void {
+    it('shows the table actions only to users with the corresponding permissions', function (): void {
         $record = ContractType::factory()->create();
 
         $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.view');
@@ -103,6 +103,13 @@ describe('authorization', function (): void {
             ->assertActionHidden(TestAction::make('edit')->table($record))
             ->assertActionHidden(TestAction::make('delete')->table($record))
             ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+
+        $user->givePermissionTo('settings.create', 'settings.*.update', 'settings.*.delete');
+        Livewire::test(ManageContractManagement::class)
+            ->assertActionVisible(TestAction::make('create')->table())
+            ->assertActionVisible(TestAction::make('edit')->table($record))
+            ->assertActionVisible(TestAction::make('delete')->table($record))
+            ->assertActionVisible(TestAction::make('delete')->table()->bulk());
     });
 
     it('falls back to forbidden when the requested tab is hidden and no other tab is visible', function (): void {
