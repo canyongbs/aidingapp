@@ -53,12 +53,12 @@ it('renders the severities and statuses tabs', function (): void {
     actingAs($user);
 
     $response = get(ManageAdvisories::getUrl())
-      ->assertSuccessful();
+        ->assertSuccessful();
 
     expect($response->getContent())
-      ->toContain('role="tab"')
-      ->toContain('Severities')
-      ->toContain('Statuses');
+        ->toContain('role="tab"')
+        ->toContain('Severities')
+        ->toContain('Statuses');
 });
 
 it('falls back to the first visible tab when the requested tab is unknown', function (): void {
