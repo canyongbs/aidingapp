@@ -34,17 +34,31 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AidingApp\ServiceManagement\Enums;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
+use Filament\Support\Contracts\HasLabel;
 
-class Advisory extends Cluster
+enum AdvisoriesTab: string implements HasLabel
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+    case Severities = 'severities';
 
-    protected static ?int $navigationSort = 50;
+    case Statuses = 'statuses';
 
-    protected static ?string $title = 'Advisories';
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Severities => 'Severities',
+            self::Statuses => 'Statuses',
+        };
+    }
+
+    public function canView(): bool
+    {
+        return match ($this) {
+            self::Severities => AdvisorySeverityResource::canViewAny(),
+            self::Statuses => AdvisoryStatusResource::canViewAny(),
+        };
+    }
 }
