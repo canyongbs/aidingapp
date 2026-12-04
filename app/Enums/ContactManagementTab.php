@@ -34,46 +34,36 @@
 </COPYRIGHT>
 */
 
+namespace App\Enums;
+
+use AidingApp\Contact\Filament\Resources\ContactTypeResource;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource;
-use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\ListOrganizationIndustries;
-use AidingApp\Contact\Models\Contact;
-use AidingApp\Contact\Models\OrganizationIndustry;
-use App\Models\User;
-use Filament\Actions\Testing\TestAction;
-use Livewire\Livewire;
+use AidingApp\Contact\Filament\Resources\OrganizationTypeResource;
+use Filament\Support\Contracts\HasLabel;
 
-use function Pest\Laravel\actingAs;
+enum ContactManagementTab: string implements HasLabel
+{
+    case Types = 'types';
 
-test('List OrganizationIndustry is gated with proper access control', function (): void {
-    $user = User::factory()->create();
+    case OrganizationTypes = 'organization-types';
 
-    actingAs($user)
-        ->get(
-            OrganizationIndustryResource::getUrl('index')
-        )->assertForbidden();
+    case OrganizationIndustries = 'organization-industries';
 
-    $user->givePermissionTo('settings.view-any');
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Types => 'Types',
+            self::OrganizationTypes => 'Org Types',
+            self::OrganizationIndustries => 'Org Industries',
+        };
+    }
 
-    actingAs($user)
-        ->get(
-            OrganizationIndustryResource::getUrl('index')
-        )->assertSuccessful();
-});
-
-it('only shows the bulk delete action to a user with the settings.delete permission', function (): void {
-    OrganizationIndustry::factory(15)->create();
-
-    $user = User::factory()
-        ->create()
-        ->givePermissionTo('settings.view-any', 'settings.*.view');
-
-    actingAs($user);
-
-    Livewire::test(ListOrganizationIndustries::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-
-    $user->givePermissionTo('settings.*.delete');
-
-    Livewire::test(ListOrganizationIndustries::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
+    public function canView(): bool
+    {
+        return match ($this) {
+            self::Types => ContactTypeResource::canViewAny(),
+            self::OrganizationTypes => OrganizationTypeResource::canViewAny(),
+            self::OrganizationIndustries => OrganizationIndustryResource::canViewAny(),
+        };
+    }
+}
