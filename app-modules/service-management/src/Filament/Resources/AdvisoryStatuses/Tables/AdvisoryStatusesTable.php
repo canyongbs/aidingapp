@@ -34,69 +34,53 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages;
+namespace AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Tables;
 
-use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
-use AidingApp\ServiceManagement\Models\AdvisorySeverity;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
+use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
 
-class ListAdvisorySeverities extends ListRecords
+class AdvisoryStatusesTable
 {
-    protected static string $resource = AdvisorySeverityResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
         return $table
+            ->query(AdvisoryStatus::query())
             ->columns([
                 TextColumn::make('name')
                     ->label('Name')
                     ->searchable()
                     ->sortable(),
-                ColorColumn::make('rgb_color')
-                    ->label('Color'),
+                TextColumn::make('classification')
+                    ->label('Classification')
+                    ->searchable()
+                    ->sortable(),
             ])
-            ->description('Severities are ranked from highest (top) to lowest (bottom). The portal sorts advisories by this ranking.')
-            ->defaultSort('sort')
-            ->reorderable('sort')
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', AdvisoryStatus::class)
+                    ->url(fn (): string => AdvisoryStatusResource::getUrl('create')),
+            ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()
+                    ->authorize('view')
+                    ->url(fn (AdvisoryStatus $record): string => AdvisoryStatusResource::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize('update')
+                    ->url(fn (AdvisoryStatus $record): string => AdvisoryStatusResource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->action(function (Collection $records): void {
-                            /** @var Collection<int, AdvisorySeverity> $records */
-                            $deletedAdvisorySeveritiesCount = AdvisorySeverity::query()
-                                ->whereKey($records)
-                                ->whereDoesntHave('advisories')
-                                ->delete();
-
-                            Notification::make()
-                                ->title('Deleted ' . $deletedAdvisorySeveritiesCount . ' advisory severities')
-                                ->body(($deletedAdvisorySeveritiesCount < $records->count()) ? ($records->count() - $deletedAdvisorySeveritiesCount) . ' advisory severities were not deleted because they have advisories.' : null)
-                                ->success()
-                                ->send();
-                        })
-                        ->fetchSelectedRecords(false),
+                        ->authorize('deleteAny', AdvisoryStatus::class)
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }

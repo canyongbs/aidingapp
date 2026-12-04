@@ -35,11 +35,10 @@
 */
 
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
-use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\ListAdvisoryStatuses;
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisoryStatusesTableWidget;
 use AidingApp\ServiceManagement\Models\Advisory;
 use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use App\Models\User;
-use App\Settings\LicenseSettings;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -49,77 +48,28 @@ use function Pest\Laravel\assertNotSoftDeleted;
 use function Pest\Laravel\assertSoftDeleted;
 use function Pest\Laravel\get;
 
-test('ListAdvisoryStatuses is gated with proper access control', function (): void {
+it('can list advisory statuses', function (): void {
     $user = User::factory()->create();
-
-    actingAs($user)
-        ->get(
-            AdvisoryStatusResource::getUrl('index')
-        )->assertForbidden();
-
-    $user->givePermissionTo('settings.view-any');
-
-    actingAs($user)
-        ->get(
-            AdvisoryStatusResource::getUrl('index')
-        )->assertSuccessful();
-});
-
-test('it is gated with proper feature access control', function (): void {
-    $settings = app(LicenseSettings::class);
-
-    $settings->data->addons->advisoryManagement = false;
-    $settings->save();
-
-    $user = User::factory()->create();
-
     $user->givePermissionTo('settings.view-any');
 
     actingAs($user);
 
-    get(ListAdvisoryStatuses::getUrl())->assertForbidden();
-
-    $settings->data->addons->advisoryManagement = true;
-    $settings->save();
-
-    $user->revokePermissionTo('settings.view-any');
-
-    get(ListAdvisoryStatuses::getUrl())->assertForbidden();
-
-    $user->givePermissionTo('settings.view-any');
-
-    get(ListAdvisoryStatuses::getUrl())->assertSuccessful();
-});
-
-test('can list records', function (): void {
-    $user = User::factory()->create();
-
-    actingAs($user)
-        ->get(
-            AdvisoryStatusResource::getUrl('index')
-        )->assertForbidden();
-
-    $user->givePermissionTo('settings.view-any');
-
     $records = AdvisoryStatus::factory()->count(5)->create();
 
-    Livewire::test(ListAdvisoryStatuses::class)
+    Livewire::test(AdvisoryStatusesTableWidget::class)
         ->assertCountTableRecords(5)
         ->assertCanSeeTableRecords($records)
         ->assertSuccessful();
 });
 
-test('bulk delete AdvisoryStatuses', function (): void {
-    $user = User::factory()->create();
+it('bulk deletes advisory statuses', function (): void {
+    $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
 
     actingAs($user);
 
-    $user->givePermissionTo('settings.view-any');
-    $user->givePermissionTo('settings.*.delete');
-
     $advisoryStatuses = AdvisoryStatus::factory()->count(10)->create();
 
-    Livewire::test(ListAdvisoryStatuses::class)
+    Livewire::test(AdvisoryStatusesTableWidget::class)
         ->callTableBulkAction(DeleteBulkAction::class, $advisoryStatuses);
 
     foreach ($advisoryStatuses as $advisoryStatus) {
@@ -127,20 +77,17 @@ test('bulk delete AdvisoryStatuses', function (): void {
     }
 });
 
-test('prevent deletion of AdvisoryStatus if it has associated Advisories', function (): void {
-    $user = User::factory()->create();
+it('prevents bulk deletion when statuses have associated advisories', function (): void {
+    $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
 
     actingAs($user);
-
-    $user->givePermissionTo('settings.view-any');
-    $user->givePermissionTo('settings.*.delete');
 
     $advisoryStatuses = AdvisoryStatus::factory()
         ->has(Advisory::factory(), 'advisories')
         ->count(2)
         ->create();
 
-    Livewire::test(ListAdvisoryStatuses::class)
+    Livewire::test(AdvisoryStatusesTableWidget::class)
         ->callTableBulkAction(DeleteBulkAction::class, $advisoryStatuses);
 
     foreach ($advisoryStatuses as $advisoryStatus) {
@@ -148,20 +95,32 @@ test('prevent deletion of AdvisoryStatus if it has associated Advisories', funct
     }
 });
 
-it('only shows the bulk delete action to a user with the settings.delete permission', function (): void {
-    AdvisoryStatus::factory(15)->create();
+describe('authorization', function (): void {
+    it('hides create, view, edit, and bulk delete actions for a view-only user', function (): void {
+        $record = AdvisoryStatus::factory()->create();
 
-    $user = User::factory()
-        ->create()
-        ->givePermissionTo('settings.view-any', 'settings.*.view');
+        $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.view');
 
-    actingAs($user);
+        actingAs($user);
 
-    Livewire::test(ListAdvisoryStatuses::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+        Livewire::test(AdvisoryStatusesTableWidget::class)
+            ->assertActionHidden(TestAction::make('create')->table())
+            ->assertActionVisible(TestAction::make('view')->table($record))
+            ->assertActionHidden(TestAction::make('edit')->table($record))
+            ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+    });
 
-    $user->givePermissionTo('settings.*.delete');
+    it('rejects unauthorized create and edit page access and delete abilities', function (): void {
+        $record = AdvisoryStatus::factory()->create();
 
-    Livewire::test(ListAdvisoryStatuses::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+        $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.view');
+
+        actingAs($user);
+
+        get(AdvisoryStatusResource::getUrl('create'))->assertForbidden();
+        get(AdvisoryStatusResource::getUrl('edit', ['record' => $record]))->assertForbidden();
+
+        expect($user->can('deleteAny', AdvisoryStatus::class))->toBeFalse()
+            ->and($user->can('delete', $record))->toBeFalse();
+    });
 });

@@ -36,19 +36,20 @@
 
 namespace AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses;
 
+use AidingApp\ServiceManagement\Filament\Pages\ManageAdvisories;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\CreateAdvisoryStatus;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\EditAdvisoryStatus;
-use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\ListAdvisoryStatuses;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\RedirectToAdvisoryStatusesTab;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages\ViewAdvisoryStatus;
 use AidingApp\ServiceManagement\Models\AdvisoryStatus;
-use App\Filament\Clusters\Advisory;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class AdvisoryStatusResource extends Resource
 {
     protected static ?string $model = AdvisoryStatus::class;
 
-    protected static ?string $cluster = Advisory::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $navigationLabel = 'Statuses';
 
@@ -61,10 +62,15 @@ class AdvisoryStatusResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListAdvisoryStatuses::route('/'),
+            'index' => RedirectToAdvisoryStatusesTab::route('/'),
             'create' => CreateAdvisoryStatus::route('/create'),
             'view' => ViewAdvisoryStatus::route('/{record}'),
             'edit' => EditAdvisoryStatus::route('/{record}/edit'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageAdvisories::getUrl(['tab' => 'statuses'], $isAbsolute, $panel, $tenant);
     }
 }
