@@ -94,7 +94,7 @@ it('does not delete an advisory severity that is used by an advisory', function 
 
     deleteJson(route('api.v1.advisory-severities.delete', ['advisorySeverity' => $advisorySeverity], false))
         ->assertForbidden()
-      ->assertJsonPath('message', 'This advisory severity cannot be deleted because it is associated with an advisory.');
+        ->assertJsonPath('message', 'This advisory severity cannot be deleted because it is associated with an advisory.');
 
     assertNotSoftDeleted($advisorySeverity);
 });
