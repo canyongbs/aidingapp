@@ -60,6 +60,10 @@ class ContactPlugin implements Plugin
             ->discoverWidgets(
                 in: __DIR__ . '/Filament/Widgets',
                 for: 'AidingApp\\Contact\\Filament\\Widgets'
+            )
+            ->discoverLivewireComponents(
+                in: __DIR__ . '/Livewire',
+                for: 'AidingApp\\Contact\\Livewire'
             );
     }
 
