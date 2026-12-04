@@ -38,29 +38,33 @@ namespace AidingApp\Contact\Filament\Resources;
 
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\CreateOrganizationType;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\EditOrganizationType;
-use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\ListOrganizationTypes;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\ViewOrganizationType;
 use AidingApp\Contact\Models\OrganizationType;
-use App\Filament\Clusters\ContactManagement;
+use App\Enums\ContactManagementTab;
+use App\Filament\Pages\ManageContactManagement;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class OrganizationTypeResource extends Resource
 {
     protected static ?string $model = OrganizationType::class;
 
-    protected static ?string $navigationLabel = 'Org Types';
-
-    protected static ?int $navigationSort = 3;
-
-    protected static ?string $cluster = ContactManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListOrganizationTypes::route('/'),
             'create' => CreateOrganizationType::route('/create'),
             'view' => ViewOrganizationType::route('/{record}'),
             'edit' => EditOrganizationType::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * @param array<mixed> $parameters
+     */
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageContactManagement::getUrl([...$parameters, 'tab' => ContactManagementTab::OrganizationTypes->value], $isAbsolute, $panel, $tenant);
     }
 }
