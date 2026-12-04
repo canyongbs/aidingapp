@@ -122,6 +122,26 @@ it('can bulk delete organization industries', function (): void {
     $organizationIndustries->each(fn (OrganizationIndustry $organizationIndustry) => assertSoftDeleted($organizationIndustry));
 });
 
+describe('row links', function (): void {
+    it('links a row to the right page for the user\'s permissions', function (array $permissions, ?string $page): void {
+        $record = OrganizationIndustry::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['settings.view-any', ...$permissions]);
+
+        actingAs($user);
+
+        $recordUrl = Livewire::test(OrganizationIndustriesTable::class)->instance()->getTable()->getRecordUrl($record);
+
+        expect($recordUrl)->toBe($page === null ? null : OrganizationIndustryResource::getUrl($page, ['record' => $record]));
+    })->with([
+        'view access' => [['settings.*.view'], 'view'],
+        'view access takes precedence over edit access' => [['settings.*.view', 'settings.*.update'], 'view'],
+        'edit access only' => [['settings.*.update'], 'edit'],
+        'neither access' => [[], null],
+    ]);
+});
+
 describe('authorization', function (): void {
     it('denies access to the table without the `settings.view-any` permission', function (): void {
         actingAs(User::factory()->create());

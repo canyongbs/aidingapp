@@ -122,6 +122,26 @@ it('can bulk delete organization types', function (): void {
     $organizationTypes->each(fn (OrganizationType $organizationType) => assertSoftDeleted($organizationType));
 });
 
+describe('row links', function (): void {
+    it('links a row to the right page for the user\'s permissions', function (array $permissions, ?string $page): void {
+        $record = OrganizationType::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['settings.view-any', ...$permissions]);
+
+        actingAs($user);
+
+        $recordUrl = Livewire::test(OrganizationTypesTable::class)->instance()->getTable()->getRecordUrl($record);
+
+        expect($recordUrl)->toBe($page === null ? null : OrganizationTypeResource::getUrl($page, ['record' => $record]));
+    })->with([
+        'view access' => [['settings.*.view'], 'view'],
+        'view access takes precedence over edit access' => [['settings.*.view', 'settings.*.update'], 'view'],
+        'edit access only' => [['settings.*.update'], 'edit'],
+        'neither access' => [[], null],
+    ]);
+});
+
 describe('authorization', function (): void {
     it('denies access to the table without the `settings.view-any` permission', function (): void {
         actingAs(User::factory()->create());

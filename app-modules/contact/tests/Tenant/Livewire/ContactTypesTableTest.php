@@ -134,6 +134,26 @@ it('can bulk delete contact types', function (): void {
     $contactTypes->each(fn (ContactType $contactType) => assertSoftDeleted($contactType));
 });
 
+describe('row links', function (): void {
+    it('links a row to the right page for the user\'s permissions', function (array $permissions, ?string $page): void {
+        $record = ContactType::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['settings.view-any', ...$permissions]);
+
+        actingAs($user);
+
+        $recordUrl = Livewire::test(ContactTypesTable::class)->instance()->getTable()->getRecordUrl($record);
+
+        expect($recordUrl)->toBe($page === null ? null : ContactTypeResource::getUrl($page, ['record' => $record]));
+    })->with([
+        'view access' => [['settings.*.view'], 'view'],
+        'view access takes precedence over edit access' => [['settings.*.view', 'settings.*.update'], 'view'],
+        'edit access only' => [['settings.*.update'], 'edit'],
+        'neither access' => [[], null],
+    ]);
+});
+
 describe('authorization', function (): void {
     it('denies access to the table without the `settings.view-any` permission', function (): void {
         actingAs(User::factory()->create());
