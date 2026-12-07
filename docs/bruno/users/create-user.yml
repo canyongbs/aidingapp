@@ -1,0 +1,60 @@
+info:
+  name: Create User
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/users"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "first_name": "Api",
+        "last_name": "User",
+        "email": "api.user.{{userSuffix}}@example.com",
+        "is_external": false,
+        "job_title": "Analyst",
+        "department": "{{departmentName}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Clear previous run state.
+        bru.setVar('userId', null);
+
+        // Users must have unique emails.
+        bru.setVar('userSuffix', Date.now().toString());
+
+        // Keep department optional when the variable is not configured.
+        if (!bru.getVar('departmentName')) {
+          const body = req.getBody();
+
+          delete body.department;
+          req.setBody(body);
+        }
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar('userId', res.getBody().data.id);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Creates a user and stores its `id` in the `userId` runtime variable.
+
+  - Requires `first_name`, `last_name`, `email`, and `is_external`.
+  - `department` resolves by department name (case-insensitive partial match).
+  - `email` must be unique and cannot belong to an archived user.
