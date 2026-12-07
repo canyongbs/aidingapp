@@ -364,6 +364,59 @@ it('returns 422 when a group name does not exist', function (): void {
     expect(User::where('email', 'badgroup@example.com')->exists())->toBeFalse();
 });
 
+it('treats an archived group as not found', function (): void {
+    Group::factory()->archived()->create(['name' => 'Archived Team']);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Archived',
+        'last_name' => 'Group User',
+        'email' => 'archivedgroup@example.com',
+        'is_external' => false,
+        'groups' => ['Archived Team'],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups.0']);
+
+    expect(User::where('email', 'archivedgroup@example.com')->exists())->toBeFalse();
+});
+
+it('rejects a non-array groups payload instead of erroring', function (): void {
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Bad',
+        'last_name' => 'Groups Type',
+        'email' => 'badgroupstype@example.com',
+        'is_external' => false,
+        'groups' => 'Support',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups']);
+
+    expect(User::where('email', 'badgroupstype@example.com')->exists())->toBeFalse();
+});
+
+it('rejects more than the allowed number of groups', function (): void {
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Too',
+        'last_name' => 'Many Groups',
+        'email' => 'toomanygroups@example.com',
+        'is_external' => false,
+        'groups' => array_map(fn (int $index): string => "group-{$index}", range(1, 101)),
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups']);
+
+    expect(User::where('email', 'toomanygroups@example.com')->exists())->toBeFalse();
+});
+
 it('rejects a duplicate email address', function (): void {
     User::factory()->create(['email' => 'taken@example.com']);
 

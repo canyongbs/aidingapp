@@ -79,7 +79,7 @@ class CreateUserRequest extends FormRequest
             'department' => ['nullable', 'string', 'max:255'],
             'roles' => ['nullable', 'array'],
             'roles.*' => ['string', 'max:255'],
-            'groups' => ['nullable', 'array'],
+            'groups' => ['nullable', 'array', 'max:100'],
             'groups.*' => ['string', 'max:255'],
             'first_name' => ['required', 'string', 'max:' . User::NAME_PART_MAX_LENGTH],
             'last_name' => ['required', 'string', 'max:' . User::NAME_PART_MAX_LENGTH],
@@ -187,11 +187,12 @@ class CreateUserRequest extends FormRequest
     {
         $groupNames = $this->input('groups', []);
 
-        if (empty($groupNames)) {
+        if ($validator->errors()->isNotEmpty() || empty($groupNames)) {
             return;
         }
 
         $this->resolvedGroups = Group::query()
+            ->withoutArchived()
             ->whereRaw('LOWER(name) IN (' . implode(',', array_fill(0, count($groupNames), '?')) . ')', array_map(fn (string $groupName): string => Str::lower($groupName), $groupNames))
             ->get();
 

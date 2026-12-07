@@ -45,8 +45,8 @@ class SyncUserGroupsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        /** @var User $user */
         $user = $this->route('user');
+        assert($user instanceof User);
         abort_if($user->isAdmin(), 404);
 
         return true;
@@ -59,7 +59,7 @@ class SyncUserGroupsRequest extends FormRequest
     {
         return [
             'group_ids' => ['present', 'array'],
-            'group_ids.*' => ['uuid', Rule::exists(Group::class, 'id')->withoutTrashed()],
+            'group_ids.*' => ['uuid', Rule::exists(Group::class, 'id')->withoutTrashed()->whereNull('archived_at')],
         ];
     }
 }

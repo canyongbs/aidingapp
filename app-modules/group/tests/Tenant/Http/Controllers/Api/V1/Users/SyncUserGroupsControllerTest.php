@@ -178,6 +178,22 @@ it('rejects a soft deleted group id', function (): void {
         ->assertJsonValidationErrors(['group_ids.0']);
 });
 
+it('rejects an archived group id', function (): void {
+    $actingUser = SystemUser::factory()->create();
+    $actingUser->givePermissionTo('user.*.update');
+
+    $group = Group::factory()->archived()->create();
+
+    $targetUser = User::factory()->create();
+    actingAsApiUser($actingUser);
+
+    putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
+        'group_ids' => [$group->id],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['group_ids.0']);
+});
+
 it('returns 404 if the target user is an admin', function (): void {
     $adminRole = Role::firstOrCreate([
         'name' => Authenticatable::SUPER_ADMIN_ROLE,
