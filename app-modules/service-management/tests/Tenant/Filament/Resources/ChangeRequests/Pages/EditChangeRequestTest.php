@@ -119,3 +119,24 @@ test('EditChangeRequest hydrates duration from existing start_time and end_time'
             'duration' => 25,
         ]);
 });
+
+test('EditChangeRequest saves with its own type and status when other types and statuses exist', function (SystemChangeRequestClassification $classification): void {
+    asSuperAdmin();
+
+    ChangeRequestType::factory()->create();
+    ChangeRequestStatus::factory()->create();
+
+    $changeRequest = ChangeRequest::factory()->create([
+        'change_request_status_id' => ChangeRequestStatus::factory()->create([
+            'classification' => $classification,
+        ])->getKey(),
+        'change_request_type_id' => ChangeRequestType::factory()->create()->getKey(),
+    ]);
+
+    Livewire::test(EditChangeRequest::class, ['record' => $changeRequest->getRouteKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+})->with([
+    'new' => SystemChangeRequestClassification::New,
+    'completed' => SystemChangeRequestClassification::Completed,
+]);
