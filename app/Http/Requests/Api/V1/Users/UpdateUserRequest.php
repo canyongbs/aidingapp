@@ -119,7 +119,7 @@ class UpdateUserRequest extends FormRequest
 
     protected function validateDepartment(Validator $validator): void
     {
-        if (! $this->hasDepartmentInput()) {
+        if (! $this->hasDepartmentInput() || $validator->errors()->has('department')) {
             return;
         }
 

@@ -27,7 +27,7 @@ runtime:
     - type: before-request
       code: |-
         // Keep department optional when the variable is not configured.
-        if (!bru.getVar('departmentName')) {
+        if (!bru.getVar('departmentName') && req.getBody().department !== null) {
           const body = req.getBody();
 
           delete body.department;
