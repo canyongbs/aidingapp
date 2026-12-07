@@ -42,8 +42,6 @@ use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
@@ -155,65 +153,6 @@ describe('2026_10_30_002949_increase_occurred_at_precision_on_email_message_even
 
             expect($migrate)->toBe(Command::SUCCESS)
                 ->and($eventAfter->refresh()->occurred_at->format('Y-m-d H:i:s.u'))->toBe('2026-01-01 10:00:00.123456');
-        });
-    });
-});
-
-// TODO: Cleanup Task (strip-legacy-checkbox-markers): delete this describe and the test within
-describe('2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_request_forms', function (): void {
-    $migrationName = '2026_11_30_183752_tmp_strip_legacy_checkbox_markers_from_service_request_forms';
-    $migrationPath = "app-modules/service-management/database/migrations/{$migrationName}.php";
-
-    it('removes the legacy checkbox marker from field configs and form and step content', function () use ($migrationName, $migrationPath): void {
-        isolatedMigration($migrationName, function () use ($migrationPath): void {
-            $config = fn (bool $isLegacy): array => [
-                'label' => 'Agree',
-                'hasOtherOption' => false,
-                'options' => [['label' => 'Agree', 'value' => '1']],
-                ...($isLegacy ? ['isLegacyCheckbox' => true] : []),
-            ];
-            $content = fn (bool $isLegacy): string => json_encode(['type' => 'doc', 'content' => [
-                ['type' => 'customBlock', 'attrs' => ['id' => 'checkboxes', 'config' => ['fieldId' => 'field', ...$config($isLegacy)]]],
-            ]]);
-
-            $formId = (string) Str::uuid();
-            $stepId = (string) Str::uuid();
-            $fieldId = (string) Str::uuid();
-
-            DB::table('service_request_forms')->insert([
-                'id' => $formId,
-                'content' => $content(true),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table('service_request_form_steps')->insert([
-                'id' => $stepId,
-                'label' => 'Step',
-                'content' => $content(true),
-                'service_request_form_id' => $formId,
-                'sort' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table('service_request_form_fields')->insert([
-                'id' => $fieldId,
-                'label' => 'Agree',
-                'type' => 'checkboxes',
-                'is_required' => true,
-                'config' => json_encode($config(true)),
-                'service_request_form_id' => $formId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $migrate = Artisan::call('migrate', ['--path' => $migrationPath]);
-            expect($migrate)->toBe(Command::SUCCESS);
-
-            expect(json_decode(DB::table('service_request_form_fields')->where('id', $fieldId)->value('config'), associative: true))->toBe($config(false))
-                ->and(json_decode(DB::table('service_request_forms')->where('id', $formId)->value('content'), associative: true))->toBe(json_decode($content(false), associative: true))
-                ->and(json_decode(DB::table('service_request_form_steps')->where('id', $stepId)->value('content'), associative: true))->toBe(json_decode($content(false), associative: true));
         });
     });
 });
