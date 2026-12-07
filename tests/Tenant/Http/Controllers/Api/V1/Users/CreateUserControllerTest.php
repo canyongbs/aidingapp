@@ -36,6 +36,7 @@
 
 use AidingApp\Authorization\Models\Role;
 use AidingApp\Department\Models\Department;
+use AidingApp\Group\Models\Group;
 use App\Models\Authenticatable;
 use App\Models\SystemUser;
 use App\Models\User;
@@ -297,6 +298,71 @@ it('resolves role names case-insensitively', function (string $roleName, string 
     'ASCII' => ['Support Agent', 'support agent'],
     'multibyte uppercase' => ["\u{00E9}quipe Support", "\u{00C9}QUIPE SUPPORT"],
 ]);
+
+it('creates a user with groups', function (): void {
+    $group = Group::factory()->create(['name' => 'Advising Team']);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    $response = postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Grouped',
+        'last_name' => 'User',
+        'email' => 'grouped@example.com',
+        'is_external' => false,
+        'groups' => ['Advising Team'],
+    ]);
+
+    $response->assertCreated();
+    expect($response['data']['groups'])->toBe([
+        ['id' => $group->id, 'name' => $group->name],
+    ]);
+
+    $created = User::where('email', 'grouped@example.com')->firstOrFail();
+    expect($created->groups()->pluck('groups.id')->all())->toBe([$group->id]);
+});
+
+it('resolves group names case-insensitively', function (string $groupName, string $input): void {
+    $group = Group::factory()->create(['name' => $groupName]);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    $response = postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Agent',
+        'last_name' => 'User',
+        'email' => 'groupagent@example.com',
+        'is_external' => false,
+        'groups' => [$input],
+    ]);
+
+    $response->assertCreated();
+
+    $created = User::where('email', 'groupagent@example.com')->firstOrFail();
+    expect($created->groups()->pluck('groups.id')->all())->toBe([$group->id]);
+})->with([
+    'ASCII' => ['Support Agents', 'support agents'],
+    'multibyte uppercase' => ["\u{00E9}quipe Support", "\u{00C9}QUIPE SUPPORT"],
+]);
+
+it('returns 422 when a group name does not exist', function (): void {
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Bad',
+        'last_name' => 'Group User',
+        'email' => 'badgroup@example.com',
+        'is_external' => false,
+        'groups' => ['nonexistent-group'],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups.0']);
+
+    expect(User::where('email', 'badgroup@example.com')->exists())->toBeFalse();
+});
 
 it('rejects a duplicate email address', function (): void {
     User::factory()->create(['email' => 'taken@example.com']);
