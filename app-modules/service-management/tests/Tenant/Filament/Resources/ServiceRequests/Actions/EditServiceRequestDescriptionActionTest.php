@@ -112,6 +112,24 @@ test('editDescription action is hidden for user without update permission', func
         ->assertActionDoesNotExist(TestAction::make('editDescription')->schemaComponent('request.description::section'));
 });
 
+test('editDescription requires close_details to be a string', function (): void {
+    $serviceRequest = ServiceRequest::factory()->state([
+        'status_id' => ServiceRequestStatus::factory()->create([
+            'classification' => SystemServiceRequestClassification::Open,
+        ])->getKey(),
+    ])->create();
+
+    asSuperAdmin();
+
+    Livewire::test(ViewServiceRequest::class, [
+        'record' => $serviceRequest->getRouteKey(),
+    ])
+        ->callAction(TestAction::make('editDescription')->schemaComponent('request.description::section'), data: [
+            'close_details' => 1,
+        ])
+        ->assertHasFormErrors(['close_details' => 'string']);
+});
+
 test('can update the service request description', function (): void {
     $serviceRequest = ServiceRequest::factory()->state([
         'status_id' => ServiceRequestStatus::factory()->create([

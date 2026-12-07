@@ -291,6 +291,10 @@ test('the create advisory modal validates the inputs', function (AdvisoryRequest
             AdvisoryRequestFactory::new()->without('title'),
             ['title' => 'required'],
         ],
+        'title string' => [
+            AdvisoryRequestFactory::new()->state(['title' => 1]),
+            ['title' => 'string'],
+        ],
         'title max' => [
             AdvisoryRequestFactory::new()->state(['title' => str()->random(256)]),
             ['title' => 'max'],

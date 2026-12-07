@@ -205,6 +205,7 @@ it('validates required fields when creating a service request priority', functio
         ->assertHasTableActionErrors($errors);
 })->with([
     'name missing' => [['name' => null, 'order' => 1], ['name' => 'required']],
+    'name not a string' => [['name' => 123, 'order' => 1], ['name' => 'string']],
     'order missing' => [['name' => 'Test Priority', 'order' => null], ['order' => 'required']],
     'order not an integer' => [['name' => 'Test Priority', 'order' => 'abc'], ['order' => 'integer']],
 ]);

@@ -108,6 +108,10 @@ test('CreateServiceMonitoring validates the inputs', function (ServiceMonitoring
             ServiceMonitoringTargetRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
+        'name string' => [
+            ServiceMonitoringTargetRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             ServiceMonitoringTargetRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],

@@ -130,6 +130,10 @@ test('EditServiceMonitoring validates the inputs', function (ServiceMonitoringTa
             ServiceMonitoringTargetRequestFactory::new()->state(['name' => null]),
             ['name' => 'required'],
         ],
+        'name string' => [
+            ServiceMonitoringTargetRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             ServiceMonitoringTargetRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],

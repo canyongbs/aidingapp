@@ -80,6 +80,7 @@ test('CreateContactType requires valid data', function (CreateContactTypeRequest
 })->with(
     [
         'name missing' => [fn (): CreateContactTypeRequestFactory => CreateContactTypeRequestFactory::new()->without('name'), ['name' => 'required']],
+        'name not a string' => [fn (): CreateContactTypeRequestFactory => CreateContactTypeRequestFactory::new()->state(['name' => 1]), ['name' => 'string']],
         'color missing' => [fn (): CreateContactTypeRequestFactory => CreateContactTypeRequestFactory::new()->state(['color' => null]), ['color' => 'required']],
         'color not within enum' => [fn (): CreateContactTypeRequestFactory => CreateContactTypeRequestFactory::new()->state(['color' => 'not-a-color']), ['color' => Enum::class]],
     ]

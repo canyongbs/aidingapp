@@ -242,6 +242,10 @@ it('validates the inputs when creating a project', function (CreateProjectReques
         CreateProjectRequestFactory::new()->without('name'),
         ['name' => 'required'],
     ],
+    'name string' => [
+        CreateProjectRequestFactory::new()->state(['name' => 1]),
+        ['name' => 'string'],
+    ],
     'name max' => [
         CreateProjectRequestFactory::new()->state(['name' => str()->random(256)]),
         ['name' => 'max'],
@@ -249,6 +253,10 @@ it('validates the inputs when creating a project', function (CreateProjectReques
     'name unique' => [
         CreateProjectRequestFactory::new()->state(['name' => 'Test Project']),
         ['name' => 'unique'],
+    ],
+    'description string' => [
+        CreateProjectRequestFactory::new()->state(['description' => 1]),
+        ['description' => 'string'],
     ],
     'description max' => [
         CreateProjectRequestFactory::new()->state(['description' => str()->random(65536)]),

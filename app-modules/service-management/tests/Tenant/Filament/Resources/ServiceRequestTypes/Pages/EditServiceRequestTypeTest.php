@@ -94,6 +94,7 @@ test('EditServiceRequestType requires valid data', function (EditServiceRequestT
 })->with(
     [
         'name missing' => [EditServiceRequestTypeRequestFactory::new()->state(['name' => null]), ['name' => 'required']],
+        'name not a string' => [EditServiceRequestTypeRequestFactory::new()->state(['name' => 1]), ['name' => 'string']],
     ]
 );
 
