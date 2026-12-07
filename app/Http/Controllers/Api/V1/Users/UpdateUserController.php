@@ -62,7 +62,7 @@ class UpdateUserController
             $data['department_id'] = $request->getResolvedDepartment()?->getKey();
         }
 
-        $user->update($data);
+        $user->getConnection()->transaction(fn (): bool => $user->update($data));
 
         $user->load(['roles', 'department', 'permissionsFromRoles']);
 
