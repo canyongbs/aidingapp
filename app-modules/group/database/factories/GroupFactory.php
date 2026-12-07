@@ -58,4 +58,11 @@ class GroupFactory extends Factory
             'created_by_id' => User::factory(),
         ];
     }
+
+    public function archived(): static
+    {
+        return $this->state([
+            'archived_at' => now(),
+        ]);
+    }
 }
