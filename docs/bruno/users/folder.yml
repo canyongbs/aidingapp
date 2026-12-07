@@ -7,5 +7,5 @@ request:
   auth: inherit
 
 docs:
-  content: Programmatic user-management endpoints. **Create User** sets `userId` for View, Update, and Delete. These endpoints use the **User** permissions (`user.*`).
+  content: Programmatic user-management endpoints. **Create User** sets `userId` for View, Update, Sync User Groups, and Delete. Running **Groups > Create Group** first lets **Sync User Groups** add the user to that group. These endpoints use the **User** permissions (`user.*`).
   type: text/markdown
