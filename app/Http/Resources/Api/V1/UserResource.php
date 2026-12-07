@@ -36,6 +36,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use AidingApp\Group\Models\Group;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -74,6 +75,10 @@ class UserResource extends JsonResource
                 'name' => $this->resource->department->name,
             ] : null,
             'permissions' => $this->resource->permissionsFromRoles->pluck('name'),
+            'groups' => $this->resource->groups->map(fn (Group $group): array => [
+                'id' => $group->id,
+                'name' => $group->name,
+            ])->values(),
         ];
     }
 }

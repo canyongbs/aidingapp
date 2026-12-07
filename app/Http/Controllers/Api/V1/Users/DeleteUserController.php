@@ -43,6 +43,9 @@ use Illuminate\Support\Facades\Gate;
 
 class DeleteUserController
 {
+    /**
+     * Delete a user.
+     */
     #[Group('Users')]
     public function __invoke(User $user): Response
     {
