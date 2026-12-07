@@ -243,8 +243,9 @@ html.dark .treeselect .treeselect-input__tags-element:hover .treeselect-input__t
     }
 
     & .fi-sidebar {
+        @apply ps-[env(safe-area-inset-left)] rtl:ps-[env(safe-area-inset-right)];
+
         padding-bottom: env(safe-area-inset-bottom);
-        padding-left: env(safe-area-inset-left);
     }
 
     & .fi-no {
@@ -261,16 +262,26 @@ html.dark .treeselect .treeselect-input__tags-element:hover .treeselect-input__t
         padding-right: env(safe-area-inset-right);
         padding-left: env(safe-area-inset-left);
 
+        &:not(.fi-modal-window-has-footer) {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
         & > .fi-modal-header {
             padding-top: calc(1.25rem + env(safe-area-inset-top));
         }
 
         & .fi-modal-close-btn {
-            @apply top-[calc(1.25rem+env(safe-area-inset-top))] end-[calc(1.5rem+env(safe-area-inset-right))] rtl:end-[calc(1.5rem+env(safe-area-inset-left))];
+            @apply top-[calc(1.25rem+env(safe-area-inset-top))];
         }
 
         & > .fi-modal-footer {
             padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+        }
+    }
+
+    & .fi-modal-slide-over:not(.fi-modal-has-sticky-header) > .fi-modal-window-ctn > .fi-modal-window {
+        & .fi-modal-close-btn {
+            @apply end-[calc(1.5rem+env(safe-area-inset-right))] rtl:end-[calc(1.5rem+env(safe-area-inset-left))];
         }
     }
 }
