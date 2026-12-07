@@ -1,0 +1,34 @@
+info:
+  name: Delete User
+  type: http
+  seq: 3
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/users/:user"
+  params:
+    - name: user
+      value: "{{userId}}"
+      type: path
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 204) {
+          bru.setVar('userId', null);
+          bru.setVar('userEmail', null);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Deletes the user. Returns `204 No Content`. Admin users cannot be deleted through this endpoint (`404`).
+
+  Uses the `userId` runtime variable, which **Create User** sets automatically. You can also replace the `user` path parameter with any user ID from the admin panel.

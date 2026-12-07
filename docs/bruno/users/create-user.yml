@@ -1,0 +1,54 @@
+info:
+  name: Create User
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/users"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "first_name": "Bruno",
+        "last_name": "Example {{userSuffix}}",
+        "email": "bruno-{{userSuffix}}@example.com",
+        "is_external": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Clear the previous run's record so a failed create doesn't leave later requests acting on it.
+        bru.setVar('userId', null);
+        bru.setVar('userEmail', null);
+
+        // Emails must be unique, so each run uses a fresh suffix.
+        bru.setVar('userSuffix', Date.now().toString());
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          const user = res.getBody().data;
+
+          bru.setVar('userId', user.id);
+          bru.setVar('userEmail', user.email);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Creates a user and stores its `id` and `email` in the `userId` and `userEmail` runtime variables.
+
+  - `first_name`, `last_name`, `email`, and `is_external` are required.
+  - `roles` optionally takes an array of existing role names (not admin roles).
+  - `groups` optionally takes an array of existing group names, matched case-insensitively.
