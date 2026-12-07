@@ -34,46 +34,16 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Filament\Pages;
+namespace AidingApp\KnowledgeBase\Filament\Schemas;
 
 use AidingApp\KnowledgeBase\Enums\KnowledgeBaseCategoryTabOrder;
-use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
-use App\Enums\Feature;
-use App\Filament\Clusters\KnowledgeManagement;
-use App\Models\User;
-use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
-use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Gate;
 
-class ManageKnowledgeBasePortalSettings extends SettingsPage
+class KnowledgeBasePortalSettingsForm
 {
-    protected static ?string $navigationLabel = 'Portal';
-
-    protected static ?int $navigationSort = 50;
-
-    protected static string $settings = KnowledgeBasePortalSettings::class;
-
-    protected static ?string $title = 'Portal';
-
-    protected static ?string $cluster = KnowledgeManagement::class;
-
-    public static function canAccess(): bool
-    {
-        if (! Gate::check(Feature::KnowledgeManagement->getGateName())) {
-            return false;
-        }
-
-        /** @var User $user */
-        $user = auth()->user();
-
-        return $user->can(['settings.view-any']);
-    }
-
-    public function form(Schema $schema): Schema
+    public static function configure(Schema $schema): Schema
     {
         return $schema
             ->components([
@@ -86,33 +56,6 @@ class ManageKnowledgeBasePortalSettings extends SettingsPage
                             ->enum(KnowledgeBaseCategoryTabOrder::class)
                             ->required(),
                     ]),
-            ])
-            ->disabled(! auth()->user()->can('settings.*.update'));
-    }
-
-    public function save(): void
-    {
-        if (! auth()->user()->can('settings.*.update')) {
-            return;
-        }
-
-        parent::save();
-    }
-
-    /**
-     * @return array<Action|ActionGroup>
-     */
-    public function getFormActions(): array
-    {
-        if (! auth()->user()->can('settings.*.update')) {
-            return [];
-        }
-
-        return parent::getFormActions();
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [];
+            ]);
     }
 }

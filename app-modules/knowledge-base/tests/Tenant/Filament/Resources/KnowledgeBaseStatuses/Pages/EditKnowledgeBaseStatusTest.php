@@ -34,16 +34,20 @@
 </COPYRIGHT>
 */
 
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\EditKnowledgeBaseStatus;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseStatuses\RequestFactories\EditKnowledgeBaseStatusRequestFactory;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Filament\Actions\DeleteAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertSoftDeleted;
 use function PHPUnit\Framework\assertEquals;
+use function Tests\asSuperAdmin;
 
 // TODO: Write EditKnowledgeBaseStatus tests
 //test('A successful action on the EditKnowledgeBaseStatus page', function () {});
@@ -175,4 +179,18 @@ test('EditKnowledgeBaseStatus allows saving a status without changing its name',
         ->fillForm(['name' => 'Published'])
         ->call('save')
         ->assertHasNoFormErrors();
+});
+
+it('returns to the statuses tab after deleting a status', function (): void {
+    asSuperAdmin();
+
+    $knowledgeBaseStatus = KnowledgeBaseStatus::factory()->create();
+
+    Livewire::test(EditKnowledgeBaseStatus::class, [
+        'record' => $knowledgeBaseStatus->getRouteKey(),
+    ])
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ManageKnowledgeBaseSettings::getUrl(['tab' => 'statuses']));
+
+    assertSoftDeleted($knowledgeBaseStatus);
 });

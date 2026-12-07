@@ -34,26 +34,24 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages;
+namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Tables;
 
-use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
+use AidingApp\KnowledgeBase\Filament\Tables\KnowledgeBaseRecordsTable;
 use App\Filament\Tables\Columns\IdColumn;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
-use Filament\Resources\Pages\ListRecords;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
-class ListKnowledgeBaseStatuses extends ListRecords
+class KnowledgeBaseCategoriesTable
 {
-    protected static string $resource = KnowledgeBaseStatusResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
-        return $table
+        return KnowledgeBaseRecordsTable::configure($table, KnowledgeBaseCategoryResource::class)
+            ->modifyQueryUsing(
+                fn (Builder $query) => $query->doesntHave('parentCategory')
+            )
             ->columns([
                 IdColumn::make(),
                 TextColumn::make('name')
@@ -64,23 +62,11 @@ class ListKnowledgeBaseStatuses extends ListRecords
                     ->label('# of Knowledge Base Items')
                     ->counts('knowledgeBaseItems')
                     ->sortable(),
+                IconColumn::make('icon')
+                    ->icon(fn (string $state): string => $state)
+                    ->tooltip(fn (?string $state): ?string => filled($state) ? (string) str($state)->after('heroicon-o-')->headline() : null),
             ])
-            ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
+            ->defaultSort('sort')
+            ->reorderable('sort');
     }
 }

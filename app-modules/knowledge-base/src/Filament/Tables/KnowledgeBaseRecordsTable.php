@@ -34,63 +34,53 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages;
+namespace AidingApp\KnowledgeBase\Filament\Tables;
 
-use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
-use App\Filament\Tables\Columns\IdColumn;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\TextColumn;
+use Filament\Resources\Resource;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
-class ListKnowledgeBaseCategories extends ListRecords
+class KnowledgeBaseRecordsTable
 {
-    protected static string $resource = KnowledgeBaseCategoryResource::class;
-
-    public function table(Table $table): Table
+    /**
+     * @param class-string<Resource> $resource
+     */
+    public static function configure(Table $table, string $resource): Table
     {
+        $model = $resource::getModel();
+
         return $table
-            ->modifyQueryUsing(
-                fn (Builder $query) => $query->doesntHave('parentCategory')
-            )
-            ->columns([
-                IdColumn::make(),
-                TextColumn::make('name')
-                    ->label('Name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('knowledge_base_items_count')
-                    ->label('# of Knowledge Base Items')
-                    ->counts('knowledgeBaseItems')
-                    ->sortable(),
-                IconColumn::make('icon')
-                    ->icon(fn (string $state): string => $state)
-                    ->tooltip(fn (?string $state): ?string => filled($state) ? (string) str($state)->after('heroicon-o-')->headline() : null),
+            ->query(fn (): Builder => $resource::getEloquentQuery())
+            ->recordUrl(fn (Model $record): ?string => match (true) {
+                $resource::canView($record) => $resource::getUrl('view', ['record' => $record]),
+                $resource::canEdit($record) => $resource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', $model)
+                    ->url(fn (): string => $resource::getUrl('create')),
             ])
-            ->defaultSort('sort')
-            ->reorderable('sort')
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()
+                    ->authorize('view')
+                    ->url(fn (Model $record): string => $resource::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize('update')
+                    ->url(fn (Model $record): string => $resource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->authorize('deleteAny', $model)
                         ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }
