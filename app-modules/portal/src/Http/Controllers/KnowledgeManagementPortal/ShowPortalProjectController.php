@@ -115,6 +115,8 @@ class ShowPortalProjectController
                     ->whereColumn('project_milestones.id', 'pipeline_entries.project_milestone_id'),
             )
             ->oldest('pipeline_entries.created_at')
+            // Entries created in the same second would otherwise come back in an arbitrary order across pages; the ordered UUIDs keep creation order.
+            ->orderBy('pipeline_entries.id')
             ->paginate(50, [
                 'pipeline_entries.id',
                 'pipeline_entries.name',
