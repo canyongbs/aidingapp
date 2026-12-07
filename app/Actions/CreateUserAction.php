@@ -48,7 +48,7 @@ class CreateUserAction
     public function execute(CreateUserDataObject $data): User
     {
         $user = DB::transaction(function () use ($data) {
-            $userData = Arr::except($data->toArray(), ['roles']);
+            $userData = Arr::except($data->toArray(), ['roles', 'group_ids']);
 
             assert(! ($data->firstName instanceof Optional));
             assert(! ($data->lastName instanceof Optional));
@@ -57,6 +57,10 @@ class CreateUserAction
 
             if (! ($data->roles instanceof Optional)) {
                 $user->syncRoles($data->roles);
+            }
+
+            if (! ($data->groupIds instanceof Optional)) {
+                $user->groups()->sync($data->groupIds);
             }
 
             return $user;

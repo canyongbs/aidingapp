@@ -55,7 +55,7 @@ class SyncUserRolesController
 
         $user->syncRoles($request->validated('role_ids'));
 
-        $user->load(['roles', 'department', 'permissionsFromRoles']);
+        $user->load(['roles', 'department', 'permissionsFromRoles', 'groups']);
 
         return $user->toResource(UserResource::class);
     }

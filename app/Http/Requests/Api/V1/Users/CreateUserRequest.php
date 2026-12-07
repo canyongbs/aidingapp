@@ -38,6 +38,7 @@ namespace App\Http\Requests\Api\V1\Users;
 
 use AidingApp\Authorization\Models\Role;
 use AidingApp\Department\Models\Department;
+use AidingApp\Group\Models\Group;
 use App\Models\Authenticatable;
 use App\Models\User;
 use App\Rules\EmailNotInUseOrSoftDeleted;
@@ -53,6 +54,9 @@ class CreateUserRequest extends FormRequest
 
     /** @var Collection<int, Role>|null */
     protected ?Collection $resolvedRoles = null;
+
+    /** @var Collection<int, Group>|null */
+    protected ?Collection $resolvedGroups = null;
 
     public function authorize(): bool
     {
@@ -75,6 +79,8 @@ class CreateUserRequest extends FormRequest
             'department' => ['nullable', 'string', 'max:255'],
             'roles' => ['nullable', 'array'],
             'roles.*' => ['string', 'max:255'],
+            'groups' => ['nullable', 'array'],
+            'groups.*' => ['string', 'max:255'],
             'first_name' => ['required', 'string', 'max:' . User::NAME_PART_MAX_LENGTH],
             'last_name' => ['required', 'string', 'max:' . User::NAME_PART_MAX_LENGTH],
             'preferred_name' => ['nullable', 'string', 'max:255'],
@@ -97,12 +103,19 @@ class CreateUserRequest extends FormRequest
         $validator->after(function (Validator $validator): void {
             $this->validateDepartment($validator);
             $this->validateRoles($validator);
+            $this->validateGroups($validator);
         });
     }
 
     public function getResolvedDepartment(): ?Department
     {
         return $this->resolvedDepartment;
+    }
+
+    /** @return Collection<int, Group>|null */
+    public function getResolvedGroups(): ?Collection
+    {
+        return $this->resolvedGroups;
     }
 
     protected function validateDepartment(Validator $validator): void
@@ -164,6 +177,32 @@ class CreateUserRequest extends FormRequest
                     $validator->errors()->add(
                         "roles.{$index}",
                         "The role '{$roleName}' does not exist."
+                    );
+                }
+            }
+        }
+    }
+
+    protected function validateGroups(Validator $validator): void
+    {
+        $groupNames = $this->input('groups', []);
+
+        if (empty($groupNames)) {
+            return;
+        }
+
+        $this->resolvedGroups = Group::query()
+            ->whereRaw('LOWER(name) IN (' . implode(',', array_fill(0, count($groupNames), '?')) . ')', array_map(fn (string $groupName): string => Str::lower($groupName), $groupNames))
+            ->get();
+
+        if ($this->resolvedGroups->count() !== count($groupNames)) {
+            $foundNames = $this->resolvedGroups->pluck('name')->map(fn ($name) => Str::lower($name))->toArray();
+
+            foreach ($groupNames as $index => $groupName) {
+                if (! in_array(Str::lower($groupName), $foundNames, true)) {
+                    $validator->errors()->add(
+                        "groups.{$index}",
+                        "The group '{$groupName}' does not exist."
                     );
                 }
             }
