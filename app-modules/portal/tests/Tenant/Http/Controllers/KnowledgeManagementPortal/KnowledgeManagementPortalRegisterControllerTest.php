@@ -514,13 +514,13 @@ it('does not register with an email other than the one the code was sent to', fu
 ]);
 
 it('assigns the default contact type and matched organization to a new contact', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
-    $defaultType = ContactType::factory()->create(['is_default' => true]);
-    ContactType::factory()->create(['is_default' => false]);
+    // The default type is the newest, so it is only chosen if the default flag is honored rather than the oldest-type fallback.
+    $otherType = ContactType::factory()->create(['is_default' => false, 'created_at' => now()->subDays(2)]);
+    $defaultType = ContactType::factory()->create(['is_default' => true, 'created_at' => now()->subDay()]);
 
     $organization = $createRegistrationOrganization();
 
     $otherOrganization = Organization::factory()->create();
-    $otherType = ContactType::factory()->create();
 
     $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com');
 
@@ -535,6 +535,21 @@ it('assigns the default contact type and matched organization to a new contact',
 
     expect($contact->type_id)->toBe($defaultType->getKey())
         ->and($contact->organization_id)->toBe($organization->getKey());
+});
+
+it('assigns the oldest contact type to a new contact when none is marked as the default', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    $oldestType = ContactType::factory()->create(['is_default' => false, 'created_at' => now()->subDays(2)]);
+    ContactType::factory()->create(['is_default' => false, 'created_at' => now()->subDay()]);
+
+    $createRegistrationOrganization();
+
+    postJson($signedRegistrationUrl($createAuthentication(), 'new.contact@example.com'), $registrationPayload())
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    $contact = Contact::query()->where('email', 'new.contact@example.com')->sole();
+
+    expect($contact->type_id)->toBe($oldestType->getKey());
 });
 
 it('registers a contact without the optional fields', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
