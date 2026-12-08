@@ -34,46 +34,22 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\InventoryManagement\Filament\Resources\AssetTypes\Pages;
+namespace App\Filament\Pages\ManageAssetManagement\Tables;
 
 use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
+use AidingApp\InventoryManagement\Models\AssetType;
 use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
 
-class ListAssetTypes extends ListRecords
+class AssetTypesTable extends TableWidget
 {
-    protected static string $resource = AssetTypeResource::class;
+    protected static ?string $heading = null;
+
+    protected int | string | array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
+        return AssetTypeResource::table($table)
+            ->query(AssetType::query());
     }
 }

@@ -34,15 +34,40 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+use AidingApp\InventoryManagement\Models\AssetType;
+use App\Filament\Pages\ManageAssetManagement\Tables\AssetTypesTable;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use function Pest\Laravel\actingAs;
 
-class AssetManagement extends Cluster
-{
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+it('only shows the types bulk delete action to a user with the `assets.*.delete` permission', function (): void {
+    AssetType::factory(3)->create();
 
-    protected static ?int $navigationSort = 10;
-}
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+    actingAs($user);
+
+    Livewire::test(AssetTypesTable::class)
+        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+
+    $user->givePermissionTo('assets.*.delete');
+
+    Livewire::test(AssetTypesTable::class)
+        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+});
+
+it('hides types edit and delete actions for a view-only user', function (): void {
+    $type = AssetType::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+    actingAs($user);
+
+    Livewire::test(AssetTypesTable::class)
+        ->assertActionHidden(TestAction::make('edit')->table($type))
+        ->assertActionHidden(TestAction::make('delete')->table($type));
+});

@@ -34,46 +34,41 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Pages;
+use AidingApp\InventoryManagement\Models\AssetLocation;
+use App\Filament\Pages\ManageAssetManagement\Tables\AssetLocationsTable;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
 
-use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
+use function Pest\Laravel\actingAs;
 
-class ListAssetLocations extends ListRecords
-{
-    protected static string $resource = AssetLocationResource::class;
+it('only shows the locations bulk delete action to a user with the `assets.*.delete` permission', function (): void {
+    AssetLocation::factory(3)->create();
 
-    public function table(Table $table): Table
-    {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
-    }
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
-    }
-}
+    actingAs($user);
+
+    Livewire::test(AssetLocationsTable::class)
+        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+
+    $user->givePermissionTo('assets.*.delete');
+
+    Livewire::test(AssetLocationsTable::class)
+        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+});
+
+it('hides locations create, edit, and delete actions for a view-only user', function (): void {
+    $location = AssetLocation::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+    actingAs($user);
+
+    Livewire::test(AssetLocationsTable::class)
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('edit')->table($location))
+        ->assertActionHidden(TestAction::make('delete')->table($location));
+});

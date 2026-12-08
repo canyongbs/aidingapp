@@ -34,49 +34,41 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages;
+namespace App\Enums;
 
+use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
+use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
+use Filament\Support\Contracts\HasLabel;
 
-class ListAssetStatuses extends ListRecords
+enum AssetManagementTab: string implements HasLabel
 {
-    protected static string $resource = AssetStatusResource::class;
+    case Locations = 'locations';
 
-    public function table(Table $table): Table
+    case Statuses = 'statuses';
+
+    case Types = 'types';
+
+    case MaintenanceProviders = 'maintenance-providers';
+
+    public function getLabel(): string
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('classification')
-                    ->searchable()
-                    ->sortable(),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
+        return match ($this) {
+            self::Locations => 'Locations',
+            self::Statuses => 'Statuses',
+            self::Types => 'Types',
+            self::MaintenanceProviders => 'Maintenance Providers',
+        };
     }
 
-    protected function getHeaderActions(): array
+    public function canView(): bool
     {
-        return [
-            CreateAction::make(),
-        ];
+        return match ($this) {
+            self::Locations => AssetLocationResource::canViewAny(),
+            self::Statuses => AssetStatusResource::canViewAny(),
+            self::Types => AssetTypeResource::canViewAny(),
+            self::MaintenanceProviders => MaintenanceProviderResource::canViewAny(),
+        };
     }
 }

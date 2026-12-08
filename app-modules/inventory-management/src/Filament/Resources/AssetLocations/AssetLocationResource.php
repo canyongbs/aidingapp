@@ -37,14 +37,23 @@
 namespace AidingApp\InventoryManagement\Filament\Resources\AssetLocations;
 
 use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Pages\CreateAssetLocation;
-use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Pages\ListAssetLocations;
 use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Pages\ViewAssetLocation;
 use AidingApp\InventoryManagement\Models\AssetLocation;
-use App\Filament\Clusters\AssetManagement;
+use App\Enums\AssetManagementTab;
+use App\Filament\Pages\ManageAssetManagement;
 use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 
 class AssetLocationResource extends Resource
@@ -57,7 +66,7 @@ class AssetLocationResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static ?string $cluster = AssetManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Schema $schema): Schema
     {
@@ -72,12 +81,52 @@ class AssetLocationResource extends Resource
             ]);
     }
 
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('name')
+                    ->searchable()
+                    ->sortable(),
+            ])
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize(fn (): bool => auth()->user()?->can('create', AssetLocation::class) ?? false)
+                    ->visible(fn (): bool => auth()->user()?->can('create', AssetLocation::class) ?? false)
+                    ->url(fn (): string => static::getUrl('create')),
+            ])
+            ->recordActions([
+                ViewAction::make()
+                    ->authorize(fn (AssetLocation $record): bool => auth()->user()?->can('view', $record) ?? false)
+                    ->visible(fn (AssetLocation $record): bool => auth()->user()?->can('view', $record) ?? false)
+                    ->url(fn (AssetLocation $record): string => static::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize(fn (AssetLocation $record): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->visible(fn (AssetLocation $record): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->url(fn (AssetLocation $record): string => static::getUrl('view', ['record' => $record])),
+                DeleteAction::make()
+                    ->authorize(fn (AssetLocation $record): bool => auth()->user()?->can('delete', $record) ?? false)
+                    ->visible(fn (AssetLocation $record): bool => auth()->user()?->can('delete', $record) ?? false),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->authorize(fn (): bool => auth()->user()?->can('deleteAny', AssetLocation::class) ?? false)
+                        ->authorizeIndividualRecords('delete'),
+                ]),
+            ]);
+    }
+
     public static function getPages(): array
     {
         return [
-            'index' => ListAssetLocations::route('/'),
             'create' => CreateAssetLocation::route('/create'),
             'view' => ViewAssetLocation::route('/{record}'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageAssetManagement::getUrl(['tab' => AssetManagementTab::Locations->value], $isAbsolute, $panel, $tenant);
     }
 }
