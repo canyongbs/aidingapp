@@ -393,23 +393,51 @@ test('it enables service management only when the portal setting and the add-on 
     'setting disabled' => [false, true, false],
 ]);
 
-test('it reports which licensed add-ons are enabled', function (bool $enabled) use ($authenticate, $setAddons): void {
+test('it reports which licensed add-ons are enabled', function (?string $enabledAddon, array $expectedFlags) use ($authenticate, $setAddons): void {
     $setAddons([
-        'serviceMonitoring' => $enabled,
-        'advisoryManagement' => $enabled,
-        'assetManagement' => $enabled,
-        'licenseManagement' => $enabled,
+        'serviceMonitoring' => false,
+        'advisoryManagement' => false,
+        'assetManagement' => false,
+        'licenseManagement' => false,
+        ...($enabledAddon ? [$enabledAddon => true] : []),
     ]);
 
-    $authenticate(Contact::factory()->create())
-        ->assertOk()
-        ->assertJsonPath('service_monitoring_enabled', $enabled)
-        ->assertJsonPath('advisory_management_enabled', $enabled)
-        ->assertJsonPath('asset_management_enabled', $enabled)
-        ->assertJsonPath('license_management_enabled', $enabled);
+    $response = $authenticate(Contact::factory()->create())->assertOk();
+
+    foreach ($expectedFlags as $flag => $expected) {
+        $response->assertJsonPath($flag, $expected);
+    }
 })->with([
-    'enabled' => [true],
-    'disabled' => [false],
+    'none enabled' => [null, [
+        'service_monitoring_enabled' => false,
+        'advisory_management_enabled' => false,
+        'asset_management_enabled' => false,
+        'license_management_enabled' => false,
+    ]],
+    'only service monitoring' => ['serviceMonitoring', [
+        'service_monitoring_enabled' => true,
+        'advisory_management_enabled' => false,
+        'asset_management_enabled' => false,
+        'license_management_enabled' => false,
+    ]],
+    'only advisory management' => ['advisoryManagement', [
+        'service_monitoring_enabled' => false,
+        'advisory_management_enabled' => true,
+        'asset_management_enabled' => false,
+        'license_management_enabled' => false,
+    ]],
+    'only asset management' => ['assetManagement', [
+        'service_monitoring_enabled' => false,
+        'advisory_management_enabled' => false,
+        'asset_management_enabled' => true,
+        'license_management_enabled' => false,
+    ]],
+    'only license management' => ['licenseManagement', [
+        'service_monitoring_enabled' => false,
+        'advisory_management_enabled' => false,
+        'asset_management_enabled' => false,
+        'license_management_enabled' => true,
+    ]],
 ]);
 
 test('it reports whether the contact has assets or licenses', function (?Closure $arrange, bool $hasAssets, bool $hasLicense) use ($authenticate): void {
