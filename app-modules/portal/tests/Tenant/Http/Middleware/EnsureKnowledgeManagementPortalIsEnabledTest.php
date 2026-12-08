@@ -35,6 +35,7 @@
 */
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Contact\Models\Organization;
 use AidingApp\Portal\Enums\PortalType;
 use AidingApp\Portal\Models\PortalAuthentication;
 use AidingApp\Portal\Settings\PortalSettings;
@@ -78,6 +79,12 @@ describe('when the portal is disabled', function () use ($setPortalEnabled): voi
     });
 
     it('forbids the sign-in and registration endpoints', function (string $routeName): void {
+        // Registration is otherwise allowed for this address, so only the middleware can refuse the request.
+        Organization::factory()->create([
+            'is_contact_generation_enabled' => true,
+            'domains' => [['domain' => 'example.com']],
+        ]);
+
         $authentication = PortalAuthentication::factory()->create([
             'portal_type' => PortalType::KnowledgeManagement,
             'code' => Hash::make('123456'),
@@ -88,9 +95,11 @@ describe('when the portal is disabled', function () use ($setPortalEnabled): voi
 
         $url = $routeName === 'api.portal.request-authentication'
             ? URL::signedRoute($routeName, absolute: false)
-            : URL::signedRoute($routeName, ['authentication' => $authentication], absolute: false);
+            : URL::signedRoute($routeName, ['authentication' => $authentication, 'email' => 'contact@example.com'], absolute: false);
 
-        postJson($url, ['email' => 'contact@example.com', 'code' => 123456])->assertForbidden();
+        postJson($url, ['email' => 'contact@example.com', 'code' => 123456])
+            ->assertForbidden()
+            ->assertExactJson(['error' => 'The Knowledge Management Portal is not enabled.']);
 
         expect($authentication->fresh())->not->toBeNull();
     })->with([
