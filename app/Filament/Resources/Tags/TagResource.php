@@ -36,27 +36,30 @@
 
 namespace App\Filament\Resources\Tags;
 
-use App\Filament\Clusters\KnowledgeManagement;
+use AidingApp\KnowledgeBase\Enums\KnowledgeBaseSettingsTab;
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use App\Filament\Resources\Tags\Pages\CreateTag;
 use App\Filament\Resources\Tags\Pages\EditTag;
-use App\Filament\Resources\Tags\Pages\ListTags;
 use App\Models\Tag;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class TagResource extends Resource
 {
     protected static ?string $model = Tag::class;
 
-    protected static ?string $cluster = KnowledgeManagement::class;
-
-    protected static ?int $navigationSort = 40;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListTags::route('/'),
             'create' => CreateTag::route('/create'),
             'edit' => EditTag::route('/{record}/edit'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageKnowledgeBaseSettings::getUrl(['tab' => KnowledgeBaseSettingsTab::Tags->value], $isAbsolute, $panel, $tenant);
     }
 }
