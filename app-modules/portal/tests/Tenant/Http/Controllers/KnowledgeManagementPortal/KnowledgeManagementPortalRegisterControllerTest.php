@@ -58,7 +58,7 @@ beforeEach(function (): void {
     $settings->save();
 });
 
-$createAuthentication = fn (int $code = 123456): PortalAuthentication => PortalAuthentication::factory()->create([
+$createAuthentication = fn (int | string $code = 123456): PortalAuthentication => PortalAuthentication::factory()->create([
     'portal_type' => PortalType::KnowledgeManagement,
     'code' => Hash::make((string) $code),
     'created_at' => now(),
@@ -582,8 +582,10 @@ it('gives a restored archived contact without an organization the matched organi
 it('validates the inputs', function (array $overrides, string $errorKey) use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
     $createRegistrationOrganization();
 
-    $authentication = $createAuthentication();
     $payload = $registrationPayload($overrides);
+
+    // The code is hashed as submitted, so a malformed code can only be rejected by the format rules.
+    $authentication = $createAuthentication($payload['code'] ?? 123456);
 
     postJson($signedRegistrationUrl($authentication, $payload['email']), $payload)
         ->assertUnprocessable()
@@ -603,6 +605,7 @@ it('validates the inputs', function (array $overrides, string $errorKey) use ($c
     'email max' => [['email' => str_repeat('a', 250) . '@example.com'], 'email'],
     'code required' => [['code' => null], 'code'],
     'code digits' => [['code' => 12345], 'code'],
+    'code integer' => [['code' => 'abcdef'], 'code'],
 ]);
 
 it('forbids registration unless the email domain belongs to an active organization with contact generation enabled', function (Factory $organization, string $email) use ($createAuthentication, $signedRegistrationUrl, $registrationPayload): void {
