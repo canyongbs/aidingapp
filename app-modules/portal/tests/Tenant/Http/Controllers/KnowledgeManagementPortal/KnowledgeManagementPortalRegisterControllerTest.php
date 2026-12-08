@@ -42,6 +42,7 @@ use AidingApp\Portal\Http\Requests\KnowledgeManagementPortalRegisterRequest;
 use AidingApp\Portal\Models\PortalAuthentication;
 use AidingApp\Portal\Settings\PortalSettings;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -63,8 +64,8 @@ $createAuthentication = fn (int $code = 123456): PortalAuthentication => PortalA
     'created_at' => now(),
 ]);
 
-$signedRegistrationUrl = fn (PortalAuthentication $authentication, string $email): string => URL::signedRoute(
-    name: 'api.portal.authenticate.register.embedded',
+$signedRegistrationUrl = fn (PortalAuthentication $authentication, string $email, string $routeName = 'api.portal.authenticate.register.embedded'): string => URL::signedRoute(
+    name: $routeName,
     parameters: ['authentication' => $authentication, 'email' => $email],
     absolute: false,
 );
@@ -510,6 +511,190 @@ it('does not register with an email other than the one the code was sent to', fu
 })->with([
     'a different email' => [['email' => 'requester@example.com']],
     'no email' => [[]],
+]);
+
+it('assigns the default contact type and matched organization to a new contact', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    $defaultType = ContactType::factory()->create(['is_default' => true]);
+    ContactType::factory()->create(['is_default' => false]);
+
+    $organization = $createRegistrationOrganization();
+
+    $otherOrganization = Organization::factory()->create();
+    $otherType = ContactType::factory()->create();
+
+    $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com');
+
+    postJson($url, $registrationPayload([
+        'type_id' => $otherType->getKey(),
+        'organization_id' => $otherOrganization->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    $contact = Contact::query()->where('email', 'new.contact@example.com')->sole();
+
+    expect($contact->type_id)->toBe($defaultType->getKey())
+        ->and($contact->organization_id)->toBe($organization->getKey());
+});
+
+it('registers a contact without the optional fields', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    ContactType::factory()->create(['is_default' => true]);
+    $createRegistrationOrganization();
+
+    $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com');
+
+    postJson($url, $registrationPayload(['preferred' => null, 'phone' => null]))->assertOk();
+
+    $contact = Contact::query()->where('email', 'new.contact@example.com')->sole();
+
+    expect($contact->preferred)->toBeNull()
+        ->and($contact->phone)->toBeNull();
+});
+
+it('accepts an email that differs from the one the code was sent to only by case', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    ContactType::factory()->create(['is_default' => true]);
+    $createRegistrationOrganization();
+
+    $url = $signedRegistrationUrl($createAuthentication(), 'New.Contact@Example.com');
+
+    postJson($url, $registrationPayload(['email' => 'new.contact@example.com']))
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    expect(Contact::query()->where('email', 'new.contact@example.com')->exists())->toBeTrue();
+});
+
+it('gives a restored archived contact without an organization the matched organization', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    $organization = $createRegistrationOrganization();
+
+    $archivedContact = Contact::factory()->archived()->create([
+        'email' => 'new.contact@example.com',
+        'organization_id' => null,
+    ]);
+
+    $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com');
+
+    postJson($url, $registrationPayload())->assertOk();
+
+    expect($archivedContact->refresh()->organization_id)->toBe($organization->getKey());
+});
+
+it('validates the inputs', function (array $overrides, string $errorKey) use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    $createRegistrationOrganization();
+
+    $authentication = $createAuthentication();
+    $payload = $registrationPayload($overrides);
+
+    postJson($signedRegistrationUrl($authentication, $payload['email']), $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([$errorKey]);
+
+    expect(Contact::query()->where('email', $payload['email'])->exists())->toBeFalse()
+        ->and($authentication->fresh())->not->toBeNull();
+})->with([
+    'first_name required' => [['first_name' => null], 'first_name'],
+    'first_name max' => [['first_name' => str_repeat('a', 256)], 'first_name'],
+    'last_name required' => [['last_name' => null], 'last_name'],
+    'last_name max' => [['last_name' => str_repeat('a', 256)], 'last_name'],
+    'preferred max' => [['preferred' => str_repeat('a', 256)], 'preferred'],
+    'mobile required' => [['mobile' => null], 'mobile'],
+    'mobile max' => [['mobile' => str_repeat('1', 256)], 'mobile'],
+    'phone max' => [['phone' => str_repeat('1', 256)], 'phone'],
+    'email max' => [['email' => str_repeat('a', 250) . '@example.com'], 'email'],
+    'code required' => [['code' => null], 'code'],
+    'code digits' => [['code' => 12345], 'code'],
+]);
+
+it('forbids registration unless the email domain belongs to an active organization with contact generation enabled', function (Factory $organization, string $email) use ($createAuthentication, $signedRegistrationUrl, $registrationPayload): void {
+    $organization->create(['domains' => [['domain' => 'example.com']]]);
+
+    $authentication = $createAuthentication();
+
+    postJson($signedRegistrationUrl($authentication, $email), $registrationPayload(['email' => $email]))
+        ->assertForbidden();
+
+    expect(Contact::query()->where('email', $email)->exists())->toBeFalse()
+        ->and($authentication->fresh())->not->toBeNull();
+})->with([
+    'contact generation disabled' => fn (): array => [
+        Organization::factory()->state(['is_contact_generation_enabled' => false]),
+        'new.contact@example.com',
+    ],
+    'archived organization' => fn (): array => [
+        Organization::factory()->archived()->state(['is_contact_generation_enabled' => true]),
+        'new.contact@example.com',
+    ],
+    'no email' => fn (): array => [
+        Organization::factory()->state(['is_contact_generation_enabled' => true]),
+        '',
+    ],
+]);
+
+describe('the spa route', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    it('registers a new contact', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+        ContactType::factory()->create(['is_default' => true]);
+        $organization = $createRegistrationOrganization();
+
+        $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com', 'portal.register');
+
+        postJson($url, $registrationPayload())
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('user.email', 'new.contact@example.com');
+
+        $contact = Contact::query()->where('email', 'new.contact@example.com')->sole();
+
+        expect($contact->organization_id)->toBe($organization->getKey())
+            ->and(auth('contact')->id())->toBe($contact->getKey());
+    });
+
+    it('returns a validation error when the code is invalid', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+        $createRegistrationOrganization();
+
+        $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com', 'portal.register');
+
+        postJson($url, $registrationPayload(['code' => 111111]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['code' => 'The provided code is invalid.']);
+
+        expect(Contact::query()->where('email', 'new.contact@example.com')->exists())->toBeFalse();
+    });
+});
+
+it('rejects a request that is not signed or has been tampered with', function (string $routeName) use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    $createRegistrationOrganization();
+
+    $authentication = $createAuthentication();
+
+    $signedUrl = $signedRegistrationUrl($authentication, 'requester@example.com', $routeName);
+
+    $tamperedUrl = str_replace('requester%40example.com', 'victim%40example.com', $signedUrl);
+
+    expect($tamperedUrl)->not->toBe($signedUrl);
+
+    $payload = $registrationPayload(['email' => 'victim@example.com']);
+
+    postJson(strtok($signedUrl, '?'), $payload)->assertForbidden();
+    postJson($tamperedUrl, $payload)->assertForbidden();
+
+    expect(Contact::query()->where('email', 'victim@example.com')->exists())->toBeFalse()
+        ->and($authentication->fresh())->not->toBeNull();
+})->with([
+    'embedded' => ['api.portal.authenticate.register.embedded'],
+    'spa' => ['portal.register'],
+]);
+
+it('throttles the registration submissions made from one client', function (string $routeName) use ($createAuthentication, $signedRegistrationUrl): void {
+    $url = $signedRegistrationUrl($createAuthentication(), 'new.contact@example.com', $routeName);
+
+    foreach (range(1, 10) as $attempt) {
+        postJson($url, [])->assertForbidden();
+    }
+
+    postJson($url, [])->assertTooManyRequests();
+})->with([
+    'embedded' => ['api.portal.authenticate.register.embedded'],
+    'spa' => ['portal.register'],
 ]);
 
 describe('email uniqueness', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
