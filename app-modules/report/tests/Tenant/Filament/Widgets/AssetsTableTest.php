@@ -45,6 +45,7 @@ use AidingApp\InventoryManagement\Models\MaintenanceActivity;
 use AidingApp\Report\Filament\Widgets\AssetsTable;
 use App\Models\User;
 use Filament\Actions\ExportAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -325,13 +326,17 @@ it('searches asset name filter options case insensitively', function (string $as
         ->state(['name' => 'Unrelated Desktop'])
         ->create();
 
-    $select = Livewire::test(AssetsTable::class, [
+    $assetsTable = Livewire::test(AssetsTable::class, [
         'cacheTag' => 'test-assets-table-name-search',
-    ])
-        ->instance()
+    ])->instance();
+    assert($assetsTable instanceof AssetsTable);
+
+    $select = $assetsTable
         ->getTable()
         ->getFilter('name')
         ->getFormField();
+
+    assert($select instanceof Select);
 
     expect($select->getSearchResults($search))->toBe([$assetName => $assetName])
         ->and($select->getSearchResults('No matching asset'))->toBe([]);

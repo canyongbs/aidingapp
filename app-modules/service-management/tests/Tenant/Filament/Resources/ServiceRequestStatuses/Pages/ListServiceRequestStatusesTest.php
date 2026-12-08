@@ -281,7 +281,10 @@ describe('archiving', function (): void {
             ->selectTableRecords([$automated->getKey(), $alsoAutomated->getKey(), $notAutomated->getKey()])
             ->mountAction(TestAction::make('archive')->table()->bulk());
 
-        expect($component->instance()->getMountedAction()->getModalDescription())
+        $listServiceRequestStatuses = $component->instance();
+        assert($listServiceRequestStatuses instanceof ListServiceRequestStatuses);
+
+        expect($listServiceRequestStatuses->getMountedAction()->getModalDescription())
             ->toBe('2 of the selected statuses are used for automatic status changes by 2 service request types: Password Reset, VPN Access Request. Archiving will not stop that automation.');
     });
 
@@ -294,7 +297,10 @@ describe('archiving', function (): void {
             ->selectTableRecords($statuses->modelKeys())
             ->mountAction(TestAction::make('archive')->table()->bulk());
 
-        expect($component->instance()->getMountedAction()->getModalDescription())
+        $listServiceRequestStatuses = $component->instance();
+        assert($listServiceRequestStatuses instanceof ListServiceRequestStatuses);
+
+        expect($listServiceRequestStatuses->getMountedAction()->getModalDescription())
             ->not()->toContain('automatic status changes');
     });
 

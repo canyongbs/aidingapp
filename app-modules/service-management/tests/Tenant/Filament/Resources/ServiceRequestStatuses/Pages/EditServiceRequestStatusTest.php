@@ -368,7 +368,10 @@ describe('archiving', function (): void {
             'record' => $serviceRequestStatus->getRouteKey(),
         ])->mountAction(TestAction::make('archive'));
 
-        expect($component->instance()->getMountedAction()->getModalDescription())
+        $editServiceRequestStatus = $component->instance();
+        assert($editServiceRequestStatus instanceof EditServiceRequestStatus);
+
+        expect($editServiceRequestStatus->getMountedAction()->getModalDescription())
             ->toBe('This status is used for automatic status changes by 1 service request type: VPN Access Request. Archiving will not stop that automation.');
     });
 
@@ -381,7 +384,10 @@ describe('archiving', function (): void {
             'record' => $serviceRequestStatus->getRouteKey(),
         ])->mountAction(TestAction::make('archive'));
 
-        expect($component->instance()->getMountedAction()->getModalDescription())
+        $editServiceRequestStatus = $component->instance();
+        assert($editServiceRequestStatus instanceof EditServiceRequestStatus);
+
+        expect($editServiceRequestStatus->getMountedAction()->getModalDescription())
             ->not()->toContain('automatic status changes');
     });
 

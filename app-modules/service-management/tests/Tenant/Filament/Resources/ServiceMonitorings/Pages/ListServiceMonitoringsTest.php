@@ -41,6 +41,7 @@ use App\Settings\LicenseSettings;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -154,10 +155,13 @@ test('the name column shows a lock icon and tooltip only for confidential servic
     $publicTarget = ServiceMonitoringTarget::factory()->create(['is_confidential' => false]);
     $confidentialTarget = ServiceMonitoringTarget::factory()->confidential()->create();
 
-    $column = Livewire::test(ListServiceMonitorings::class)
-        ->instance()
+    $listServiceMonitorings = Livewire::test(ListServiceMonitorings::class)->instance();
+    assert($listServiceMonitorings instanceof ListServiceMonitorings);
+
+    $column = $listServiceMonitorings
         ->getTable()
         ->getColumn('name');
+    assert($column instanceof TextColumn);
 
     expect($column->record($confidentialTarget)->getIcon($confidentialTarget->name))->toBe(Heroicon::LockClosed);
     expect($column->getTooltip($confidentialTarget->name))->toBe('This service monitor is confidential and only visible to admins, its creator, and permitted users, departments, and contacts.');

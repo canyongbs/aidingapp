@@ -136,7 +136,10 @@ it('links each conversation to its transcript', function (): void {
     ])
         ->assertSuccessful();
 
-    expect($component->instance()->getTable()->getRecordUrl($conversation))
+    $serviceRequestConversationsRelationManager = $component->instance();
+    assert($serviceRequestConversationsRelationManager instanceof ServiceRequestConversationsRelationManager);
+
+    expect($serviceRequestConversationsRelationManager->getTable()->getRecordUrl($conversation))
         ->toBe(ServiceRequestResource::getUrl('view-live-chat-transcript', [
             'record' => $serviceRequest,
             'conversation' => $conversation,

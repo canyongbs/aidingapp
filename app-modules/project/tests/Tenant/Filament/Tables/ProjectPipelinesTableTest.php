@@ -54,10 +54,11 @@ it('excludes archived pipelines from the switcher list', function (): void {
     $archived = Pipeline::factory()->for($project)->create();
     $archived->archive();
 
-    $component = Livewire::test(ProjectWorkPipelineWidget::class, ['record' => $project])->instance();
+    $widget = Livewire::test(ProjectWorkPipelineWidget::class, ['record' => $project])->instance();
+    assert($widget instanceof ProjectWorkPipelineWidget);
 
     $table = ProjectPipelinesTable::configure(
-        Table::make($component)->arguments(['projectId' => $project->getKey()]),
+        Table::make($widget)->arguments(['projectId' => $project->getKey()]),
     );
 
     $ids = $table->getQuery()->pluck('id');

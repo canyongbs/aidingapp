@@ -130,7 +130,10 @@ test('The correct details are displayed on the ViewServiceRequest page', functio
         'close_details' => $serviceRequest->close_details,
     ];
 
-    expect(\Tests\infolistState($component->instance(), array_keys($expected)))->toEqual($expected)
+    $viewServiceRequest = $component->instance();
+    assert($viewServiceRequest instanceof ViewServiceRequest);
+
+    expect(\Tests\infolistState($viewServiceRequest, array_keys($expected)))->toEqual($expected)
         ->and(\Tests\htmlText($component->html(), '//section/header'))->toContain($serviceRequest->priority->type->name);
 });
 
@@ -147,7 +150,10 @@ test('the customer contact organization is displayed when the contact has an org
 
     $component = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
         ->assertSuccessful();
-    $state = \Tests\infolistState($component->instance(), ['respondent']);
+    $viewServiceRequest = $component->instance();
+    assert($viewServiceRequest instanceof ViewServiceRequest);
+
+    $state = \Tests\infolistState($viewServiceRequest, ['respondent']);
 
     expect(\Tests\htmlText((string) $state['respondent'], '//body'))
         ->toContain('Acme University', 'Employee')
@@ -162,7 +168,10 @@ test('the customer contact organization is withheld when the contact has no orga
 
     $component = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
         ->assertSuccessful();
-    $state = \Tests\infolistState($component->instance(), ['respondent']);
+    $viewServiceRequest = $component->instance();
+    assert($viewServiceRequest instanceof ViewServiceRequest);
+
+    $state = \Tests\infolistState($viewServiceRequest, ['respondent']);
 
     expect(\Tests\htmlText((string) $state['respondent'], '//body'))->not()->toContain('Unaffiliated');
 });
@@ -193,7 +202,10 @@ test('the status, priority, and type still display and remain editable when soft
         ->assertActionVisible(TestAction::make('editStatus')->schemaComponent('status.name'))
         ->assertActionVisible(TestAction::make('editPriority')->schemaComponent('priority.name'));
 
-    expect(\Tests\infolistState($component->instance(), ['status.name', 'priority.name']))
+    $viewServiceRequest = $component->instance();
+    assert($viewServiceRequest instanceof ViewServiceRequest);
+
+    expect(\Tests\infolistState($viewServiceRequest, ['status.name', 'priority.name']))
         ->toBe(['status.name' => $status->name, 'priority.name' => $priority->name])
         ->and(\Tests\htmlText($component->html(), '//section/header'))->toContain($serviceRequestType->name);
 });
@@ -203,11 +215,14 @@ test('The Description entry has Markdown rendering enabled on the underlying com
 
     asSuperAdmin();
 
-    $descriptionEntry = Livewire::test(ViewServiceRequest::class, [
+    $viewServiceRequest = Livewire::test(ViewServiceRequest::class, [
         'record' => $serviceRequest->getRouteKey(),
     ])
         ->assertSuccessful()
-        ->instance()
+        ->instance();
+    assert($viewServiceRequest instanceof ViewServiceRequest);
+
+    $descriptionEntry = $viewServiceRequest
         ->getSchema('infolist')
         ->getComponent(fn ($component): bool => $component instanceof TextEntry && $component->getName() === 'close_details');
 
@@ -478,8 +493,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Assignments->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Assignments->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(AssignedToRelationManager::class)
             ->assertSeeLivewire(AssignmentHistoryRelationManager::class)
@@ -491,8 +506,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Updates->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Updates->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(ServiceRequestUpdates::class);
     });
@@ -505,14 +520,20 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $component = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()]);
 
-        expect(\Tests\infolistState($component->instance(), ['status.name']))
+        $viewServiceRequest = $component->instance();
+        assert($viewServiceRequest instanceof ViewServiceRequest);
+
+        expect(\Tests\infolistState($viewServiceRequest, ['status.name']))
             ->toEqual(['status.name' => $serviceRequest->status->name]);
 
         $serviceRequest->update(['status_id' => $newStatus->getKey()]);
 
         $component->dispatch('service-request-status-changed');
 
-        expect(\Tests\infolistState($component->instance(), ['status.name']))
+        $viewServiceRequest = $component->instance();
+        assert($viewServiceRequest instanceof ViewServiceRequest);
+
+        expect(\Tests\infolistState($viewServiceRequest, ['status.name']))
             ->toEqual(['status.name' => $newStatus->name]);
     });
 
@@ -521,8 +542,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Chats->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Chats->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(ServiceRequestConversationsRelationManager::class);
     });
@@ -532,8 +553,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Timeline->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Timeline->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(TimelineList::class);
     });
@@ -595,7 +616,7 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $customerName = $customer->full_name;
         $agentName = $agent->full_name;
-        $renderedTimeline = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])->set('tab', ServiceRequestTab::Timeline->value)->assertSuccessful()->assertSeeLivewire(TimelineList::class);
+        $renderedTimeline = Livewire::withQueryParams(['tab' => ServiceRequestTab::Timeline->value])->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])->assertSuccessful()->assertSeeLivewire(TimelineList::class);
         expect(\Tests\htmlText($renderedTimeline->html(), '//ol/li'))->toContain("{$customerName} (Customer) posted the following update on {$customerPostedAt}:");
         expect(\Tests\htmlText($renderedTimeline->html(), '//ol/li'))->toContain("{$agentName} (Agent) posted the following update on {$agentPostedAt}:");
         expect(\Tests\htmlText($renderedTimeline->html(), '//ol/li'))->toContain("Assistant (AI) posted the following update on {$aiPostedAt}:");
@@ -755,8 +776,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Files->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Files->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(ServiceRequestMediaTable::class);
     });
@@ -1083,7 +1104,10 @@ describe('feedback tab', function () use ($serviceRequestWithFeedbackCollection)
             ->set('tab', ServiceRequestTab::Feedback->value)
             ->assertSuccessful();
 
-        $state = \Tests\infolistState($component->instance(), ['feedback_notice']);
+        $viewServiceRequest = $component->instance();
+        assert($viewServiceRequest instanceof ViewServiceRequest);
+
+        $state = \Tests\infolistState($viewServiceRequest, ['feedback_notice']);
 
         expect($state['feedback_notice'])->toContain('Feedback survey was sent at')
             ->not()->toContain('Feedback survey reminder sent at');
@@ -1101,7 +1125,10 @@ describe('feedback tab', function () use ($serviceRequestWithFeedbackCollection)
             ->set('tab', ServiceRequestTab::Feedback->value)
             ->assertSuccessful();
 
-        $state = \Tests\infolistState($component->instance(), ['feedback_notice']);
+        $viewServiceRequest = $component->instance();
+        assert($viewServiceRequest instanceof ViewServiceRequest);
+
+        $state = \Tests\infolistState($viewServiceRequest, ['feedback_notice']);
 
         expect($state['feedback_notice'])->toContain('Feedback survey was sent at', 'Feedback survey reminder sent at');
     });

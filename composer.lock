@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "486cb92a70469821faab7d8ded8d2780",
+    "content-hash": "4c98cfc80a76483e50f604856938c923",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -650,10 +650,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/ai",
-                "reference": "751fb7bac85e8aaa98dc54c95cc334a06c1ce0a0"
+                "reference": "e9c52558df2e43f154a768af0c9447bd322f85bb"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -685,11 +685,11 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/audit",
-                "reference": "f39ae6af7e299c6a784e4042aa0f5ba55ce053e0"
+                "reference": "f28bbb48956bb6fd6eff25189a8fe0f59f16cc97"
             },
             "require": {
-                "filament/filament": "^4.0",
-                "filament/spatie-laravel-settings-plugin": "^4.0",
+                "filament/filament": "^5.0",
+                "filament/spatie-laravel-settings-plugin": "^5.0",
                 "owen-it/laravel-auditing": "^14.0",
                 "spatie/laravel-settings": "^3.3"
             },
@@ -723,10 +723,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/authorization",
-                "reference": "2921b0db176cf00fdc3e92a99002aa238b5a10c7"
+                "reference": "cf26cb49ba50f063c2c1f2b947276a24dfc7ca90"
             },
             "require": {
-                "filament/filament": "^4.0",
+                "filament/filament": "^5.0",
                 "spatie/laravel-permission": "^6.0"
             },
             "type": "library",
@@ -759,10 +759,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/contact",
-                "reference": "ebb768746cb2cdddeaf62917ddacd01c0428e442"
+                "reference": "fa7e7ec5584d45c2ad5e513b2223da393dd0ad96"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -794,10 +794,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/department",
-                "reference": "815581f2f3bb9d10d572ca39b112c9f24db8324b"
+                "reference": "9e7e454199d40030c073ebd9197f8daac911a8fe"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -829,10 +829,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/engagement",
-                "reference": "b05119ab819a3701b8b6c24428b84bda6c041420"
+                "reference": "3b45032406388b9069040f482ea42a87be8b78dd"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -864,10 +864,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/form",
-                "reference": "07864253f31521e9d3c8a727d8e2f71be3d07dd5"
+                "reference": "64870fc52181f9b4abbade32dfdba2fd43500cca"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -899,10 +899,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/in-app-communication",
-                "reference": "a10236b136d62495c03a3eeee703f3b4369bce40"
+                "reference": "f6c2956e4f9ee3cb9be14c7369652d769e465b00"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -934,10 +934,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/integration-aws-ses-event-handling",
-                "reference": "4add935a34e89e643494f88aa6d5d12e36dbdc5b"
+                "reference": "2555adf599ad49d36aa3fb583da9cc62fa877028"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -969,10 +969,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/integration-google-analytics",
-                "reference": "557a0781672823aa500029691ca7bca26bf68987"
+                "reference": "2661170473ea433567938c968e3fe0c7dfdf2f99"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1004,10 +1004,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/integration-google-recaptcha",
-                "reference": "6e44a7b01c65f903693e7cc3ce470ac3c1609887"
+                "reference": "9d1e1f9e429ed3e255c3a34326225a1991556ce2"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1039,10 +1039,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/integration-microsoft-clarity",
-                "reference": "d98048c67ac03398a5e23a90e6fbc9019b26fd40"
+                "reference": "38a96970d0c0748b400b625d2400eda87f322d01"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1074,10 +1074,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/inventory-management",
-                "reference": "23370eaf0f50db45ac168d35a05558931e366d1a"
+                "reference": "8fbf6c777f63a30157d77e747f4cff7de3324f64"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1109,10 +1109,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/knowledge-base",
-                "reference": "5865fa5e3331aec22281a6367260fee5098ce6c7"
+                "reference": "11991d0cd8f44aa6af8418ea7b517ce001cf3543"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1144,10 +1144,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/notification",
-                "reference": "646db94610ac98c6d6d6429be796f7c0403f012c"
+                "reference": "e94c5ab55a6dab3631ce1ea73ec1ef934b0f82ee"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1179,10 +1179,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/portal",
-                "reference": "eaae1568c21567ebcd40dac2bc867c4ff4a0b03f"
+                "reference": "0661f439902c7559d81a736544dd69693e35ba0a"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1214,10 +1214,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/service-management",
-                "reference": "adcd4baf072d049fba617ad77f988b15a86fa602"
+                "reference": "e6848631a3532b45f5330bd4e28817a75b8283aa"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1249,11 +1249,11 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/theme",
-                "reference": "d7efda28267eff0d1de88cf1a7bdb762a8d016ea"
+                "reference": "f91c180c7c3724df1f6e21987f4f76d176c03252"
             },
             "require": {
-                "filament/filament": "^4.0",
-                "filament/spatie-laravel-settings-plugin": "^4.0",
+                "filament/filament": "^5.0",
+                "filament/spatie-laravel-settings-plugin": "^5.0",
                 "spatie/laravel-settings": "^3.3"
             },
             "type": "library",
@@ -1286,10 +1286,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/timeline",
-                "reference": "c62cc1a01cb7a661e3a06249a35167d8b6582783"
+                "reference": "8d1644111d7cb2dc0cfa2515e5e9b5cfe00631eb"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1321,10 +1321,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/webhook",
-                "reference": "ea5e2734aac840f4aae50ce4cf72f1c3cf002542"
+                "reference": "288ae89ce5f617326153a0ee7e740e23cc31d391"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1356,10 +1356,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/contract-management",
-                "reference": "d9d83024009d54e57925a9d01685bbd56f6ac735"
+                "reference": "4015f573bc4e1a2b8f21f5f928522d790db34ec4"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1391,10 +1391,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/group",
-                "reference": "994fea55bcc3a426eb9c6c4a4ae597459c1c2f8a"
+                "reference": "abcbb275946dd9995a1dd117f405393e47ad074b"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1426,10 +1426,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/integration-open-ai",
-                "reference": "5c1d4309528d94beee74391e8f7b520403ec3e20"
+                "reference": "7a4f90f096f5d64de979854d3594d25fc79a3c78"
             },
             "require": {
-                "filament/filament": "^4.0",
+                "filament/filament": "^5.0",
                 "openai-php/client": "^v0.10",
                 "prism-php/prism": "^0.100"
             },
@@ -1463,10 +1463,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/license-management",
-                "reference": "c4d2db604fb1ca18052cd34af1c219c52ca898e3"
+                "reference": "d728b6599397867a09deec4331298352ba3e2d49"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1498,10 +1498,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/project",
-                "reference": "47fe762fad98ceb8d0f22f1793ba7840c69b19ae"
+                "reference": "590d48baa4cd9a7d37181cc6f67d4e851745d516"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1533,10 +1533,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/purchasing",
-                "reference": "0a64eeec3f05dca9bdb57c5dafe00db3f407b36e"
+                "reference": "2c7bd751e9950c6e0b6a6e54c41495a001b9079a"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -1568,10 +1568,10 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/report",
-                "reference": "3809a97dafd4b4811e72c3d1f7eb77c69c861958"
+                "reference": "a3d2c9d71bdc3ccecdaf5d37faa2816ebcc920a4"
             },
             "require": {
-                "filament/filament": "^4.0"
+                "filament/filament": "^5.0"
             },
             "type": "library",
             "extra": {
@@ -3250,22 +3250,22 @@
         },
         {
             "name": "defstudio/filament-searchable-input",
-            "version": "v4.0.11",
+            "version": "v5.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/defstudio/filament-searchable-input.git",
-                "reference": "68129a6e6f5fca2da63ad1a933de23f387888600"
+                "reference": "fa272fef3d4f5e2d67ba52305f08e328b8a93ab8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/defstudio/filament-searchable-input/zipball/68129a6e6f5fca2da63ad1a933de23f387888600",
-                "reference": "68129a6e6f5fca2da63ad1a933de23f387888600",
+                "url": "https://api.github.com/repos/defstudio/filament-searchable-input/zipball/fa272fef3d4f5e2d67ba52305f08e328b8a93ab8",
+                "reference": "fa272fef3d4f5e2d67ba52305f08e328b8a93ab8",
                 "shasum": ""
             },
             "require": {
-                "filament/filament": "^4.0",
-                "filament/forms": "^4.0",
-                "php": "^8.2",
+                "filament/filament": "^5.0",
+                "filament/forms": "^5.0",
+                "php": "^8.3",
                 "spatie/laravel-package-tools": "^1.15"
             },
             "require-dev": {
@@ -3273,15 +3273,14 @@
                 "laravel/pint": "^1.0",
                 "nunomaduro/collision": "^8.0",
                 "orchestra/testbench": "^9.0|^10.0",
-                "pestphp/pest": "^3.0",
-                "pestphp/pest-plugin-arch": "^3.0",
-                "pestphp/pest-plugin-laravel": "^3.0",
-                "pestphp/pest-plugin-livewire": "^3.0",
+                "pestphp/pest": "^4.0",
+                "pestphp/pest-plugin-arch": "^4.0",
+                "pestphp/pest-plugin-laravel": "^4.0",
+                "pestphp/pest-plugin-livewire": "^4.0",
                 "phpstan/extension-installer": "^1.1",
                 "phpstan/phpstan-deprecation-rules": "^2.0",
                 "phpstan/phpstan-phpunit": "^2.0",
-                "rector/rector": "^2.0",
-                "spatie/laravel-ray": "^1.26"
+                "rector/rector": "^2.0"
             },
             "type": "library",
             "extra": {
@@ -3336,7 +3335,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2025-10-20T22:10:22+00:00"
+            "time": "2026-11-26T16:07:53+00:00",
+            "published-time": "2026-11-26T16:09:14+00:00"
         },
         {
             "name": "dflydev/dot-access-data",
@@ -3990,16 +3990,16 @@
         },
         {
             "name": "filament/actions",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/actions.git",
-                "reference": "15c56f60a8249976bdec79e2749f2ab1b36caa85"
+                "reference": "24a4fe029566047bd214ff87e27aa12951d382d8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/actions/zipball/15c56f60a8249976bdec79e2749f2ab1b36caa85",
-                "reference": "15c56f60a8249976bdec79e2749f2ab1b36caa85",
+                "url": "https://api.github.com/repos/filamentphp/actions/zipball/24a4fe029566047bd214ff87e27aa12951d382d8",
+                "reference": "24a4fe029566047bd214ff87e27aa12951d382d8",
                 "shasum": ""
             },
             "require": {
@@ -4035,21 +4035,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:50:58+00:00",
-            "published-time": "2026-12-06T12:51:07+00:00"
+            "time": "2026-12-06T12:50:43+00:00",
+            "published-time": "2026-12-06T12:50:50+00:00"
         },
         {
             "name": "filament/filament",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/panels.git",
-                "reference": "9c79c1d2549516a24d186f0d5b07b8b794c32ca3"
+                "reference": "5bc21f6ebfc9efff6e34895b8b5863a64580b7d1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/panels/zipball/9c79c1d2549516a24d186f0d5b07b8b794c32ca3",
-                "reference": "9c79c1d2549516a24d186f0d5b07b8b794c32ca3",
+                "url": "https://api.github.com/repos/filamentphp/panels/zipball/5bc21f6ebfc9efff6e34895b8b5863a64580b7d1",
+                "reference": "5bc21f6ebfc9efff6e34895b8b5863a64580b7d1",
                 "shasum": ""
             },
             "require": {
@@ -4094,21 +4094,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:50:52+00:00",
-            "published-time": "2026-12-06T12:51:02+00:00"
+            "time": "2026-12-06T12:50:23+00:00",
+            "published-time": "2026-12-06T12:50:33+00:00"
         },
         {
             "name": "filament/forms",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/forms.git",
-                "reference": "7d4c877b27f043958d2cea7290f2295dbd5ffdfc"
+                "reference": "6dd8b6c0b95a1fbf13896a0fd3a21b92b7ba5a92"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/forms/zipball/7d4c877b27f043958d2cea7290f2295dbd5ffdfc",
-                "reference": "7d4c877b27f043958d2cea7290f2295dbd5ffdfc",
+                "url": "https://api.github.com/repos/filamentphp/forms/zipball/6dd8b6c0b95a1fbf13896a0fd3a21b92b7ba5a92",
+                "reference": "6dd8b6c0b95a1fbf13896a0fd3a21b92b7ba5a92",
                 "shasum": ""
             },
             "require": {
@@ -4148,21 +4148,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:51:06+00:00",
-            "published-time": "2026-12-06T12:51:16+00:00"
+            "time": "2026-12-06T12:50:34+00:00",
+            "published-time": "2026-12-06T12:50:44+00:00"
         },
         {
             "name": "filament/infolists",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/infolists.git",
-                "reference": "f36823c6ad74463363261ba4460c7c6fa698baa8"
+                "reference": "e5af6b73d85b03a1d9c140ed09985ea840a416c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/infolists/zipball/f36823c6ad74463363261ba4460c7c6fa698baa8",
-                "reference": "f36823c6ad74463363261ba4460c7c6fa698baa8",
+                "url": "https://api.github.com/repos/filamentphp/infolists/zipball/e5af6b73d85b03a1d9c140ed09985ea840a416c6",
+                "reference": "e5af6b73d85b03a1d9c140ed09985ea840a416c6",
                 "shasum": ""
             },
             "require": {
@@ -4194,21 +4194,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:49:02+00:00",
-            "published-time": "2026-12-06T12:49:11+00:00"
+            "time": "2026-12-06T12:48:37+00:00",
+            "published-time": "2026-12-06T12:48:45+00:00"
         },
         {
             "name": "filament/notifications",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/notifications.git",
-                "reference": "2463fd3e47172980ed865f97efc72f82ba3b7162"
+                "reference": "6dcd705f69e3a141a91d67e459ed193974e190ad"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/notifications/zipball/2463fd3e47172980ed865f97efc72f82ba3b7162",
-                "reference": "2463fd3e47172980ed865f97efc72f82ba3b7162",
+                "url": "https://api.github.com/repos/filamentphp/notifications/zipball/6dcd705f69e3a141a91d67e459ed193974e190ad",
+                "reference": "6dcd705f69e3a141a91d67e459ed193974e190ad",
                 "shasum": ""
             },
             "require": {
@@ -4242,21 +4242,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:49:45+00:00",
-            "published-time": "2026-12-06T12:49:52+00:00"
+            "time": "2026-12-06T12:50:20+00:00",
+            "published-time": "2026-12-06T12:50:28+00:00"
         },
         {
             "name": "filament/query-builder",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/query-builder.git",
-                "reference": "b48c5a5ac5ed015be8b2903cc52e3e732db5872b"
+                "reference": "3eec742b04c065a8906ac66ffa9bdc48454941d5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/query-builder/zipball/b48c5a5ac5ed015be8b2903cc52e3e732db5872b",
-                "reference": "b48c5a5ac5ed015be8b2903cc52e3e732db5872b",
+                "url": "https://api.github.com/repos/filamentphp/query-builder/zipball/3eec742b04c065a8906ac66ffa9bdc48454941d5",
+                "reference": "3eec742b04c065a8906ac66ffa9bdc48454941d5",
                 "shasum": ""
             },
             "require": {
@@ -4289,21 +4289,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:48:42+00:00",
-            "published-time": "2026-12-06T12:48:49+00:00"
+            "time": "2026-12-06T12:51:40+00:00",
+            "published-time": "2026-12-06T12:51:45+00:00"
         },
         {
             "name": "filament/schemas",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/schemas.git",
-                "reference": "f231931ddbda3a8a6081c867aff6b0aa1dbaac5f"
+                "reference": "8fce2a58d0af654aea936e6a7a047024476adaf1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/schemas/zipball/f231931ddbda3a8a6081c867aff6b0aa1dbaac5f",
-                "reference": "f231931ddbda3a8a6081c867aff6b0aa1dbaac5f",
+                "url": "https://api.github.com/repos/filamentphp/schemas/zipball/8fce2a58d0af654aea936e6a7a047024476adaf1",
+                "reference": "8fce2a58d0af654aea936e6a7a047024476adaf1",
                 "shasum": ""
             },
             "require": {
@@ -4335,21 +4335,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:51:18+00:00",
-            "published-time": "2026-12-06T12:51:24+00:00"
+            "time": "2026-12-06T12:49:50+00:00",
+            "published-time": "2026-12-06T12:49:57+00:00"
         },
         {
             "name": "filament/spatie-laravel-media-library-plugin",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/spatie-laravel-media-library-plugin.git",
-                "reference": "5023db64a5af4981ef7605002c451ede2639371e"
+                "reference": "23b48d53833f0412aa4cafc39a4589fd63eab812"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/spatie-laravel-media-library-plugin/zipball/5023db64a5af4981ef7605002c451ede2639371e",
-                "reference": "5023db64a5af4981ef7605002c451ede2639371e",
+                "url": "https://api.github.com/repos/filamentphp/spatie-laravel-media-library-plugin/zipball/23b48d53833f0412aa4cafc39a4589fd63eab812",
+                "reference": "23b48d53833f0412aa4cafc39a4589fd63eab812",
                 "shasum": ""
             },
             "require": {
@@ -4373,21 +4373,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:48:39+00:00",
-            "published-time": "2026-12-06T12:48:48+00:00"
+            "time": "2026-12-06T12:50:41+00:00",
+            "published-time": "2026-12-06T12:50:50+00:00"
         },
         {
             "name": "filament/spatie-laravel-settings-plugin",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/spatie-laravel-settings-plugin.git",
-                "reference": "be1a156002e52f1e3f7daebe4d8b8c69b300f9cf"
+                "reference": "f19c1b489217ba850b02f60a895bf5206615ad28"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/spatie-laravel-settings-plugin/zipball/be1a156002e52f1e3f7daebe4d8b8c69b300f9cf",
-                "reference": "be1a156002e52f1e3f7daebe4d8b8c69b300f9cf",
+                "url": "https://api.github.com/repos/filamentphp/spatie-laravel-settings-plugin/zipball/f19c1b489217ba850b02f60a895bf5206615ad28",
+                "reference": "f19c1b489217ba850b02f60a895bf5206615ad28",
                 "shasum": ""
             },
             "require": {
@@ -4418,21 +4418,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:48:01+00:00",
-            "published-time": "2026-12-06T12:48:10+00:00"
+            "time": "2026-12-06T12:51:49+00:00",
+            "published-time": "2026-12-06T12:51:57+00:00"
         },
         {
             "name": "filament/support",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/support.git",
-                "reference": "36fe0d0d34693e4f8ae60289f44b2dc98c3a097f"
+                "reference": "6106cff2b3e80bf5e646b5c6ababb03f97924cba"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/support/zipball/36fe0d0d34693e4f8ae60289f44b2dc98c3a097f",
-                "reference": "36fe0d0d34693e4f8ae60289f44b2dc98c3a097f",
+                "url": "https://api.github.com/repos/filamentphp/support/zipball/6106cff2b3e80bf5e646b5c6ababb03f97924cba",
+                "reference": "6106cff2b3e80bf5e646b5c6ababb03f97924cba",
                 "shasum": ""
             },
             "require": {
@@ -4445,7 +4445,7 @@
                 "kirschbaum-development/eloquent-power-joins": "^4.0",
                 "league/flysystem": "^3.0",
                 "league/uri-components": "^7.0",
-                "livewire/livewire": "^3.8.12",
+                "livewire/livewire": "^4.4.9",
                 "nette/php-generator": "^4.0",
                 "php": "^8.2",
                 "ryangjchandler/blade-capture-directive": "^1.0",
@@ -4480,21 +4480,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:51:10+00:00",
-            "published-time": "2026-12-06T12:51:18+00:00"
+            "time": "2026-12-06T12:49:05+00:00",
+            "published-time": "2026-12-06T12:49:14+00:00"
         },
         {
             "name": "filament/tables",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/tables.git",
-                "reference": "0bd4f08efcce90edf98967eff49c82d733bf78a0"
+                "reference": "0bb54fe0db9a6bf1fa9dda76b2bbfc368e7a2d9c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/tables/zipball/0bd4f08efcce90edf98967eff49c82d733bf78a0",
-                "reference": "0bd4f08efcce90edf98967eff49c82d733bf78a0",
+                "url": "https://api.github.com/repos/filamentphp/tables/zipball/0bb54fe0db9a6bf1fa9dda76b2bbfc368e7a2d9c",
+                "reference": "0bb54fe0db9a6bf1fa9dda76b2bbfc368e7a2d9c",
                 "shasum": ""
             },
             "require": {
@@ -4527,21 +4527,21 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:48:30+00:00",
-            "published-time": "2026-12-06T12:48:40+00:00"
+            "time": "2026-12-06T12:52:57+00:00",
+            "published-time": "2026-12-06T12:53:06+00:00"
         },
         {
             "name": "filament/widgets",
-            "version": "v4.17.5",
+            "version": "v5.12.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/widgets.git",
-                "reference": "ca8569bd2a03c68d162c3819425fa0461300532d"
+                "reference": "eb65a4e2b493b0a2ef9a81d85f12727fa9517176"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/widgets/zipball/ca8569bd2a03c68d162c3819425fa0461300532d",
-                "reference": "ca8569bd2a03c68d162c3819425fa0461300532d",
+                "url": "https://api.github.com/repos/filamentphp/widgets/zipball/eb65a4e2b493b0a2ef9a81d85f12727fa9517176",
+                "reference": "eb65a4e2b493b0a2ef9a81d85f12727fa9517176",
                 "shasum": ""
             },
             "require": {
@@ -4572,8 +4572,8 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2026-12-06T12:49:39+00:00",
-            "published-time": "2026-12-06T12:49:46+00:00"
+            "time": "2026-12-06T12:49:57+00:00",
+            "published-time": "2026-12-06T12:50:05+00:00"
         },
         {
             "name": "firebase/php-jwt",
@@ -5533,27 +5533,27 @@
         },
         {
             "name": "internachi/modular-livewire",
-            "version": "1.1.0",
+            "version": "2.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/InterNACHI/modular-livewire.git",
-                "reference": "ed25230dab2886caa43a45e29a935be62e432f16"
+                "reference": "d86441b3ac1ea14b06c20e272b9b06314ae795ec"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/InterNACHI/modular-livewire/zipball/ed25230dab2886caa43a45e29a935be62e432f16",
-                "reference": "ed25230dab2886caa43a45e29a935be62e432f16",
+                "url": "https://api.github.com/repos/InterNACHI/modular-livewire/zipball/d86441b3ac1ea14b06c20e272b9b06314ae795ec",
+                "reference": "d86441b3ac1ea14b06c20e272b9b06314ae795ec",
                 "shasum": ""
             },
             "require": {
-                "illuminate/support": "^11|^12|^13|dev-master|dev-main",
+                "illuminate/support": "^12|^13",
                 "internachi/modular": "^3.0",
                 "livewire/livewire": "^3.0|^4.0",
                 "php": ">=8.3"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.34",
-                "orchestra/testbench": "^9.11|^10.0|^11.0|dev-master|dev-main",
+                "orchestra/testbench": "^10.0|^11.0",
                 "phpunit/phpunit": "^10.5|^11.5|^12.5|^13.0"
             },
             "type": "library",
@@ -5592,9 +5592,10 @@
             ],
             "support": {
                 "issues": "https://github.com/InterNACHI/modular-livewire/issues",
-                "source": "https://github.com/InterNACHI/modular-livewire/tree/1.1.0"
+                "source": "https://github.com/InterNACHI/modular-livewire/tree/2.0.1"
             },
-            "time": "2026-05-21T14:58:17+00:00"
+            "time": "2026-09-07T18:25:57+00:00",
+            "published-time": "2026-09-07T18:26:35+00:00"
         },
         {
             "name": "internachi/modularize",
@@ -5840,73 +5841,6 @@
                 "source": "https://github.com/kirschbaum-development/eloquent-power-joins/tree/4.3.6"
             },
             "time": "2026-10-24T14:38:24+00:00"
-        },
-        {
-            "name": "lab404/laravel-impersonate",
-            "version": "1.7.8",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/404labfr/laravel-impersonate.git",
-                "reference": "0008a39da8914cc946b6a5ed211230708ee736b3"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/404labfr/laravel-impersonate/zipball/0008a39da8914cc946b6a5ed211230708ee736b3",
-                "reference": "0008a39da8914cc946b6a5ed211230708ee736b3",
-                "shasum": ""
-            },
-            "require": {
-                "laravel/framework": "^6.0 | ^7.0 | ^8.0 | ^9.0 | ^10.0 | ^11.0 | ^12.0 | ^13.0",
-                "php": "^7.2 | ^8.0"
-            },
-            "require-dev": {
-                "mockery/mockery": "^1.3.3",
-                "orchestra/testbench": "^4.0 | ^5.0 | ^6.0 | ^7.0 | ^8.0 | ^9.0 | ^10.0 | ^11.0",
-                "phpunit/phpunit": "^7.5 | ^8.0 | ^9.0 | ^10.0 | ^11.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Lab404\\Impersonate\\ImpersonateServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "files": [
-                    "src/helpers.php"
-                ],
-                "psr-4": {
-                    "Lab404\\Impersonate\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Marceau Casals",
-                    "email": "marceau@casals.fr"
-                }
-            ],
-            "description": "Laravel Impersonate is a plugin that allows to you to authenticate as your users.",
-            "keywords": [
-                "auth",
-                "impersonate",
-                "impersonation",
-                "laravel",
-                "laravel-package",
-                "laravel-plugin",
-                "package",
-                "plugin",
-                "user"
-            ],
-            "support": {
-                "issues": "https://github.com/404labfr/laravel-impersonate/issues",
-                "source": "https://github.com/404labfr/laravel-impersonate/tree/1.7.8"
-            },
-            "time": "2026-03-17T15:24:14+00:00"
         },
         {
             "name": "laravel-notification-channels/webpush",
@@ -7610,16 +7544,16 @@
         },
         {
             "name": "livewire/livewire",
-            "version": "v3.8.13",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/livewire/livewire.git",
-                "reference": "6071a1132d186800e8d2a1589e938c3278628755"
+                "reference": "95088069cfd8f648769c4b326395a38b893bf5b0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/livewire/livewire/zipball/6071a1132d186800e8d2a1589e938c3278628755",
-                "reference": "6071a1132d186800e8d2a1589e938c3278628755",
+                "url": "https://api.github.com/repos/livewire/livewire/zipball/95088069cfd8f648769c4b326395a38b893bf5b0",
+                "reference": "95088069cfd8f648769c4b326395a38b893bf5b0",
                 "shasum": ""
             },
             "require": {
@@ -7674,7 +7608,7 @@
             "description": "A front-end framework for Laravel.",
             "support": {
                 "issues": "https://github.com/livewire/livewire/issues",
-                "source": "https://github.com/livewire/livewire/tree/v3.8.13"
+                "source": "https://github.com/livewire/livewire/tree/v4.4.12"
             },
             "funding": [
                 {
@@ -7682,8 +7616,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-01T16:03:10+00:00",
-            "published-time": "2026-12-02T16:37:11+00:00"
+            "time": "2026-12-07T16:18:20+00:00",
+            "published-time": "2026-12-07T18:49:01+00:00"
         },
         {
             "name": "maatwebsite/excel",
@@ -11693,87 +11627,6 @@
             "time": "2026-04-22T23:40:57+00:00"
         },
         {
-            "name": "saade/filament-fullcalendar",
-            "version": "v4.0.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/saade/filament-fullcalendar.git",
-                "reference": "c5fcded0cf45680d46add3b16ffdaaeffd87b3bb"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/saade/filament-fullcalendar/zipball/c5fcded0cf45680d46add3b16ffdaaeffd87b3bb",
-                "reference": "c5fcded0cf45680d46add3b16ffdaaeffd87b3bb",
-                "shasum": ""
-            },
-            "require": {
-                "filament/filament": "^4.0|^5.0",
-                "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
-                "php": "^8.2",
-                "spatie/laravel-package-tools": "^1.92.7"
-            },
-            "require-dev": {
-                "nunomaduro/collision": "^7.0|^8.0",
-                "nunomaduro/larastan": "^3.12",
-                "orchestra/testbench": "^9.0|^10.0|^11.0",
-                "pestphp/pest": "^3.0|^4.0",
-                "phpstan/extension-installer": "^1.1",
-                "phpstan/phpstan-deprecation-rules": "^1.0|^2.0",
-                "phpstan/phpstan-phpunit": "^1.0|^2.0",
-                "spatie/laravel-ray": "^1.26"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Saade\\FilamentFullCalendar\\FilamentFullCalendarServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "files": [
-                    "src/helpers.php"
-                ],
-                "psr-4": {
-                    "Saade\\FilamentFullCalendar\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Saade",
-                    "email": "saade@outlook.com.br",
-                    "role": "Developer"
-                }
-            ],
-            "description": "The Most Popular JavaScript Calendar integrated with Filament 💛",
-            "homepage": "https://github.com/saade/filament-fullcalendar",
-            "keywords": [
-                "calendar",
-                "filament",
-                "filament-fullcalendar",
-                "filament-plugin",
-                "fullcalendar",
-                "laravel",
-                "saade",
-                "scheduler"
-            ],
-            "support": {
-                "issues": "https://github.com/saade/filament-fullcalendar/issues",
-                "source": "https://github.com/saade/filament-fullcalendar/tree/v4.0.1"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/saade",
-                    "type": "github"
-                }
-            ],
-            "time": "2026-10-06T17:34:06+00:00"
-        },
-        {
             "name": "scrivo/highlight.php",
             "version": "v9.18.1.10",
             "source": {
@@ -14296,21 +14149,20 @@
         },
         {
             "name": "stechstudio/filament-impersonate",
-            "version": "4.1.4",
+            "version": "v5.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stechstudio/filament-impersonate.git",
-                "reference": "e9ef2e8c1ed4cc493572c60780a0555b4d9ecb1a"
+                "reference": "8a0746b86e0af73ce03d772f59326b039ff98774"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stechstudio/filament-impersonate/zipball/e9ef2e8c1ed4cc493572c60780a0555b4d9ecb1a",
-                "reference": "e9ef2e8c1ed4cc493572c60780a0555b4d9ecb1a",
+                "url": "https://api.github.com/repos/stechstudio/filament-impersonate/zipball/8a0746b86e0af73ce03d772f59326b039ff98774",
+                "reference": "8a0746b86e0af73ce03d772f59326b039ff98774",
                 "shasum": ""
             },
             "require": {
-                "filament/filament": "^4.0|^5.0",
-                "lab404/laravel-impersonate": "^1.7"
+                "filament/filament": "^4.0|^5.0"
             },
             "require-dev": {
                 "orchestra/testbench": "^10.0",
@@ -14337,9 +14189,10 @@
             "description": "A Filament package to impersonate your users.",
             "support": {
                 "issues": "https://github.com/stechstudio/filament-impersonate/issues",
-                "source": "https://github.com/stechstudio/filament-impersonate/tree/4.1.4"
+                "source": "https://github.com/stechstudio/filament-impersonate/tree/v5.7.1"
             },
-            "time": "2026-02-11T14:11:18+00:00"
+            "time": "2026-11-26T14:34:38+00:00",
+            "published-time": "2026-11-26T14:34:43+00:00"
         },
         {
             "name": "symfony/clock",

@@ -245,7 +245,10 @@ describe('columns', function (): void {
             ->assertTableColumnExists('assignedTo', fn (Column $column): bool => $column->getLabel() === 'Assigned To')
             ->assertTableColumnExists('pipelineStage.name', fn (Column $column): bool => $column->getLabel() === 'Status');
 
-        $columns = array_keys($widget->instance()->getTable()->getColumns());
+        $projectWorkPipelineWidget = $widget->instance();
+        assert($projectWorkPipelineWidget instanceof ProjectWorkPipelineWidget);
+
+        $columns = array_keys($projectWorkPipelineWidget->getTable()->getColumns());
         expect(array_search('assignedTo', $columns, true))
             ->toBeLessThan(array_search('pipelineStage.name', $columns, true));
     });

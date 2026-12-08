@@ -62,10 +62,12 @@ it('does not offer archived organizations in the organization filter', function 
     $organization = Organization::factory()->create();
     $archivedOrganization = Organization::factory()->archived()->create();
 
-    $select = Livewire::test(TableSelectLivewireComponent::class, [
+    $tableSelectLivewireComponent = Livewire::test(TableSelectLivewireComponent::class, [
         'tableConfiguration' => base64_encode(ServiceRequestContactsTable::class),
-    ])
-        ->instance()
+    ])->instance();
+    assert($tableSelectLivewireComponent instanceof TableSelectLivewireComponent);
+
+    $select = $tableSelectLivewireComponent
         ->getTableFiltersForm()
         ->getComponentByStatePath('organization_id.value');
 

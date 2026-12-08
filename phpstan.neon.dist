@@ -68,6 +68,13 @@ parameters:
             paths:
                 - tests/*
                 - app-modules/*/tests/*
+        # Livewire registers these as macros only in the testing environment, so PHPStan can't see them on Testable.
+        -
+            message: '#Call to an undefined method Livewire\\Features\\SupportTesting\\Testable(<.+>)?::assert(Dont)?SeeLivewire\(\)\.#'
+            identifier: method.notFound
+            paths:
+                - tests/*
+                - app-modules/*/tests/*
         -
             message: '#Call to an undefined method Pest\\PendingCalls\\TestCall::expect\(\)#'
             identifier: method.notFound

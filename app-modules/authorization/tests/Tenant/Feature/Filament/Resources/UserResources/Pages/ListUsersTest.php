@@ -45,8 +45,9 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Filament\Support\Enums\VerticalAlignment;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Contracts\Support\Htmlable;
-use Lab404\Impersonate\Services\ImpersonateManager;
+use Illuminate\Contracts\View\View;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -54,6 +55,7 @@ use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
 
 use STS\FilamentImpersonate\Actions\Impersonate;
+use STS\FilamentImpersonate\Facades\Impersonation;
 
 use function Tests\asSuperAdmin;
 
@@ -135,7 +137,7 @@ it('allows super admin user to impersonate', function (): void {
         ->assertCountTableRecords(2)
         ->callTableAction(Impersonate::class, $user);
 
-    expect($user->isImpersonated())->toBeTrue()
+    expect(Impersonation::isImpersonating())->toBeTrue()
         ->and(auth()->id())->toBe($user->id);
 });
 
@@ -145,14 +147,14 @@ it('allows a user to leave impersonate', function (): void {
 
     $second = User::factory()->create();
 
-    app(ImpersonateManager::class)->take($first, $second);
+    Impersonation::enter($first, $second);
 
-    expect($second->isImpersonated())->toBeTrue()
+    expect(Impersonation::isImpersonating())->toBeTrue()
         ->and(auth()->id())->toBe($second->id);
 
-    $second->leaveImpersonation();
+    Impersonation::leave();
 
-    expect($second->isImpersonated())->toBeFalse()
+    expect(Impersonation::isImpersonating())->toBeFalse()
         ->and(auth()->id())->toBe($first->id);
 });
 
@@ -315,7 +317,10 @@ it('excludes archived groups from the bulk assign groups selection', function ()
 
     $component->mountTableBulkAction('assign_groups', $users->modelKeys());
 
-    $groupsSelect = $component->instance()->getMountedTableBulkActionForm()?->getComponent('groups');
+    $listUsers = $component->instance();
+    assert($listUsers instanceof ListUsers);
+
+    $groupsSelect = $listUsers->getMountedTableBulkActionForm()?->getComponent('groups');
 
     assert($groupsSelect instanceof Select);
 
@@ -369,10 +374,17 @@ describe('name column', function (): void {
 
         $user = User::factory()->create();
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('full_name');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('full_name');
+        assert($column instanceof TextColumn);
         $column->record($user);
 
-        expect($column->getDescriptionBelow()->getData())->toMatchArray([
+        $description = $column->getDescriptionBelow();
+        assert($description instanceof View);
+
+        expect($description->getData())->toMatchArray([
             'text' => $user->email,
             'tooltip' => 'Copy Email Address',
             'copyMessage' => 'Email address copied to clipboard',
@@ -401,7 +413,10 @@ describe('service details column', function (): void {
             ->assertTableColumnStateSet('job_title', null, $user)
             ->assertTableColumnHasDescription('job_title', null, $user);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('job_title');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('job_title');
         $column->record($user);
 
         expect($column->getPlaceholder())->toBe('—')
@@ -416,13 +431,18 @@ describe('service details column', function (): void {
         $managedType = ServiceRequestType::factory()->create();
         $managedType->managerUsers()->attach($user);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('job_title');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('job_title');
+        assert($column instanceof TextColumn);
         $column->record($user);
 
         expect($column->formatState($column->getState()))->toBe('')
             ->and($column->getVerticalAlignment())->toBe(VerticalAlignment::Center);
 
         $description = $column->getDescriptionBelow();
+        assert($description instanceof View);
 
         expect($description)->not()->toBeNull()
             ->and($description->getData()['label'])->toBe('1 Service Area');
@@ -439,10 +459,17 @@ describe('service details column', function (): void {
         $auditedType = ServiceRequestType::factory()->create(['name' => 'Auditor <b>Team</b> & "Co"']);
         $auditedType->auditorUsers()->attach($user);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('job_title');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('job_title');
+        assert($column instanceof TextColumn);
         $column->record($user);
 
-        $tooltip = $column->getDescriptionBelow()->getData()['tooltip'];
+        $description = $column->getDescriptionBelow();
+        assert($description instanceof View);
+
+        $tooltip = $description->getData()['tooltip'];
 
         expect($tooltip)->toBeInstanceOf(Htmlable::class)
             ->and($tooltip->toHtml())->toBe('Manager (Agent): ' . e($managedType->name) . '<br />Auditor: ' . e($auditedType->name))
@@ -487,10 +514,15 @@ describe('service details column', function (): void {
         expect($managedNames)->toBe(['Department', 'Direct', 'Shared'])
             ->and($auditedNames)->toBe(['Group', 'Shared']);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('job_title');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('job_title');
+        assert($column instanceof TextColumn);
         $column->record($user);
 
         $description = $column->getDescriptionBelow();
+        assert($description instanceof View);
 
         expect($description->getData()['label'])->toBe('4 Service Areas')
             ->and($description->getData()['tooltip']->toHtml())->toBe('Manager (Agent): Direct, Department, Shared<br />Auditor: Shared, Group');
@@ -505,7 +537,11 @@ describe('associations column', function (): void {
         $userWithDepartment = User::factory()->for($department)->create();
         $userWithoutDepartment = User::factory()->create(['department_id' => null]);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('department.name');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('department.name');
+        assert($column instanceof TextColumn);
 
         $column->record($userWithDepartment);
         expect($column->getIcon($column->getState()))->toBe('heroicon-o-building-office-2');
@@ -520,7 +556,10 @@ describe('associations column', function (): void {
         $department = Department::factory()->create();
         $user = User::factory()->for($department)->create();
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('department.name');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('department.name');
         $column->record($user);
 
         expect($column->getVerticalAlignment())->toBe(VerticalAlignment::Center)
@@ -534,7 +573,11 @@ describe('associations column', function (): void {
         $user = User::factory()->create(['department_id' => null]);
         $user->groups()->attach($group);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('department.name');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('department.name');
+        assert($column instanceof TextColumn);
         $column->record($user);
 
         expect($column->formatState($column->getState()))->toBe('')
@@ -542,6 +585,7 @@ describe('associations column', function (): void {
             ->and($column->getIcon($column->getState()))->toBeNull();
 
         $description = $column->getDescriptionBelow();
+        assert($description instanceof View);
 
         expect($description)->not()->toBeNull()
             ->and($description->getData()['label'])->toBe('VIP');
@@ -555,7 +599,10 @@ describe('associations column', function (): void {
         $user = User::factory()->for($department)->create();
         $user->groups()->attach($group);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('department.name');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('department.name');
         $column->record($user);
 
         expect($column->getVerticalAlignment())->toBeNull();
@@ -571,7 +618,10 @@ describe('last login column', function (): void {
         Livewire::test(ListUsers::class)
             ->assertTableColumnStateSet('last_logged_in_at', null, $user);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('last_logged_in_at');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('last_logged_in_at');
         $column->record($user);
 
         expect($column->getPlaceholder())->toBe('Never');
@@ -582,7 +632,11 @@ describe('last login column', function (): void {
 
         $user = User::factory()->create(['last_logged_in_at' => now()]);
 
-        $column = Livewire::test(ListUsers::class)->instance()->getTable()->getColumn('last_logged_in_at');
+        $listUsers = Livewire::test(ListUsers::class)->instance();
+        assert($listUsers instanceof ListUsers);
+
+        $column = $listUsers->getTable()->getColumn('last_logged_in_at');
+        assert($column instanceof TextColumn);
         $column->record($user);
 
         $loggedInAt = $user->last_logged_in_at->clone()->timezone($column->getTimezone());

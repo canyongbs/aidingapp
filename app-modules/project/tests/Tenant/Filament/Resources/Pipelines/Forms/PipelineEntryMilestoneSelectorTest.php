@@ -54,10 +54,11 @@ it('excludes archived milestones from the related-milestones picker', function (
     $archived = ProjectMilestone::factory()->forProject($project)->create();
     $archived->archive();
 
-    $component = Livewire::test(ProjectWorkPipelineWidget::class, ['record' => $project])->instance();
+    $widget = Livewire::test(ProjectWorkPipelineWidget::class, ['record' => $project])->instance();
+    assert($widget instanceof ProjectWorkPipelineWidget);
 
     $table = PipelineEntryMilestonesTable::configure(
-        Table::make($component)->arguments(['projectId' => $project->getKey()]),
+        Table::make($widget)->arguments(['projectId' => $project->getKey()]),
     );
 
     $ids = $table->getQuery()->pluck('id');

@@ -46,6 +46,7 @@ use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Models\User;
 use Filament\Actions\ExportAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -310,7 +311,12 @@ it('searches the assigned to filter options by full name', function (string $sea
         'pageFilters' => [],
     ]);
 
-    $select = $component->instance()->getTableFiltersForm()->getComponentByStatePath('assigned_to.value');
+    $serviceRequestsTable = $component->instance();
+    assert($serviceRequestsTable instanceof ServiceRequestsTable);
+
+    $select = $serviceRequestsTable->getTableFiltersForm()->getComponentByStatePath('assigned_to.value');
+
+    assert($select instanceof Select);
 
     expect($select->getSearchResults($search))->toBe([$assignees[0]->getKey() => 'Zyrian Quenby']);
 })->with([

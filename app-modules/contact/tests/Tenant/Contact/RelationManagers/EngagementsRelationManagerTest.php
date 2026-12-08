@@ -97,7 +97,10 @@ it('disables the `engage` header action with the bounced tooltip for a bounced o
     ])
         ->assertActionDisabled(TestAction::make('engage')->table());
 
-    $action = $component->instance()->getTable()->getAction('engage');
+    $engagementsRelationManager = $component->instance();
+    assert($engagementsRelationManager instanceof EngagementsRelationManager);
+
+    $action = $engagementsRelationManager->getTable()->getAction('engage');
 
     expect($action)->not()->toBeNull()
         ->and($action->getTooltip())->toBe('Bounced. Email delivery failed and a bounce was received from our email provider.');
@@ -114,7 +117,10 @@ it('enables the `engage` header action with no tooltip for a healthy owner conta
     ])
         ->assertActionEnabled(TestAction::make('engage')->table());
 
-    $action = $component->instance()->getTable()->getAction('engage');
+    $engagementsRelationManager = $component->instance();
+    assert($engagementsRelationManager instanceof EngagementsRelationManager);
+
+    $action = $engagementsRelationManager->getTable()->getAction('engage');
 
     expect($action)->not()->toBeNull()
         ->and($action->getTooltip())->toBeNull();

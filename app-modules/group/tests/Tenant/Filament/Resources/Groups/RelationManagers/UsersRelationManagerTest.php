@@ -91,7 +91,10 @@ it('does not show admin users in the associate users selection by default', func
 
     $component->mountTableAction(AttachAction::class);
 
-    $recordSelect = $component->instance()->getMountedTableActionForm()?->getComponent('recordId');
+    $usersRelationManager = $component->instance();
+    assert($usersRelationManager instanceof UsersRelationManager);
+
+    $recordSelect = $usersRelationManager->getMountedTableActionForm()?->getComponent('recordId');
 
     assert($recordSelect instanceof Select);
 
@@ -122,7 +125,10 @@ it('allows admin users in the associate users selection when admin filtering is 
 
     $component->mountTableAction(AttachAction::class);
 
-    $recordSelect = $component->instance()->getMountedTableActionForm()?->getComponent('recordId');
+    $usersRelationManager = $component->instance();
+    assert($usersRelationManager instanceof UsersRelationManager);
+
+    $recordSelect = $usersRelationManager->getMountedTableActionForm()?->getComponent('recordId');
 
     assert($recordSelect instanceof Select);
 

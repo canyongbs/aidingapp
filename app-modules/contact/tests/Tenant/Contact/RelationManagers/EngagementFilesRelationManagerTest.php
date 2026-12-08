@@ -89,7 +89,10 @@ test('hides the files create, edit and delete actions when read only while still
         ->assertActionHidden(TestAction::make('delete')->table($file))
         ->assertActionHidden(TestAction::make('delete')->table()->bulk());
 
-    expect($component->instance()->isReadOnly())->toBeTrue();
+    $engagementFilesRelationManager = $component->instance();
+    assert($engagementFilesRelationManager instanceof EngagementFilesRelationManager);
+
+    expect($engagementFilesRelationManager->isReadOnly())->toBeTrue();
 });
 
 test('shows the files create, edit and delete actions when not read only', function (): void {

@@ -62,9 +62,14 @@ it('does not show an email health hint icon on the email field', function (): vo
     $component = Livewire::test(CreateContact::class)
         ->assertSuccessful();
 
-    $emailField = $component->instance()
+    $createContact = $component->instance();
+    assert($createContact instanceof CreateContact);
+
+    $emailField = $createContact
         ->getSchema('form')
         ->getComponent(fn ($component): bool => $component instanceof TextInput && $component->getName() === 'email');
+
+    assert($emailField instanceof TextInput);
 
     expect($emailField)->not->toBeNull()
         ->and($emailField->getHintIcon())->toBeNull()

@@ -172,7 +172,10 @@ it('links the contact name to the view page', function (): void {
     $component = Livewire::test(ListContacts::class)
         ->assertSee(ContactResource::getUrl('view', ['record' => $contact]));
 
-    expect($component->instance()->getTable()->getRecordUrl($contact))
+    $listContacts = $component->instance();
+    assert($listContacts instanceof ListContacts);
+
+    expect($listContacts->getTable()->getRecordUrl($contact))
         ->toBe(ContactResource::getUrl('view', ['record' => $contact]));
 
     $matched = preg_match('/<td\b[^>]*class="[^"]*\bfi-ta-cell-full-name\b[^"]*"[^>]*>(.*?)<\/td>/s', $component->html(), $matches);
@@ -286,7 +289,10 @@ describe('copy controls', function (): void {
             ->assertSeeHtml('aria-label="Copy Email Address"')
             ->assertSeeHtml('x-on:click.prevent.stop=');
 
-        $column = $component->instance()->getTable()->getColumn('full_name');
+        $listContacts = $component->instance();
+        assert($listContacts instanceof ListContacts);
+
+        $column = $listContacts->getTable()->getColumn('full_name');
         assert($column instanceof TextColumn);
         $column->record($contact);
 
@@ -322,7 +328,10 @@ describe('copy controls', function (): void {
         $component = Livewire::test(ListContacts::class)
             ->assertTableColumnStateSet('identifiers', $fields === [] ? null : $fields, $contact);
 
-        $column = $component->instance()->getTable()->getColumn('identifiers');
+        $listContacts = $component->instance();
+        assert($listContacts instanceof ListContacts);
+
+        $column = $listContacts->getTable()->getColumn('identifiers');
         assert($column instanceof TextColumn);
         $column->record($contact);
 
@@ -485,7 +494,10 @@ describe('archiving', function (): void {
 it('orders the bulk actions with email first and archive separated by a divider', function (): void {
     actingAs(User::factory()->create()->givePermissionTo('contacts.view-any', 'contacts.*.view', 'contacts.*.update', 'contacts.*.delete'));
 
-    $toolbarGroup = array_values(Livewire::test(ListContacts::class)->instance()->getTable()->getToolbarActions())[0];
+    $listContacts = Livewire::test(ListContacts::class)->instance();
+    assert($listContacts instanceof ListContacts);
+
+    $toolbarGroup = array_values($listContacts->getTable()->getToolbarActions())[0];
 
     assert($toolbarGroup instanceof BulkActionGroup);
 
