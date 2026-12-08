@@ -38,7 +38,6 @@ namespace AidingApp\Authorization\Providers;
 
 use AidingApp\Authorization\AuthorizationPlugin;
 use AidingApp\Authorization\Http\Controllers\Auth\LogoutController;
-use AidingApp\Authorization\Listeners\RegenerateSessionOnImpersonation;
 use AidingApp\Authorization\Listeners\RememberLastLoginEmail;
 use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\Role;
@@ -50,8 +49,6 @@ use Illuminate\Support\ServiceProvider;
 use SocialiteProviders\Azure\AzureExtendSocialite;
 use SocialiteProviders\Google\GoogleExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
-use STS\FilamentImpersonate\Events\EnterImpersonation;
-use STS\FilamentImpersonate\Events\LeaveImpersonation;
 
 class AuthorizationServiceProvider extends ServiceProvider
 {
@@ -92,11 +89,6 @@ class AuthorizationServiceProvider extends ServiceProvider
         Event::listen(
             events: Login::class,
             listener: RememberLastLoginEmail::class,
-        );
-
-        Event::listen(
-            events: [EnterImpersonation::class, LeaveImpersonation::class],
-            listener: RegenerateSessionOnImpersonation::class,
         );
     }
 }
