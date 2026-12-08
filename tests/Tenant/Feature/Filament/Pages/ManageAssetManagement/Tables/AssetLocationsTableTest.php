@@ -41,6 +41,7 @@ use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Tests\asSuperAdmin;
 
 it('only shows the locations bulk delete action to a user with the `assets.*.delete` permission', function (): void {
     AssetLocation::factory(3)->create();
@@ -71,4 +72,91 @@ it('hides locations create, edit, and delete actions for a view-only user', func
         ->assertActionHidden(TestAction::make('create')->table())
         ->assertActionHidden(TestAction::make('edit')->table($location))
         ->assertActionHidden(TestAction::make('delete')->table($location));
+});
+
+it('shows locations create, view, edit, and delete actions for a user with matching permissions', function (): void {
+    $location = AssetLocation::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
+
+    actingAs($user);
+
+    Livewire::test(AssetLocationsTable::class)
+        ->assertActionVisible(TestAction::make('create')->table())
+        ->assertActionVisible(TestAction::make('view')->table($location))
+        ->assertActionVisible(TestAction::make('edit')->table($location))
+        ->assertActionVisible(TestAction::make('delete')->table($location))
+        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+});
+
+it('hides locations view, create, edit, and delete actions when their permissions are missing', function (): void {
+    $location = AssetLocation::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('assets.view-any');
+
+    actingAs($user);
+
+    Livewire::test(AssetLocationsTable::class)
+        ->assertActionHidden(TestAction::make('view')->table($location))
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('edit')->table($location))
+        ->assertActionHidden(TestAction::make('delete')->table($location))
+        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+});
+
+describe('edit action', function (): void {
+    it('can update an asset location', function (): void {
+        asSuperAdmin();
+
+        $assetLocation = AssetLocation::factory()->create(['name' => 'Main Library']);
+
+        Livewire::test(AssetLocationsTable::class)
+            ->callAction(TestAction::make('edit')->table($assetLocation), ['name' => 'Science Lab'])
+            ->assertHasNoActionErrors();
+
+        expect($assetLocation->refresh()->name)->toBe('Science Lab');
+    });
+
+    it('validates the inputs', function (array $data, array $errors): void {
+        asSuperAdmin();
+
+        AssetLocation::factory()->create(['name' => 'Main Library']);
+        $assetLocation = AssetLocation::factory()->create();
+
+        Livewire::test(AssetLocationsTable::class)
+            ->callAction(TestAction::make('edit')->table($assetLocation), $data)
+            ->assertHasActionErrors($errors);
+    })->with([
+        'name required' => [['name' => null], ['name' => 'required']],
+        'name max' => [['name' => str()->random(256)], ['name' => 'max']],
+        'name unique' => [['name' => 'Main Library'], ['name' => 'unique']],
+        'name unique case insensitive' => [['name' => 'MAIN LIBRARY'], ['name' => 'unique']],
+    ]);
+
+    it('allows keeping its own name with a different case', function (): void {
+        asSuperAdmin();
+
+        $assetLocation = AssetLocation::factory()->create(['name' => 'Main Library']);
+
+        Livewire::test(AssetLocationsTable::class)
+            ->callAction(TestAction::make('edit')->table($assetLocation), ['name' => 'MAIN LIBRARY'])
+            ->assertHasNoActionErrors();
+
+        expect($assetLocation->refresh()->name)->toBe('MAIN LIBRARY');
+    });
+
+    it('allows the name of a soft deleted asset location', function (): void {
+        asSuperAdmin();
+
+        AssetLocation::factory()->create(['name' => 'Main Library'])->delete();
+        $assetLocation = AssetLocation::factory()->create(['name' => 'Science Lab']);
+
+        Livewire::test(AssetLocationsTable::class)
+            ->callAction(TestAction::make('edit')->table($assetLocation), ['name' => 'Main Library'])
+            ->assertHasNoActionErrors();
+
+        expect($assetLocation->refresh()->name)->toBe('Main Library');
+    });
 });

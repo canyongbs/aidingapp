@@ -103,7 +103,7 @@ class AssetTypeResource extends Resource
                 EditAction::make()
                     ->authorize(fn (AssetType $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->visible(fn (AssetType $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->url(fn (AssetType $record): string => static::getUrl('view', ['record' => $record])),
+                    ->schema(fn (Schema $schema): Schema => static::form($schema)),
                 DeleteAction::make()
                     ->authorize(fn (AssetType $record): bool => auth()->user()?->can('delete', $record) ?? false)
                     ->visible(fn (AssetType $record): bool => auth()->user()?->can('delete', $record) ?? false),

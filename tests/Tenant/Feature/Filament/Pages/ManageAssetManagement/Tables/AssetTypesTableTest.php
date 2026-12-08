@@ -41,6 +41,7 @@ use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Tests\asSuperAdmin;
 
 it('only shows the types bulk delete action to a user with the `assets.*.delete` permission', function (): void {
     AssetType::factory(3)->create();
@@ -70,4 +71,91 @@ it('hides types edit and delete actions for a view-only user', function (): void
     Livewire::test(AssetTypesTable::class)
         ->assertActionHidden(TestAction::make('edit')->table($type))
         ->assertActionHidden(TestAction::make('delete')->table($type));
+});
+
+it('shows types create, view, edit, and delete actions for a user with matching permissions', function (): void {
+    $type = AssetType::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
+
+    actingAs($user);
+
+    Livewire::test(AssetTypesTable::class)
+        ->assertActionVisible(TestAction::make('create')->table())
+        ->assertActionVisible(TestAction::make('view')->table($type))
+        ->assertActionVisible(TestAction::make('edit')->table($type))
+        ->assertActionVisible(TestAction::make('delete')->table($type))
+        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+});
+
+it('hides types view, create, edit, and delete actions when their permissions are missing', function (): void {
+    $type = AssetType::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('assets.view-any');
+
+    actingAs($user);
+
+    Livewire::test(AssetTypesTable::class)
+        ->assertActionHidden(TestAction::make('view')->table($type))
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('edit')->table($type))
+        ->assertActionHidden(TestAction::make('delete')->table($type))
+        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+});
+
+describe('edit action', function (): void {
+    it('can update an asset type', function (): void {
+        asSuperAdmin();
+
+        $assetType = AssetType::factory()->create(['name' => 'Laptop']);
+
+        Livewire::test(AssetTypesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetType), ['name' => 'Projector'])
+            ->assertHasNoActionErrors();
+
+        expect($assetType->refresh()->name)->toBe('Projector');
+    });
+
+    it('validates the inputs', function (array $data, array $errors): void {
+        asSuperAdmin();
+
+        AssetType::factory()->create(['name' => 'Laptop']);
+        $assetType = AssetType::factory()->create();
+
+        Livewire::test(AssetTypesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetType), $data)
+            ->assertHasActionErrors($errors);
+    })->with([
+        'name required' => [['name' => null], ['name' => 'required']],
+        'name max' => [['name' => str()->random(256)], ['name' => 'max']],
+        'name unique' => [['name' => 'Laptop'], ['name' => 'unique']],
+        'name unique case insensitive' => [['name' => 'LAPTOP'], ['name' => 'unique']],
+    ]);
+
+    it('allows keeping its own name with a different case', function (): void {
+        asSuperAdmin();
+
+        $assetType = AssetType::factory()->create(['name' => 'Laptop']);
+
+        Livewire::test(AssetTypesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetType), ['name' => 'LAPTOP'])
+            ->assertHasNoActionErrors();
+
+        expect($assetType->refresh()->name)->toBe('LAPTOP');
+    });
+
+    it('allows the name of a soft deleted asset type', function (): void {
+        asSuperAdmin();
+
+        AssetType::factory()->create(['name' => 'Laptop'])->delete();
+        $assetType = AssetType::factory()->create(['name' => 'Projector']);
+
+        Livewire::test(AssetTypesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetType), ['name' => 'Laptop'])
+            ->assertHasNoActionErrors();
+
+        expect($assetType->refresh()->name)->toBe('Laptop');
+    });
 });

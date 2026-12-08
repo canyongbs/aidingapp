@@ -41,6 +41,7 @@ use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Tests\asSuperAdmin;
 
 it('only shows the statuses bulk delete action to a user with the `assets.*.delete` permission', function (): void {
     AssetStatus::factory(3)->create();
@@ -70,4 +71,91 @@ it('hides statuses create and delete actions for a view-only user', function ():
     Livewire::test(AssetStatusesTable::class)
         ->assertActionHidden(TestAction::make('create')->table())
         ->assertActionHidden(TestAction::make('delete')->table($status));
+});
+
+it('shows statuses create, view, edit, and delete actions for a user with matching permissions', function (): void {
+    $status = AssetStatus::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
+
+    actingAs($user);
+
+    Livewire::test(AssetStatusesTable::class)
+        ->assertActionVisible(TestAction::make('create')->table())
+        ->assertActionVisible(TestAction::make('view')->table($status))
+        ->assertActionVisible(TestAction::make('edit')->table($status))
+        ->assertActionVisible(TestAction::make('delete')->table($status))
+        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+});
+
+it('hides statuses view, create, edit, and delete actions when their permissions are missing', function (): void {
+    $status = AssetStatus::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('assets.view-any');
+
+    actingAs($user);
+
+    Livewire::test(AssetStatusesTable::class)
+        ->assertActionHidden(TestAction::make('view')->table($status))
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('edit')->table($status))
+        ->assertActionHidden(TestAction::make('delete')->table($status))
+        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+});
+
+describe('edit action', function (): void {
+    it('can update an asset status', function (): void {
+        asSuperAdmin();
+
+        $assetStatus = AssetStatus::factory()->create(['name' => 'Reserved']);
+
+        Livewire::test(AssetStatusesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetStatus), ['name' => 'Retired'])
+            ->assertHasNoActionErrors();
+
+        expect($assetStatus->refresh()->name)->toBe('Retired');
+    });
+
+    it('validates the inputs', function (array $data, array $errors): void {
+        asSuperAdmin();
+
+        AssetStatus::factory()->create(['name' => 'Reserved']);
+        $assetStatus = AssetStatus::factory()->create();
+
+        Livewire::test(AssetStatusesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetStatus), $data)
+            ->assertHasActionErrors($errors);
+    })->with([
+        'name required' => [['name' => null], ['name' => 'required']],
+        'name max' => [['name' => str()->random(256)], ['name' => 'max']],
+        'name unique' => [['name' => 'Reserved'], ['name' => 'unique']],
+        'name unique case insensitive' => [['name' => 'RESERVED'], ['name' => 'unique']],
+    ]);
+
+    it('allows keeping its own name with a different case', function (): void {
+        asSuperAdmin();
+
+        $assetStatus = AssetStatus::factory()->create(['name' => 'Reserved']);
+
+        Livewire::test(AssetStatusesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetStatus), ['name' => 'RESERVED'])
+            ->assertHasNoActionErrors();
+
+        expect($assetStatus->refresh()->name)->toBe('RESERVED');
+    });
+
+    it('allows the name of a soft deleted asset status', function (): void {
+        asSuperAdmin();
+
+        AssetStatus::factory()->create(['name' => 'Reserved'])->delete();
+        $assetStatus = AssetStatus::factory()->create(['name' => 'Retired']);
+
+        Livewire::test(AssetStatusesTable::class)
+            ->callAction(TestAction::make('edit')->table($assetStatus), ['name' => 'Reserved'])
+            ->assertHasNoActionErrors();
+
+        expect($assetStatus->refresh()->name)->toBe('Reserved');
+    });
 });

@@ -106,7 +106,7 @@ class AssetStatusResource extends Resource
                 EditAction::make()
                     ->authorize(fn (AssetStatus $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->visible(fn (AssetStatus $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->url(fn (AssetStatus $record): string => static::getUrl('view', ['record' => $record])),
+                    ->schema(fn (Schema $schema): Schema => static::form($schema)),
                 DeleteAction::make()
                     ->authorize(fn (AssetStatus $record): bool => auth()->user()?->can('delete', $record) ?? false)
                     ->visible(fn (AssetStatus $record): bool => auth()->user()?->can('delete', $record) ?? false),

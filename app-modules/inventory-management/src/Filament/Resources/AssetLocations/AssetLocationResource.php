@@ -103,7 +103,7 @@ class AssetLocationResource extends Resource
                 EditAction::make()
                     ->authorize(fn (AssetLocation $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->visible(fn (AssetLocation $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->url(fn (AssetLocation $record): string => static::getUrl('view', ['record' => $record])),
+                    ->schema(fn (Schema $schema): Schema => static::form($schema)),
                 DeleteAction::make()
                     ->authorize(fn (AssetLocation $record): bool => auth()->user()?->can('delete', $record) ?? false)
                     ->visible(fn (AssetLocation $record): bool => auth()->user()?->can('delete', $record) ?? false),
