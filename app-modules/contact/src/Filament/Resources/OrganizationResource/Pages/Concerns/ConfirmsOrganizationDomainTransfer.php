@@ -49,6 +49,13 @@ trait ConfirmsOrganizationDomainTransfer
      */
     public bool $hasConfirmedDomainTransfer = false;
 
+    /**
+     * The conflicts the dialog currently shows.
+     *
+     * @var array<int, array{domain: string, organization_id: string, organization_name: string, is_archived: bool}>
+     */
+    public array $domainTransferConflicts = [];
+
     protected bool $isAwaitingDomainTransferConfirmation = false;
 
     public function confirmDomainTransferAction(): Action
@@ -61,6 +68,7 @@ trait ConfirmsOrganizationDomainTransfer
 
                 return $name;
             },
+            getConflicts: fn (): array => $this->domainTransferConflicts,
             save: function (): bool {
                 $this->hasConfirmedDomainTransfer = true;
                 $this->isAwaitingDomainTransferConfirmation = false;
@@ -113,7 +121,14 @@ trait ConfirmsOrganizationDomainTransfer
         if ($conflicts !== $confirmedConflicts) {
             $this->isAwaitingDomainTransferConfirmation = true;
 
+            $this->domainTransferConflicts = $conflicts;
+
             $this->replaceMountedAction('confirmDomainTransfer', ['conflicts' => $conflicts]);
+
+            // The dialog being replaced is already open at the same position, so Filament would not render it again.
+            if ($this->hasConfirmedDomainTransfer) {
+                $this->forceRender();
+            }
 
             $this->halt(shouldRollbackDatabaseTransaction: true);
         }
