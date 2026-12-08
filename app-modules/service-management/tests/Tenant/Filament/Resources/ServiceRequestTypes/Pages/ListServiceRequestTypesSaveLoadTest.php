@@ -60,10 +60,7 @@ it('loads hierarchical data', function (): void {
 
     $component->assertSuccessful();
 
-    $listServiceRequestTypes = $component->instance();
-    assert($listServiceRequestTypes instanceof ListServiceRequestTypes);
-
-    $data = $listServiceRequestTypes->getHierarchicalData();
+    $data = $component->instance()->getHierarchicalData();
 
     expect($data['categories'])->toBeArray();
     expect(count($data['categories']))->toBe(1);

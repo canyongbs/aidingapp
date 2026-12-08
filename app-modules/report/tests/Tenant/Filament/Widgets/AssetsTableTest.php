@@ -326,12 +326,10 @@ it('searches asset name filter options case insensitively', function (string $as
         ->state(['name' => 'Unrelated Desktop'])
         ->create();
 
-    $assetsTable = Livewire::test(AssetsTable::class, [
+    $select = Livewire::test(AssetsTable::class, [
         'cacheTag' => 'test-assets-table-name-search',
-    ])->instance();
-    assert($assetsTable instanceof AssetsTable);
-
-    $select = $assetsTable
+    ])
+        ->instance()
         ->getTable()
         ->getFilter('name')
         ->getFormField();

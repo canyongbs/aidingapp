@@ -41,10 +41,7 @@ use Livewire\Livewire;
 use function Tests\asSuperAdmin;
 
 $renderedContactCount = function (): string {
-    $widget = Livewire::test(ContactStats::class)->instance();
-    assert($widget instanceof ContactStats);
-
-    return (fn (): array => $this->getStats())->call($widget)[0]->getValue();
+    return (fn () => $this->getStats())->call(Livewire::test(ContactStats::class)->instance())[0]->getValue();
 };
 
 it('excludes archived contacts', function () use ($renderedContactCount): void {

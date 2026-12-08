@@ -116,12 +116,9 @@ it('uses a modal table select wired to the contacts table for choosing the custo
 
     $contact = Contact::factory()->create();
 
-    $createServiceRequest = Livewire::test(CreateServiceRequest::class)
+    $field = Livewire::test(CreateServiceRequest::class)
         ->assertSuccessful()
-        ->instance();
-    assert($createServiceRequest instanceof CreateServiceRequest);
-
-    $field = $createServiceRequest
+        ->instance()
         ->getSchema('form')
         ->getComponent(fn ($component): bool => $component instanceof ModalTableSelect && $component->getName() === 'respondent_id');
     assert($field instanceof ModalTableSelect);

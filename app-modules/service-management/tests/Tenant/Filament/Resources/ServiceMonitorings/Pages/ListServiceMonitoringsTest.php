@@ -155,10 +155,8 @@ test('the name column shows a lock icon and tooltip only for confidential servic
     $publicTarget = ServiceMonitoringTarget::factory()->create(['is_confidential' => false]);
     $confidentialTarget = ServiceMonitoringTarget::factory()->confidential()->create();
 
-    $listServiceMonitorings = Livewire::test(ListServiceMonitorings::class)->instance();
-    assert($listServiceMonitorings instanceof ListServiceMonitorings);
-
-    $column = $listServiceMonitorings
+    $column = Livewire::test(ListServiceMonitorings::class)
+        ->instance()
         ->getTable()
         ->getColumn('name');
     assert($column instanceof TextColumn);

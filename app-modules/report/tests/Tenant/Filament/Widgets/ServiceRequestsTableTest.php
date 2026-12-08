@@ -311,10 +311,7 @@ it('searches the assigned to filter options by full name', function (string $sea
         'pageFilters' => [],
     ]);
 
-    $serviceRequestsTable = $component->instance();
-    assert($serviceRequestsTable instanceof ServiceRequestsTable);
-
-    $select = $serviceRequestsTable->getTableFiltersForm()->getComponentByStatePath('assigned_to.value');
+    $select = $component->instance()->getTableFiltersForm()->getComponentByStatePath('assigned_to.value');
 
     assert($select instanceof Select);
 

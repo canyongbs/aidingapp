@@ -89,10 +89,7 @@ test('The correct details are displayed on the ViewAdvisory page', function (): 
         'assignedDepartment.name' => $advisory->assignedDepartment->name,
     ];
 
-    $viewAdvisory = $component->instance();
-    assert($viewAdvisory instanceof ViewAdvisory);
-
-    expect(\Tests\infolistState($viewAdvisory, array_keys($expected)))->toEqual($expected);
+    expect(\Tests\infolistState($component->instance(), array_keys($expected)))->toEqual($expected);
 });
 
 test('the Severity entry renders as a badge using the severity color', function (): void {
@@ -102,14 +99,11 @@ test('the Severity entry renders as a badge using the severity color', function 
         ->for(AdvisorySeverity::factory()->color(Color::Red), 'severity')
         ->create();
 
-    $viewAdvisory = Livewire::test(ViewAdvisory::class, [
+    $entry = Livewire::test(ViewAdvisory::class, [
         'record' => $advisory->getRouteKey(),
     ])
         ->assertSuccessful()
-        ->instance();
-    assert($viewAdvisory instanceof ViewAdvisory);
-
-    $entry = $viewAdvisory
+        ->instance()
         ->getSchema('infolist')
         ->getComponent(fn ($component): bool => $component instanceof TextEntry && $component->getName() === 'severity.name');
     assert($entry instanceof TextEntry);
@@ -140,20 +134,14 @@ test('the Tracking Details status refreshes when an advisory update changes the 
     ])
         ->assertSuccessful();
 
-    $viewAdvisory = $component->instance();
-    assert($viewAdvisory instanceof ViewAdvisory);
-
-    expect(\Tests\infolistState($viewAdvisory, ['status.name']))
+    expect(\Tests\infolistState($component->instance(), ['status.name']))
         ->toBe(['status.name' => $originalStatus->name]);
 
     $advisory->update(['status_id' => $newStatus->getKey()]);
 
     $component->dispatch('advisory-updated');
 
-    $viewAdvisory = $component->instance();
-    assert($viewAdvisory instanceof ViewAdvisory);
-
-    expect(\Tests\infolistState($viewAdvisory, ['status.name']))
+    expect(\Tests\infolistState($component->instance(), ['status.name']))
         ->toBe(['status.name' => $newStatus->name]);
 });
 
@@ -466,10 +454,7 @@ describe('advisory visibility', function () use ($visibilityInfolistEntry): void
 
         $component->assertSuccessful();
 
-        $viewAdvisory = $component->instance();
-        assert($viewAdvisory instanceof ViewAdvisory);
-
-        $state = \Tests\infolistState($viewAdvisory, ['visibility', 'is_visibility_restricted', 'restrictedToContactTypes.name']);
+        $state = \Tests\infolistState($component->instance(), ['visibility', 'is_visibility_restricted', 'restrictedToContactTypes.name']);
 
         $names = $state['restrictedToContactTypes.name'];
         sort($names);

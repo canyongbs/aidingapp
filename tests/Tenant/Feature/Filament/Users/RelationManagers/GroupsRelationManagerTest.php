@@ -95,10 +95,7 @@ it('excludes archived groups from the associate groups selection', function (): 
 
     $component->mountAction(TestAction::make(AttachAction::class)->table());
 
-    $groupsRelationManager = $component->instance();
-    assert($groupsRelationManager instanceof GroupsRelationManager);
-
-    $recordSelect = $groupsRelationManager->getMountedTableActionForm()?->getComponent('recordId');
+    $recordSelect = $component->instance()->getMountedTableActionForm()?->getComponent('recordId');
 
     assert($recordSelect instanceof Select);
 

@@ -166,10 +166,9 @@ it('orders types within a category by their per-area sort when reading the tree'
     $category->types()->attach($second->id, ['sort' => 2]);
     $category->types()->attach($first->id, ['sort' => 1]);
 
-    $listServiceRequestTypes = Livewire::test(ListServiceRequestTypes::class)->instance();
-    assert($listServiceRequestTypes instanceof ListServiceRequestTypes);
-
-    $data = $listServiceRequestTypes->getHierarchicalData();
+    $data = Livewire::test(ListServiceRequestTypes::class)
+        ->instance()
+        ->getHierarchicalData();
 
     $types = $data['categories'][0]['types'];
 

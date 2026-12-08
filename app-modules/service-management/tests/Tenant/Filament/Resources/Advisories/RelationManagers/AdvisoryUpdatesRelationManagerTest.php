@@ -215,10 +215,7 @@ test('the create action opens in a slide over with the advisory status field lab
                 );
         });
 
-    $advisoryUpdatesRelationManager = $component->instance();
-    assert($advisoryUpdatesRelationManager instanceof AdvisoryUpdatesRelationManager);
-
-    expect($advisoryUpdatesRelationManager->getTable()->getAction('create')->isModalSlideOver())->toBeTrue();
+    expect($component->instance()->getTable()->getAction('create')->isModalSlideOver())->toBeTrue();
 });
 
 test('the view or edit action opens in a slide over with the advisory status field labelled and described', function (): void {
@@ -245,10 +242,7 @@ test('the view or edit action opens in a slide over with the advisory status fie
                 );
         });
 
-    $advisoryUpdatesRelationManager = $component->instance();
-    assert($advisoryUpdatesRelationManager instanceof AdvisoryUpdatesRelationManager);
-
-    expect($advisoryUpdatesRelationManager->getTable()->getAction('viewOrEditAdvisoryUpdate')->isModalSlideOver())->toBeTrue();
+    expect($component->instance()->getTable()->getAction('viewOrEditAdvisoryUpdate')->isModalSlideOver())->toBeTrue();
 });
 
 test('the view or edit action hides the status change guidance when the user cannot update the advisory update', function (): void {

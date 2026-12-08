@@ -320,10 +320,8 @@ it('omits archived organizations from the project access widget guests', functio
     $archivedOrganization = Organization::factory()->archived()->create();
     $project->guestOrganizations()->attach([$activeOrganization->getKey(), $archivedOrganization->getKey()]);
 
-    $projectAccessWidget = Livewire::test(ProjectAccessWidget::class, ['record' => $project])->instance();
-    assert($projectAccessWidget instanceof ProjectAccessWidget);
-
-    $guestKeys = $projectAccessWidget
+    $guestKeys = Livewire::test(ProjectAccessWidget::class, ['record' => $project])
+        ->instance()
         ->guests()
         ->map(fn (Organization $guest): string => $guest->getKey());
 
@@ -1062,14 +1060,11 @@ it('shows the inbox icon for milestone placeholder rows and the clipboard icon f
         'record' => $project,
     ]);
 
-    $widget = $livewire->instance();
-    assert($widget instanceof ProjectWorkPipelineWidget);
-
-    $column = $widget->getTable()->getColumn('name');
+    $column = $livewire->instance()->getTable()->getColumn('name');
     assert($column instanceof TextColumn);
 
-    $placeholderRecord = $widget->getTableRecord($milestone->getKey());
-    $entryRecord = $widget->getTableRecord($entry->getKey());
+    $placeholderRecord = $livewire->instance()->getTableRecord($milestone->getKey());
+    $entryRecord = $livewire->instance()->getTableRecord($entry->getKey());
 
     expect($column->record($placeholderRecord)->getIcon($placeholderRecord))->toBe('heroicon-o-inbox');
     expect($column->record($entryRecord)->getIcon($entryRecord))->toBe('heroicon-o-clipboard-document');

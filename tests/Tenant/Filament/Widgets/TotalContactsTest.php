@@ -46,10 +46,7 @@ it('excludes archived contacts', function (): void {
     Contact::factory()->count(3)->create();
     Contact::factory()->count(2)->archived()->create();
 
-    $widget = Livewire::test(TotalContacts::class)->instance();
-    assert($widget instanceof TotalContacts);
-
-    $stats = (fn (): array => $this->getStats())->call($widget);
+    $stats = (fn () => $this->getStats())->call(Livewire::test(TotalContacts::class)->instance());
 
     expect($stats[0]->getValue())->toBe('3');
 });

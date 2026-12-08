@@ -127,10 +127,7 @@ it('loads hierarchical data', function (): void {
     $component->assertSuccessful();
 
     // Use the actual component instance to call the method and get the array result
-    $listServiceRequestTypes = $component->instance();
-    assert($listServiceRequestTypes instanceof ListServiceRequestTypes);
-
-    $data = $listServiceRequestTypes->getHierarchicalData();
+    $data = $component->instance()->getHierarchicalData();
 
     expect($data['categories'])->toBeArray();
     expect(count($data['categories']))->toBe(1);
@@ -619,10 +616,7 @@ it('shows a type under every category it belongs to in the hierarchical data', f
     $type = ServiceRequestType::factory()->create(['name' => 'Shared', 'sort' => 1]);
     $type->categories()->attach([$categoryA->id, $categoryB->id]);
 
-    $listServiceRequestTypes = Livewire::test(ListServiceRequestTypes::class)->instance();
-    assert($listServiceRequestTypes instanceof ListServiceRequestTypes);
-
-    $data = $listServiceRequestTypes->getHierarchicalData();
+    $data = Livewire::test(ListServiceRequestTypes::class)->instance()->getHierarchicalData();
     assert(is_array($data['categories']));
 
     $firstCategoryData = collect($data['categories'])->firstWhere('id', $categoryA->id);

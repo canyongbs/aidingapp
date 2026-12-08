@@ -95,10 +95,7 @@ test('The correct details are displayed on the ViewContact page', function (): v
         'organization.name' => 'Acme Inc',
     ];
 
-    $viewContact = $component->instance();
-    assert($viewContact instanceof ViewContact);
-
-    expect(\Tests\infolistState($viewContact, array_keys($expected)))->toEqual($expected);
+    expect(\Tests\infolistState($component->instance(), array_keys($expected)))->toEqual($expected);
 });
 
 test('The primary information sections are organized into tabs on the ViewContact page', function (): void {
@@ -399,10 +396,7 @@ describe('section edit actions', function (): void {
             $component = Livewire::test(ViewContact::class, ['record' => $contact->getRouteKey()])
                 ->mountAction(TestAction::make('editCustomerInformation')->schemaComponent('customerInformation'));
 
-            $viewContact = $component->instance();
-            assert($viewContact instanceof ViewContact);
-
-            $field = (fn (): ?\Filament\Schemas\Schema => $this->getMountedActionSchema())->call($viewContact)->getFlatComponents()['organization_id'] ?? null;
+            $field = (fn () => $this->getMountedActionSchema())->call($component->instance())->getFlatComponents()['organization_id'] ?? null;
 
             assert($field instanceof TableSelect);
 
@@ -424,10 +418,7 @@ describe('section edit actions', function (): void {
             $component = Livewire::test(ViewContact::class, ['record' => $contact->getRouteKey()])
                 ->mountAction(TestAction::make('editCustomerInformation')->schemaComponent('customerInformation'));
 
-            $viewContact = $component->instance();
-            assert($viewContact instanceof ViewContact);
-
-            $field = (fn (): ?\Filament\Schemas\Schema => $this->getMountedActionSchema())->call($viewContact)->getFlatComponents()['organization_id'] ?? null;
+            $field = (fn () => $this->getMountedActionSchema())->call($component->instance())->getFlatComponents()['organization_id'] ?? null;
 
             assert($field instanceof TableSelect);
 
@@ -473,10 +464,7 @@ describe('section edit actions', function (): void {
             $component = Livewire::test(ViewContact::class, ['record' => $contact->getRouteKey()])
                 ->mountAction(TestAction::make('editCustomerInformation')->schemaComponent('customerInformation'));
 
-            $viewContact = $component->instance();
-            assert($viewContact instanceof ViewContact);
-
-            $field = (fn (): ?\Filament\Schemas\Schema => $this->getMountedActionSchema())->call($viewContact)->getFlatComponents()['organization_id'] ?? null;
+            $field = (fn () => $this->getMountedActionSchema())->call($component->instance())->getFlatComponents()['organization_id'] ?? null;
 
             assert($field instanceof TableSelect);
 
@@ -553,10 +541,7 @@ describe('email health', function (): void {
             ->assertSuccessful()
             ->assertSchemaComponentVisible('email-health-callout');
 
-        $viewContact = $component->instance();
-        assert($viewContact instanceof ViewContact);
-
-        $callout = $viewContact
+        $callout = $component->instance()
             ->getSchema('infolist')
             ->getComponent('email-health-callout');
 

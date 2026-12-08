@@ -349,10 +349,7 @@ it('resolves every type the user manages or audits as an affiliated type', funct
 
     $unaffiliatedType = ServiceRequestType::factory()->create();
 
-    $serviceRequests = Livewire::test(ServiceRequests::class)->instance();
-    assert($serviceRequests instanceof ServiceRequests);
-
-    $ids = $serviceRequests->getAffiliatedServiceRequestTypeIds();
+    $ids = Livewire::test(ServiceRequests::class)->instance()->getAffiliatedServiceRequestTypeIds();
 
     expect($ids)
         ->toEqualCanonicalizing([

@@ -205,11 +205,10 @@ it('hides the pipeline resource sub navigation', function (): void {
         ->has(PipelineStage::factory()->count(1), 'stages')
         ->create();
 
-    $managePipelineEntries = Livewire::test(ManagePipelineEntries::class, [
+    $component = Livewire::test(ManagePipelineEntries::class, [
         'record' => $pipeline->getRouteKey(),
         'parentRecord' => $project,
     ])->instance();
-    assert($managePipelineEntries instanceof ManagePipelineEntries);
 
-    expect(PipelineResource::getRecordSubNavigation($managePipelineEntries))->toBe([]);
+    expect(PipelineResource::getRecordSubNavigation($component))->toBe([]);
 });

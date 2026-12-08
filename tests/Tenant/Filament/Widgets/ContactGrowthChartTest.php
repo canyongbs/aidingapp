@@ -49,10 +49,7 @@ it('excludes archived contacts', function (): void {
     Contact::factory()->archived()->create(['created_at' => now()->subYears(2)]);
     Contact::factory()->create(['created_at' => now()->subYears(2)]);
 
-    $widget = Livewire::test(ContactGrowthChart::class)->instance();
-    assert($widget instanceof ContactGrowthChart);
-
-    $data = (fn (): array => $this->getData())->call($widget);
+    $data = (fn () => $this->getData())->call(Livewire::test(ContactGrowthChart::class)->instance());
 
     expect($data['datasets'][0]['data'])->toHaveCount(12)
         ->and(end($data['datasets'][0]['data']))->toBe(3)
@@ -64,10 +61,7 @@ it('lists twelve distinct months when today is the last day of a longer month', 
 
     Carbon::setTestNow('2026-11-30 12:00:00');
 
-    $widget = Livewire::test(ContactGrowthChart::class)->instance();
-    assert($widget instanceof ContactGrowthChart);
-
-    $data = (fn (): array => $this->getData())->call($widget);
+    $data = (fn () => $this->getData())->call(Livewire::test(ContactGrowthChart::class)->instance());
 
     expect($data['labels'])->toHaveCount(12)
         ->toContain('Feb 2026')

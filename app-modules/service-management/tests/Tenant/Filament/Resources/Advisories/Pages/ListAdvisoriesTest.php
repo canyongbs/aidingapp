@@ -165,10 +165,8 @@ it('links each row to the advisory view page', function (): void {
 
     $advisory = Advisory::factory()->create();
 
-    $listAdvisories = Livewire::test(ListAdvisories::class)->instance();
-    assert($listAdvisories instanceof ListAdvisories);
-
-    $url = $listAdvisories
+    $url = Livewire::test(ListAdvisories::class)
+        ->instance()
         ->getTable()
         ->getRecordUrl($advisory);
 
@@ -184,10 +182,8 @@ it('does not link a row when the user cannot view the advisory', function (): vo
 
     $advisory = Advisory::factory()->create();
 
-    $listAdvisories = Livewire::test(ListAdvisories::class)->instance();
-    assert($listAdvisories instanceof ListAdvisories);
-
-    $url = $listAdvisories
+    $url = Livewire::test(ListAdvisories::class)
+        ->instance()
         ->getTable()
         ->getRecordUrl($advisory);
 
@@ -205,10 +201,8 @@ it('renders the severity column as a badge using the severity color', function (
         ->for(AdvisorySeverity::factory()->color(Color::Red), 'severity')
         ->create();
 
-    $listAdvisories = Livewire::test(ListAdvisories::class)->instance();
-    assert($listAdvisories instanceof ListAdvisories);
-
-    $column = $listAdvisories
+    $column = Livewire::test(ListAdvisories::class)
+        ->instance()
         ->getTable()
         ->getColumn('severity.name')
         ->record($advisory);

@@ -799,12 +799,11 @@ it('eager loads the milestone relation instead of lazy loading it per card', fun
         'project_milestone_id' => $milestone->getKey(),
     ]);
 
-    $pipelineEntryKanban = Livewire::test(PipelineEntryKanban::class, ['pipeline' => $pipeline])
+    $component = Livewire::test(PipelineEntryKanban::class, ['pipeline' => $pipeline])
         ->assertSee($milestone->title)
         ->instance();
-    assert($pipelineEntryKanban instanceof PipelineEntryKanban);
 
-    $entries = $pipelineEntryKanban->getPipelineEntries()->flatten(1);
+    $entries = $component->getPipelineEntries()->flatten(1);
 
     expect($entries)->toHaveCount(3)
         ->and($entries->every(fn (PipelineEntry $entry): bool => $entry->relationLoaded('milestone')))->toBeTrue();

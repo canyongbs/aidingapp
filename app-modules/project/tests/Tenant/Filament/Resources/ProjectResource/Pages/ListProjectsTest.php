@@ -713,10 +713,8 @@ it('shows the same managers on the list as the project dashboard', function (): 
         ->hasAttached($department, relationship: 'managerDepartments')
         ->create();
 
-    $projectAccessWidget = Livewire::test(ProjectAccessWidget::class, ['record' => $project])->instance();
-    assert($projectAccessWidget instanceof ProjectAccessWidget);
-
-    $dashboardManagerAvatarUrls = $projectAccessWidget
+    $dashboardManagerAvatarUrls = Livewire::test(ProjectAccessWidget::class, ['record' => $project])
+        ->instance()
         ->managers()
         ->map(fn (User $manager): string => ProjectManagersColumn::getAvatarUrl($manager))
         ->sort()
@@ -762,10 +760,9 @@ it('shows the same progress on the list as the project dashboard', function (): 
         )
         ->create();
 
-    $projectDashboardHeaderWidget = Livewire::test(ProjectDashboardHeaderWidget::class, ['record' => $project])->instance();
-    assert($projectDashboardHeaderWidget instanceof ProjectDashboardHeaderWidget);
-
-    $dashboardProgress = $projectDashboardHeaderWidget->getProgress();
+    $dashboardProgress = Livewire::test(ProjectDashboardHeaderWidget::class, ['record' => $project])
+        ->instance()
+        ->getProgress();
 
     expect($dashboardProgress)->toBe(25);
 

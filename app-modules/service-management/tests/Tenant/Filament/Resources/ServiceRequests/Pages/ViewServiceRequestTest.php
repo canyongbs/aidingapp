@@ -130,10 +130,7 @@ test('The correct details are displayed on the ViewServiceRequest page', functio
         'close_details' => $serviceRequest->close_details,
     ];
 
-    $viewServiceRequest = $component->instance();
-    assert($viewServiceRequest instanceof ViewServiceRequest);
-
-    expect(\Tests\infolistState($viewServiceRequest, array_keys($expected)))->toEqual($expected)
+    expect(\Tests\infolistState($component->instance(), array_keys($expected)))->toEqual($expected)
         ->and(\Tests\htmlText($component->html(), '//section/header'))->toContain($serviceRequest->priority->type->name);
 });
 
@@ -150,10 +147,7 @@ test('the customer contact organization is displayed when the contact has an org
 
     $component = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
         ->assertSuccessful();
-    $viewServiceRequest = $component->instance();
-    assert($viewServiceRequest instanceof ViewServiceRequest);
-
-    $state = \Tests\infolistState($viewServiceRequest, ['respondent']);
+    $state = \Tests\infolistState($component->instance(), ['respondent']);
 
     expect(\Tests\htmlText((string) $state['respondent'], '//body'))
         ->toContain('Acme University', 'Employee')
@@ -168,10 +162,7 @@ test('the customer contact organization is withheld when the contact has no orga
 
     $component = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
         ->assertSuccessful();
-    $viewServiceRequest = $component->instance();
-    assert($viewServiceRequest instanceof ViewServiceRequest);
-
-    $state = \Tests\infolistState($viewServiceRequest, ['respondent']);
+    $state = \Tests\infolistState($component->instance(), ['respondent']);
 
     expect(\Tests\htmlText((string) $state['respondent'], '//body'))->not()->toContain('Unaffiliated');
 });
@@ -202,10 +193,7 @@ test('the status, priority, and type still display and remain editable when soft
         ->assertActionVisible(TestAction::make('editStatus')->schemaComponent('status.name'))
         ->assertActionVisible(TestAction::make('editPriority')->schemaComponent('priority.name'));
 
-    $viewServiceRequest = $component->instance();
-    assert($viewServiceRequest instanceof ViewServiceRequest);
-
-    expect(\Tests\infolistState($viewServiceRequest, ['status.name', 'priority.name']))
+    expect(\Tests\infolistState($component->instance(), ['status.name', 'priority.name']))
         ->toBe(['status.name' => $status->name, 'priority.name' => $priority->name])
         ->and(\Tests\htmlText($component->html(), '//section/header'))->toContain($serviceRequestType->name);
 });
@@ -215,14 +203,11 @@ test('The Description entry has Markdown rendering enabled on the underlying com
 
     asSuperAdmin();
 
-    $viewServiceRequest = Livewire::test(ViewServiceRequest::class, [
+    $descriptionEntry = Livewire::test(ViewServiceRequest::class, [
         'record' => $serviceRequest->getRouteKey(),
     ])
         ->assertSuccessful()
-        ->instance();
-    assert($viewServiceRequest instanceof ViewServiceRequest);
-
-    $descriptionEntry = $viewServiceRequest
+        ->instance()
         ->getSchema('infolist')
         ->getComponent(fn ($component): bool => $component instanceof TextEntry && $component->getName() === 'close_details');
 
@@ -520,20 +505,14 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $component = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()]);
 
-        $viewServiceRequest = $component->instance();
-        assert($viewServiceRequest instanceof ViewServiceRequest);
-
-        expect(\Tests\infolistState($viewServiceRequest, ['status.name']))
+        expect(\Tests\infolistState($component->instance(), ['status.name']))
             ->toEqual(['status.name' => $serviceRequest->status->name]);
 
         $serviceRequest->update(['status_id' => $newStatus->getKey()]);
 
         $component->dispatch('service-request-status-changed');
 
-        $viewServiceRequest = $component->instance();
-        assert($viewServiceRequest instanceof ViewServiceRequest);
-
-        expect(\Tests\infolistState($viewServiceRequest, ['status.name']))
+        expect(\Tests\infolistState($component->instance(), ['status.name']))
             ->toEqual(['status.name' => $newStatus->name]);
     });
 
@@ -1104,10 +1083,7 @@ describe('feedback tab', function () use ($serviceRequestWithFeedbackCollection)
             ->set('tab', ServiceRequestTab::Feedback->value)
             ->assertSuccessful();
 
-        $viewServiceRequest = $component->instance();
-        assert($viewServiceRequest instanceof ViewServiceRequest);
-
-        $state = \Tests\infolistState($viewServiceRequest, ['feedback_notice']);
+        $state = \Tests\infolistState($component->instance(), ['feedback_notice']);
 
         expect($state['feedback_notice'])->toContain('Feedback survey was sent at')
             ->not()->toContain('Feedback survey reminder sent at');
@@ -1125,10 +1101,7 @@ describe('feedback tab', function () use ($serviceRequestWithFeedbackCollection)
             ->set('tab', ServiceRequestTab::Feedback->value)
             ->assertSuccessful();
 
-        $viewServiceRequest = $component->instance();
-        assert($viewServiceRequest instanceof ViewServiceRequest);
-
-        $state = \Tests\infolistState($viewServiceRequest, ['feedback_notice']);
+        $state = \Tests\infolistState($component->instance(), ['feedback_notice']);
 
         expect($state['feedback_notice'])->toContain('Feedback survey was sent at', 'Feedback survey reminder sent at');
     });
