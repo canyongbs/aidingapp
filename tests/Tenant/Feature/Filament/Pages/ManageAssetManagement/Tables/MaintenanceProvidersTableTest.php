@@ -73,7 +73,7 @@ it('hides maintenance provider create, edit, and delete actions for a view-only 
         ->assertActionHidden(TestAction::make('delete')->table($provider));
 });
 
-  it('shows maintenance provider create, view, edit, and delete actions for a user with matching permissions', function (): void {
+it('shows maintenance provider create, view, edit, and delete actions for a user with matching permissions', function (): void {
     $provider = MaintenanceProvider::factory()->create();
 
     $user = User::factory()->create();
@@ -82,14 +82,14 @@ it('hides maintenance provider create, edit, and delete actions for a view-only 
     actingAs($user);
 
     Livewire::test(MaintenanceProvidersTable::class)
-      ->assertActionVisible(TestAction::make('create')->table())
-      ->assertActionVisible(TestAction::make('view')->table($provider))
-      ->assertActionVisible(TestAction::make('edit')->table($provider))
-      ->assertActionVisible(TestAction::make('delete')->table($provider))
-      ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-  });
+        ->assertActionVisible(TestAction::make('create')->table())
+        ->assertActionVisible(TestAction::make('view')->table($provider))
+        ->assertActionVisible(TestAction::make('edit')->table($provider))
+        ->assertActionVisible(TestAction::make('delete')->table($provider))
+        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+});
 
-  it('hides maintenance provider view, create, edit, and delete actions when their permissions are missing', function (): void {
+it('hides maintenance provider view, create, edit, and delete actions when their permissions are missing', function (): void {
     $provider = MaintenanceProvider::factory()->create();
 
     $user = User::factory()->create();
@@ -98,9 +98,9 @@ it('hides maintenance provider create, edit, and delete actions for a view-only 
     actingAs($user);
 
     Livewire::test(MaintenanceProvidersTable::class)
-      ->assertActionHidden(TestAction::make('view')->table($provider))
-      ->assertActionHidden(TestAction::make('create')->table())
-      ->assertActionHidden(TestAction::make('edit')->table($provider))
-      ->assertActionHidden(TestAction::make('delete')->table($provider))
-      ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-  });
+        ->assertActionHidden(TestAction::make('view')->table($provider))
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('edit')->table($provider))
+        ->assertActionHidden(TestAction::make('delete')->table($provider))
+        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+});
