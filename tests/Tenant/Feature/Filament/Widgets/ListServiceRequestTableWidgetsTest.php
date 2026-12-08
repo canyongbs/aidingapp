@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestAssignment;
@@ -49,8 +50,14 @@ it('searches the assigned to column by full name, including a quoted phrase', fu
 
     $openStatus = ServiceRequestStatus::factory()->state(['classification' => SystemServiceRequestClassification::Open])->create();
 
-    $matching = ServiceRequest::factory()->state(['status_id' => $openStatus->getKey()])->create();
-    $other = ServiceRequest::factory()->state(['status_id' => $openStatus->getKey()])->create();
+    $matching = ServiceRequest::factory()
+        ->for(Contact::factory()->state(['first_name' => 'Casey', 'last_name' => 'Brown', 'full_name' => 'Casey Brown']), 'respondent')
+        ->state(['status_id' => $openStatus->getKey()])
+        ->create();
+    $other = ServiceRequest::factory()
+        ->for(Contact::factory()->state(['first_name' => 'Morgan', 'last_name' => 'Davis', 'full_name' => 'Morgan Davis']), 'respondent')
+        ->state(['status_id' => $openStatus->getKey()])
+        ->create();
 
     foreach ([[$matching, 'Avery', 'Smith'], [$other, 'Jordan', 'Lee']] as [$serviceRequest, $firstName, $lastName]) {
         $assignee = User::factory()->create(['first_name' => $firstName, 'last_name' => $lastName]);
