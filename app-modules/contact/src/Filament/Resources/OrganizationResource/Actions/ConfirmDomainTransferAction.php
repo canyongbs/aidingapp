@@ -43,21 +43,23 @@ use Illuminate\Contracts\View\View;
 class ConfirmDomainTransferAction
 {
     /**
-     * Expects the conflicting domains as its `conflicts` argument.
+     * The dialog reads the conflicts from the page each time it renders, because Filament can keep using the action
+     * instance it resolved when the dialog first opened, which would show a list that is out of date.
      *
      * @param Closure(): string $getOrganizationName
+     * @param Closure(): array<int, array{domain: string, organization_id: string, organization_name: string, is_archived: bool}> $getConflicts
      * @param Closure(): bool $save Saves the organization after the user confirmed, returning false when the conflicts changed and need confirming again.
      */
-    public static function make(Closure $getOrganizationName, Closure $save): Action
+    public static function make(Closure $getOrganizationName, Closure $getConflicts, Closure $save): Action
     {
         return Action::make('confirmDomainTransfer')
             ->requiresConfirmation()
-            ->modalHeading(fn (array $arguments): string => count($arguments['conflicts'] ?? []) > 1 ? 'Reassign Domains?' : 'Reassign Domain?')
-            ->modalDescription(fn (array $arguments): string => count($arguments['conflicts'] ?? []) > 1
+            ->modalHeading(fn (): string => count($getConflicts()) > 1 ? 'Reassign Domains?' : 'Reassign Domain?')
+            ->modalDescription(fn (): string => count($getConflicts()) > 1
                 ? 'The following domains are already assigned to other organizations:'
                 : 'This domain is already assigned to another organization:')
-            ->modalContent(fn (array $arguments): View => view('contact::filament.resources.organization-resource.actions.confirm-domain-transfer', [
-                'conflicts' => $arguments['conflicts'] ?? [],
+            ->modalContent(fn (): View => view('contact::filament.resources.organization-resource.actions.confirm-domain-transfer', [
+                'conflicts' => $getConflicts(),
                 'organizationName' => $getOrganizationName(),
             ]))
             ->modalSubmitActionLabel('Reassign and Save')

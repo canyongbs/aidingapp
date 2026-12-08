@@ -254,7 +254,8 @@ it('asks again with the current domains when they changed before the move was co
         ->assertActionMounted(TestAction::make('confirmDomainTransfer')->arguments(['conflicts' => [
             ['domain' => 'shared.edu', 'organization_id' => $newHolder->getKey(), 'organization_name' => 'Second College', 'is_archived' => false],
         ]]))
-        ->assertMountedActionModalSee('Second College');
+        ->assertSeeHtml('<span>Second College</span>')
+        ->assertDontSeeHtml('<span>First College</span>');
 
     expect($organization->refresh()->domains)->toBe([['domain' => 'mine.edu']])
         ->and($newHolder->refresh()->domains)->toBe([['domain' => 'shared.edu']]);
