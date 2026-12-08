@@ -26,6 +26,7 @@ metadata:
 ## Maintain the allowlist
 
 - Keep the API permission allowlist and its focused regression test aligned with the permissions required by the supported authenticated API endpoints. The current cleanup allowlist is in `database/migrations/2026_12_07_234802_seed_permissions_prune_unused_api_permissions.php`.
+- Maintain the final expected API permission set in `app-modules/authorization/tests/Tenant/Unit/ApiPermissionAllowlistTest.php`. This test must run against a tenant after the full migration history so it catches unsupported permissions introduced by later seed migrations.
 - When changing API endpoints or their authorization, review both additions and removals from the allowlist. Do not retain a permission solely because it exists in the web guard or because an unused policy method declares it.
 - Do not edit a permanent migration after it has shipped. For a later API feature, add only the required API permissions through a new permission migration and update the focused test that asserts the API permission set.
 - When removing API permissions, leave web-guard records intact and account for existing assignments and the permission cache.
@@ -33,5 +34,5 @@ metadata:
 ## Verify
 
 - Confirm the allowlist matches endpoint authorization, not merely permission groups or policy declarations.
-- Run focused permission migration and affected API authorization tests. In API tests, use `Tests\actingAsApiUser()` rather than mocking a Sanctum token.
+- Run `app-modules/authorization/tests/Tenant/Unit/ApiPermissionAllowlistTest.php` and affected API authorization tests. In API tests, use `Tests\actingAsApiUser()` rather than mocking a Sanctum token.
 - Keep the Bruno collection synchronized when API routes change, following `.ai/rules/api.md`.
