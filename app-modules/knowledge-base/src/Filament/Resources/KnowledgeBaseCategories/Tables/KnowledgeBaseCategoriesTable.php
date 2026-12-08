@@ -67,6 +67,7 @@ class KnowledgeBaseCategoriesTable
                     ->tooltip(fn (?string $state): ?string => filled($state) ? (string) str($state)->after('heroicon-o-')->headline() : null),
             ])
             ->defaultSort('sort')
-            ->reorderable('sort');
+            ->reorderable('sort')
+            ->authorizeReorder(fn (): bool => KnowledgeBaseCategoryResource::canReorder());
     }
 }

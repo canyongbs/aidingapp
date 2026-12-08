@@ -99,6 +99,19 @@ it('can bulk delete categories', function (): void {
     $categories->each(fn (KnowledgeBaseCategory $category) => assertSoftDeleted($category));
 });
 
+it('can reorder categories', function (): void {
+    asSuperAdmin();
+
+    $first = KnowledgeBaseCategory::factory()->create(['sort' => 1]);
+    $second = KnowledgeBaseCategory::factory()->create(['sort' => 2]);
+
+    Livewire::test(KnowledgeBaseCategoriesTable::class)
+        ->call('reorderTable', [$second->getKey(), $first->getKey()]);
+
+    expect($second->refresh()->sort)->toBe(1)
+        ->and($first->refresh()->sort)->toBe(2);
+});
+
 describe('authorization', function (): void {
     it('denies access to the table without the `settings.view-any` permission', function (): void {
         actingAs(User::factory()->create());
@@ -195,6 +208,38 @@ describe('authorization', function (): void {
             ->call('callMountedAction');
 
         $categories->each(fn (KnowledgeBaseCategory $category) => assertSoftDeleted($category));
+    });
+
+    it('does not reorder categories for a user without the `settings.*.update` permission', function (): void {
+        $first = KnowledgeBaseCategory::factory()->create(['sort' => 1]);
+        $second = KnowledgeBaseCategory::factory()->create(['sort' => 2]);
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any', 'settings.*.view');
+
+        actingAs($user);
+
+        Livewire::test(KnowledgeBaseCategoriesTable::class)
+            ->call('reorderTable', [$second->getKey(), $first->getKey()]);
+
+        expect($first->refresh()->sort)->toBe(1)
+            ->and($second->refresh()->sort)->toBe(2);
+    });
+
+    it('reorders categories for a user with the `settings.*.update` permission', function (): void {
+        $first = KnowledgeBaseCategory::factory()->create(['sort' => 1]);
+        $second = KnowledgeBaseCategory::factory()->create(['sort' => 2]);
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any', 'settings.*.view', 'settings.*.update');
+
+        actingAs($user);
+
+        Livewire::test(KnowledgeBaseCategoriesTable::class)
+            ->call('reorderTable', [$second->getKey(), $first->getKey()]);
+
+        expect($second->refresh()->sort)->toBe(1)
+            ->and($first->refresh()->sort)->toBe(2);
     });
 
     it('only shows the create action to a user with the `settings.create` permission', function (): void {
