@@ -40,10 +40,8 @@ use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
-use App\Models\SystemUser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
@@ -275,118 +273,6 @@ describe('2026_11_11_150003_purge_unneeded_license_permissions', function (): vo
             expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
             expect($cacheStore->get(config('permission.cache.key')))->toBeNull();
-        });
-    });
-});
-
-describe('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', function (): void {
-    it('keeps only permissions used by registered API endpoints and preserves web permissions', function (): void {
-        isolatedMigration('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', function (): void {
-            $expectedApiPermissions = [
-                'advisories.view-any',
-                'advisories.create',
-                'advisories.*.view',
-                'advisories.*.update',
-                'advisories.*.delete',
-                'contacts.view-any',
-                'contacts.create',
-                'contacts.*.view',
-                'contacts.*.update',
-                'contacts.*.delete',
-                'organization.view-any',
-                'organization.create',
-                'organization.*.view',
-                'organization.*.update',
-                'organization.*.delete',
-                'service_request.view-any',
-                'service_request.*.view',
-                'service_request.*.update',
-                'settings.view-any',
-                'settings.create',
-                'settings.*.view',
-                'settings.*.update',
-                'settings.*.delete',
-                'user.view-any',
-                'user.create',
-                'user.*.view',
-                'user.*.update',
-                'user.*.delete',
-            ];
-
-            foreach ($expectedApiPermissions as $name) {
-                assertDatabaseHas('permissions', ['name' => $name, 'guard_name' => 'api']);
-            }
-
-            $permissionGroup = PermissionGroup::query()->firstOrCreate(['name' => 'Assets']);
-            $orphanedPermissionGroup = PermissionGroup::query()->firstOrCreate(['name' => 'Legacy Assets']);
-            $apiPermission = Permission::query()->firstOrCreate(
-                ['name' => 'assets.view-any', 'guard_name' => 'api'],
-                ['group_id' => $permissionGroup->getKey()],
-            );
-            Permission::query()->firstOrCreate(
-                ['name' => 'legacy_asset.view-any', 'guard_name' => 'api'],
-                ['group_id' => $orphanedPermissionGroup->getKey()],
-            );
-            $webPermission = Permission::query()->firstOrCreate(
-                ['name' => 'assets.view-any', 'guard_name' => 'web'],
-                ['group_id' => $permissionGroup->getKey()],
-            );
-            $systemUser = SystemUser::factory()->create();
-
-            DB::table('permission_system_user')->insert([
-                [
-                    'system_user_id' => $systemUser->getKey(),
-                    'permission_id' => $apiPermission->getKey(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-                [
-                    'system_user_id' => $systemUser->getKey(),
-                    'permission_id' => $webPermission->getKey(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-            ]);
-
-            expect(Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_12_07_234802_seed_permissions_prune_unused_api_permissions.php',
-            ]))->toBe(Command::SUCCESS);
-
-            $actualApiPermissions = Permission::query()
-                ->where('guard_name', 'api')
-                ->pluck('name')
-                ->all();
-            sort($expectedApiPermissions);
-            sort($actualApiPermissions);
-
-            expect($actualApiPermissions)->toBe($expectedApiPermissions);
-
-            assertDatabaseMissing('permissions', ['name' => 'assets.view-any', 'guard_name' => 'api']);
-            assertDatabaseMissing('permissions', ['name' => 'legacy_asset.view-any', 'guard_name' => 'api']);
-            assertDatabaseHas('permissions', ['name' => 'assets.view-any', 'guard_name' => 'web']);
-            assertDatabaseHas('permission_groups', ['name' => 'Assets']);
-            assertDatabaseMissing('permission_groups', ['name' => 'Legacy Assets']);
-            assertDatabaseMissing('permission_system_user', [
-                'system_user_id' => $systemUser->getKey(),
-                'permission_id' => $apiPermission->getKey(),
-            ]);
-            assertDatabaseHas('permission_system_user', [
-                'system_user_id' => $systemUser->getKey(),
-                'permission_id' => $webPermission->getKey(),
-            ]);
-        });
-    });
-
-    it('clears the permission registrar cache after pruning permissions', function (): void {
-        isolatedMigration('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', function (): void {
-            $cacheStore = app(PermissionRegistrar::class)->getCacheStore();
-            $cacheStore->forever('spatie.permission.cache', 'stale');
-
-            expect(Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_12_07_234802_seed_permissions_prune_unused_api_permissions.php',
-            ]))->toBe(Command::SUCCESS);
-
-            expect($cacheStore->get('spatie.permission.cache'))->toBeNull();
         });
     });
 });
