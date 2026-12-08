@@ -57,45 +57,12 @@ it('can list advisory severities', function (): void {
     $records = AdvisorySeverity::factory()->count(5)->create();
 
     Livewire::test(AdvisorySeveritiesTableWidget::class)
+        ->assertSuccessful()
         ->assertCountTableRecords(5)
-        ->assertCanSeeTableRecords($records)
-        ->assertSuccessful();
+        ->assertCanSeeTableRecords($records);
 });
 
-it('bulk deletes advisory severities', function (): void {
-    $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
-
-    actingAs($user);
-
-    $advisorySeverities = AdvisorySeverity::factory()->count(10)->create();
-
-    Livewire::test(AdvisorySeveritiesTableWidget::class)
-        ->callTableBulkAction(DeleteBulkAction::class, $advisorySeverities);
-
-    foreach ($advisorySeverities as $advisorySeverity) {
-        assertSoftDeleted($advisorySeverity);
-    }
-});
-
-it('prevents bulk deletion when severities have associated advisories', function (): void {
-    $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
-
-    actingAs($user);
-
-    $advisorySeverities = AdvisorySeverity::factory()
-        ->has(Advisory::factory(), 'advisories')
-        ->count(2)
-        ->create();
-
-    Livewire::test(AdvisorySeveritiesTableWidget::class)
-        ->callTableBulkAction(DeleteBulkAction::class, $advisorySeverities);
-
-    foreach ($advisorySeverities as $advisorySeverity) {
-        assertNotSoftDeleted($advisorySeverity);
-    }
-});
-
-it('reorders severities with update permission', function (): void {
+it('can reorder advisory severities', function (): void {
     $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.update');
 
     actingAs($user);
@@ -110,22 +77,49 @@ it('reorders severities with update permission', function (): void {
         ->and($critical->refresh()->sort)->toBe(2);
 });
 
-it('does not reorder severities without update permission', function (): void {
-    $user = User::factory()->create()->givePermissionTo('settings.view-any');
+describe('deletion', function (): void {
+    it('bulk deletes advisory severities', function (): void {
+        $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
 
-    actingAs($user);
+        actingAs($user);
 
-    $critical = AdvisorySeverity::factory()->create(['sort' => 1]);
-    $minor = AdvisorySeverity::factory()->create(['sort' => 2]);
+        $advisorySeverities = AdvisorySeverity::factory()->count(10)->create();
 
-    Livewire::test(AdvisorySeveritiesTableWidget::class)
-        ->call('reorderTable', [$minor->getKey(), $critical->getKey()]);
+        Livewire::test(AdvisorySeveritiesTableWidget::class)
+            ->callTableBulkAction(DeleteBulkAction::class, $advisorySeverities);
 
-    expect($minor->refresh()->sort)->toBe(2)
-        ->and($critical->refresh()->sort)->toBe(1);
+        foreach ($advisorySeverities as $advisorySeverity) {
+            assertSoftDeleted($advisorySeverity);
+        }
+    });
+
+    it('does not bulk delete advisory severities that have advisories', function (): void {
+        $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
+
+        actingAs($user);
+
+        $advisorySeverities = AdvisorySeverity::factory()
+            ->has(Advisory::factory(), 'advisories')
+            ->count(2)
+            ->create();
+
+        Livewire::test(AdvisorySeveritiesTableWidget::class)
+            ->callTableBulkAction(DeleteBulkAction::class, $advisorySeverities);
+
+        foreach ($advisorySeverities as $advisorySeverity) {
+            assertNotSoftDeleted($advisorySeverity);
+        }
+    });
 });
 
 describe('authorization', function (): void {
+    it('denies access to the widget without the `settings.view-any` permission', function (): void {
+        actingAs(User::factory()->create());
+
+        Livewire::test(AdvisorySeveritiesTableWidget::class)
+            ->assertForbidden();
+    });
+
     it('hides create, edit, and bulk delete actions for a view-only user', function (): void {
         $record = AdvisorySeverity::factory()->create();
 
@@ -138,6 +132,21 @@ describe('authorization', function (): void {
             ->assertActionVisible(TestAction::make('view')->table($record))
             ->assertActionHidden(TestAction::make('edit')->table($record))
             ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+    });
+
+    it('does not reorder advisory severities without the `settings.*.update` permission', function (): void {
+        $user = User::factory()->create()->givePermissionTo('settings.view-any');
+
+        actingAs($user);
+
+        $critical = AdvisorySeverity::factory()->create(['sort' => 1]);
+        $minor = AdvisorySeverity::factory()->create(['sort' => 2]);
+
+        Livewire::test(AdvisorySeveritiesTableWidget::class)
+            ->call('reorderTable', [$minor->getKey(), $critical->getKey()]);
+
+        expect($minor->refresh()->sort)->toBe(2)
+            ->and($critical->refresh()->sort)->toBe(1);
     });
 
     it('rejects unauthorized create and edit page access and delete abilities', function (): void {

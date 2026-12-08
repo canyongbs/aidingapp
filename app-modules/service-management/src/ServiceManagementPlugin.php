@@ -36,6 +36,8 @@
 
 namespace AidingApp\ServiceManagement;
 
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisorySeveritiesTableWidget;
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisoryStatusesTableWidget;
 use AidingApp\ServiceManagement\Filament\Widgets\ServiceRequestMediaTable;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
@@ -58,6 +60,8 @@ class ServiceManagementPlugin implements Plugin
                 for: 'AidingApp\\ServiceManagement\\Filament\\Pages'
             )
             ->livewireComponents([
+                AdvisorySeveritiesTableWidget::class,
+                AdvisoryStatusesTableWidget::class,
                 ServiceRequestMediaTable::class,
             ]);
     }

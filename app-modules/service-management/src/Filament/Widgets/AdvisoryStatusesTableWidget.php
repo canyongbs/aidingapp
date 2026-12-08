@@ -36,16 +36,21 @@
 
 namespace AidingApp\ServiceManagement\Filament\Widgets;
 
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Tables\AdvisoryStatusesTable;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
 class AdvisoryStatusesTableWidget extends TableWidget
 {
-    protected static ?string $heading = null;
+    public static function canView(): bool
+    {
+        return AdvisoryStatusResource::canViewAny();
+    }
 
     public function table(Table $table): Table
     {
-        return AdvisoryStatusesTable::configure($table);
+        return AdvisoryStatusesTable::configure($table)
+            ->heading(null);
     }
 }

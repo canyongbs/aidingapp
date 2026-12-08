@@ -57,46 +57,55 @@ it('can list advisory statuses', function (): void {
     $records = AdvisoryStatus::factory()->count(5)->create();
 
     Livewire::test(AdvisoryStatusesTableWidget::class)
+        ->assertSuccessful()
         ->assertCountTableRecords(5)
-        ->assertCanSeeTableRecords($records)
-        ->assertSuccessful();
+        ->assertCanSeeTableRecords($records);
 });
 
-it('bulk deletes advisory statuses', function (): void {
-    $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
+describe('deletion', function (): void {
+    it('bulk deletes advisory statuses', function (): void {
+        $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
 
-    actingAs($user);
+        actingAs($user);
 
-    $advisoryStatuses = AdvisoryStatus::factory()->count(10)->create();
+        $advisoryStatuses = AdvisoryStatus::factory()->count(10)->create();
 
-    Livewire::test(AdvisoryStatusesTableWidget::class)
-        ->callTableBulkAction(DeleteBulkAction::class, $advisoryStatuses);
+        Livewire::test(AdvisoryStatusesTableWidget::class)
+            ->callTableBulkAction(DeleteBulkAction::class, $advisoryStatuses);
 
-    foreach ($advisoryStatuses as $advisoryStatus) {
-        assertSoftDeleted($advisoryStatus);
-    }
-});
+        foreach ($advisoryStatuses as $advisoryStatus) {
+            assertSoftDeleted($advisoryStatus);
+        }
+    });
 
-it('prevents bulk deletion when statuses have associated advisories', function (): void {
-    $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
+    it('does not bulk delete advisory statuses that have advisories', function (): void {
+        $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');
 
-    actingAs($user);
+        actingAs($user);
 
-    $advisoryStatuses = AdvisoryStatus::factory()
-        ->has(Advisory::factory(), 'advisories')
-        ->count(2)
-        ->create();
+        $advisoryStatuses = AdvisoryStatus::factory()
+            ->has(Advisory::factory(), 'advisories')
+            ->count(2)
+            ->create();
 
-    Livewire::test(AdvisoryStatusesTableWidget::class)
-        ->callTableBulkAction(DeleteBulkAction::class, $advisoryStatuses);
+        Livewire::test(AdvisoryStatusesTableWidget::class)
+            ->callTableBulkAction(DeleteBulkAction::class, $advisoryStatuses);
 
-    foreach ($advisoryStatuses as $advisoryStatus) {
-        assertNotSoftDeleted($advisoryStatus);
-    }
+        foreach ($advisoryStatuses as $advisoryStatus) {
+            assertNotSoftDeleted($advisoryStatus);
+        }
+    });
 });
 
 describe('authorization', function (): void {
-    it('hides create, view, edit, and bulk delete actions for a view-only user', function (): void {
+    it('denies access to the widget without the `settings.view-any` permission', function (): void {
+        actingAs(User::factory()->create());
+
+        Livewire::test(AdvisoryStatusesTableWidget::class)
+            ->assertForbidden();
+    });
+
+    it('hides create, edit, and bulk delete actions for a view-only user', function (): void {
         $record = AdvisoryStatus::factory()->create();
 
         $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.view');

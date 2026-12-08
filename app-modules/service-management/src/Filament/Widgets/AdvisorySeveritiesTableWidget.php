@@ -43,8 +43,6 @@ use Filament\Widgets\TableWidget;
 
 class AdvisorySeveritiesTableWidget extends TableWidget
 {
-    protected static ?string $heading = null;
-
     public static function canView(): bool
     {
         return AdvisorySeverityResource::canViewAny();
@@ -52,6 +50,7 @@ class AdvisorySeveritiesTableWidget extends TableWidget
 
     public function table(Table $table): Table
     {
-        return AdvisorySeveritiesTable::configure($table);
+        return AdvisorySeveritiesTable::configure($table)
+            ->heading(null);
     }
 }
