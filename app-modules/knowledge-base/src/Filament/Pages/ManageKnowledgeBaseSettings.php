@@ -179,7 +179,7 @@ class ManageKnowledgeBaseSettings extends Page
                         ->label('Save')
                         ->submit($submitHandler)
                         ->visible(fn (): bool => $this->canUpdate()),
-                ]),
+                ])->key($submitHandler . 'Actions'),
             ]);
     }
 

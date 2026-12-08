@@ -46,6 +46,7 @@ use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
 use App\Filament\Resources\Tags\TagResource;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -224,6 +225,28 @@ describe('authorization', function (): void {
         Livewire::withQueryParams(['tab' => 'portal'])
             ->test(ManageKnowledgeBaseSettings::class)
             ->assertFormFieldIsDisabled('category_tab_order', 'portalForm');
+    });
+
+    it('shows the portal save action to a user with the `settings.*.update` permission', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any', 'settings.*.update');
+
+        actingAs($user);
+
+        Livewire::withQueryParams(['tab' => 'portal'])
+            ->test(ManageKnowledgeBaseSettings::class)
+            ->assertActionVisible(TestAction::make('savePortal')->schemaComponent('portal.savePortalActions', schema: 'content'));
+    });
+
+    it('hides the portal save action from a user without the `settings.*.update` permission', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
+
+        actingAs($user);
+
+        Livewire::withQueryParams(['tab' => 'portal'])
+            ->test(ManageKnowledgeBaseSettings::class)
+            ->assertActionDoesNotExist(TestAction::make('savePortal')->schemaComponent('portal.savePortalActions', schema: 'content'));
     });
 
     it('does not save the portal settings without the `settings.*.update` permission', function (): void {
