@@ -37,99 +37,151 @@
 use AidingApp\ServiceManagement\Filament\Pages\ManageAdvisories;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisorySeveritiesTableWidget;
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisoryStatusesTableWidget;
 use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Dom\HTMLDocument;
+use Dom\Node;
+use Dom\XPath;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('renders the severities and statuses tabs', function (): void {
+$getTabLabels = function (string $html): array {
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $tabs = (new XPath($document))->query('(//*[contains(concat(" ", normalize-space(@class), " "), " fi-tabs ")])[1]//*[@role="tab"]');
+
+    return array_map(fn (Node $tab): string => trim($tab->textContent), iterator_to_array($tabs));
+};
+
+// Both tabs are gated by the same permission, so hiding one needs its policy to deny it directly.
+$hideStatusesTab = function (): void {
+    Gate::before(fn (User $user, string $ability, array $arguments): ?bool => (($ability === 'viewAny') && (($arguments[0] ?? null) === AdvisoryStatus::class)) ? false : null);
+};
+
+it('can render the manage advisories page', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('settings.view-any');
 
     actingAs($user);
 
-    $response = get(ManageAdvisories::getUrl())
-        ->assertSuccessful();
-
-    expect($response->getContent())
-        ->toContain('role="tab"')
-        ->toContain('Severities')
-        ->toContain('Statuses');
+    get(ManageAdvisories::getUrl())
+        ->assertSuccessful()
+        ->assertSeeLivewire(AdvisorySeveritiesTableWidget::class)
+        ->assertDontSeeLivewire(AdvisoryStatusesTableWidget::class);
 });
 
-it('falls back to the first visible tab when the requested tab is unknown', function (): void {
+it('renders the table of the requested tab', function (string $tab, string $table, string $otherTable): void {
     $user = User::factory()->create();
     $user->givePermissionTo('settings.view-any');
 
     actingAs($user);
 
-    Livewire::withQueryParams(['tab' => 'unknown'])
-        ->test(ManageAdvisories::class)
-        ->assertSet('activeTab', 'severities');
+    get(ManageAdvisories::getUrl(['tab' => $tab]))
+        ->assertSuccessful()
+        ->assertSeeLivewire($table)
+        ->assertDontSeeLivewire($otherTable);
+})->with([
+    'severities' => ['severities', AdvisorySeveritiesTableWidget::class, AdvisoryStatusesTableWidget::class],
+    'statuses' => ['statuses', AdvisoryStatusesTableWidget::class, AdvisorySeveritiesTableWidget::class],
+]);
+
+it('links the advisory severities and statuses back to their tabs', function (): void {
+    expect(AdvisorySeverityResource::getIndexUrl())->toBe(ManageAdvisories::getUrl(['tab' => 'severities']))
+        ->and(AdvisoryStatusResource::getIndexUrl())->toBe(ManageAdvisories::getUrl(['tab' => 'statuses']));
 });
 
-it('falls back to the first visible tab when the requested tab is hidden', function (): void {
-    $user = User::factory()->create();
-    $user->givePermissionTo('settings.view-any');
+describe('tab visibility', function () use ($getTabLabels, $hideStatusesTab): void {
+    it('shows the severities and statuses tabs to a user who can view both', function () use ($getTabLabels): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
 
-    Gate::before(function (User $authenticatable, string $ability, array $arguments): ?bool {
-        if ($ability !== 'viewAny') {
-            return null;
-        }
+        actingAs($user);
 
-        if (($arguments[0] ?? null) === AdvisoryStatus::class) {
-            return false;
-        }
+        $component = Livewire::test(ManageAdvisories::class)
+            ->assertOk();
 
-        return null;
+        expect($getTabLabels($component->html()))->toBe(['Severities', 'Statuses']);
     });
 
-    actingAs($user);
+    it('does not show a tab the user cannot access', function () use ($getTabLabels, $hideStatusesTab): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
 
-    Livewire::withQueryParams(['tab' => 'statuses'])
-        ->test(ManageAdvisories::class)
-        ->assertSet('activeTab', 'severities');
+        actingAs($user);
+
+        $hideStatusesTab();
+
+        $component = Livewire::test(ManageAdvisories::class)
+            ->assertOk();
+
+        expect($getTabLabels($component->html()))->toBe(['Severities']);
+
+        get(ManageAdvisories::getUrl(['tab' => 'statuses']))
+            ->assertSuccessful()
+            ->assertDontSeeLivewire(AdvisoryStatusesTableWidget::class);
+    });
 });
 
-it('returns forbidden when no tab is visible', function (): void {
-    $user = User::factory()->create();
+describe('active tab fallback', function () use ($hideStatusesTab): void {
+    it('falls back to the first visible tab when the requested tab is unknown', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
 
-    actingAs($user);
+        actingAs($user);
 
-    Livewire::test(ManageAdvisories::class)->assertForbidden();
+        Livewire::withQueryParams(['tab' => 'unknown'])
+            ->test(ManageAdvisories::class)
+            ->assertSet('activeTab', 'severities');
+    });
+
+    it('falls back to the first visible tab when the requested tab is hidden', function () use ($hideStatusesTab): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
+
+        actingAs($user);
+
+        $hideStatusesTab();
+
+        Livewire::withQueryParams(['tab' => 'statuses'])
+            ->test(ManageAdvisories::class)
+            ->assertSet('activeTab', 'severities');
+    });
 });
 
-it('is forbidden when advisory management feature is disabled', function (): void {
-    $settings = app(LicenseSettings::class);
-    $settings->data->addons->advisoryManagement = false;
-    $settings->save();
+describe('authorization', function (): void {
+    it('denies access to the manage advisories page without the `settings.view-any` permission', function (): void {
+        actingAs(User::factory()->create());
 
-    $user = User::factory()->create();
-    $user->givePermissionTo('settings.view-any');
+        get(ManageAdvisories::getUrl())
+            ->assertForbidden();
+    });
 
-    actingAs($user);
+    it('denies access to the manage advisories page when the advisory management addon is disabled', function (): void {
+        $settings = app(LicenseSettings::class);
+        $settings->data->addons->advisoryManagement = false;
+        $settings->save();
 
-    get(ManageAdvisories::getUrl())->assertForbidden();
-});
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
 
-it('routes advisory resource index links to the tabbed page with query tabs', function (): void {
-    $user = User::factory()->create();
-    $user->givePermissionTo('settings.view-any');
+        actingAs($user);
 
-    actingAs($user);
+        get(ManageAdvisories::getUrl())
+            ->assertForbidden();
+    });
 
-    expect(AdvisorySeverityResource::getIndexUrl())
-        ->toBe(ManageAdvisories::getUrl(['tab' => 'severities']))
-        ->and(AdvisoryStatusResource::getIndexUrl())
-        ->toBe(ManageAdvisories::getUrl(['tab' => 'statuses']));
+    it('allows access to the manage advisories page with the `settings.view-any` permission', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
 
-    get(AdvisorySeverityResource::getUrl('index'))
-        ->assertRedirect(AdvisorySeverityResource::getIndexUrl());
+        actingAs($user);
 
-    get(AdvisoryStatusResource::getUrl('index'))
-        ->assertRedirect(AdvisoryStatusResource::getIndexUrl());
+        get(ManageAdvisories::getUrl())
+            ->assertSuccessful();
+    });
 });

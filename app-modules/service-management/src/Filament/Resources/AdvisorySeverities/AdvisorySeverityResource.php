@@ -36,10 +36,10 @@
 
 namespace AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities;
 
+use AidingApp\ServiceManagement\Enums\AdvisoriesTab;
 use AidingApp\ServiceManagement\Filament\Pages\ManageAdvisories;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\CreateAdvisorySeverity;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\EditAdvisorySeverity;
-use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\RedirectToAdvisorySeveritiesTab;
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages\ViewAdvisorySeverity;
 use AidingApp\ServiceManagement\Models\AdvisorySeverity;
 use Filament\Resources\Resource;
@@ -51,18 +51,13 @@ class AdvisorySeverityResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $navigationLabel = 'Severities';
-
     protected static ?string $label = 'Advisory Severity';
 
     protected static ?string $slug = 'advisory-severities';
 
-    protected static ?int $navigationSort = 10;
-
     public static function getPages(): array
     {
         return [
-            'index' => RedirectToAdvisorySeveritiesTab::route('/'),
             'create' => CreateAdvisorySeverity::route('/create'),
             'view' => ViewAdvisorySeverity::route('/{record}'),
             'edit' => EditAdvisorySeverity::route('/{record}/edit'),
@@ -71,6 +66,6 @@ class AdvisorySeverityResource extends Resource
 
     public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
     {
-        return ManageAdvisories::getUrl(['tab' => 'severities'], $isAbsolute, $panel, $tenant);
+        return ManageAdvisories::getUrl(['tab' => AdvisoriesTab::Severities->value], $isAbsolute, $panel, $tenant);
     }
 }

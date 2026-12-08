@@ -37,6 +37,10 @@
 namespace AidingApp\ServiceManagement\Filament\Pages;
 
 use AidingApp\ServiceManagement\Enums\AdvisoriesTab;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisorySeveritiesTableWidget;
+use AidingApp\ServiceManagement\Filament\Widgets\AdvisoryStatusesTableWidget;
 use App\Enums\NavigationGroup;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Livewire;
@@ -57,7 +61,19 @@ class ManageAdvisories extends Page
     protected static ?int $navigationSort = 50;
 
     #[Url(as: 'tab')]
-    public ?string $activeTab = AdvisoriesTab::Severities->value;
+    public string $activeTab = AdvisoriesTab::Severities->value;
+
+    /**
+     * @return string | array<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): string | array
+    {
+        return [
+            static::getRouteName(),
+            AdvisorySeverityResource::getRouteBaseName() . '.*',
+            AdvisoryStatusResource::getRouteBaseName() . '.*',
+        ];
+    }
 
     public static function canAccess(): bool
     {
@@ -67,10 +83,13 @@ class ManageAdvisories extends Page
 
     public function mount(): void
     {
-        if (! AdvisoriesTab::tryFrom($this->activeTab ?? '')?->canView()) {
-            $this->activeTab = collect(AdvisoriesTab::cases())
-                ->first(fn (AdvisoriesTab $tab): bool => $tab->canView())
-                ?->value;
+        if (! AdvisoriesTab::tryFrom($this->activeTab)?->canView()) {
+            $firstVisibleTab = collect(AdvisoriesTab::cases())
+                ->first(fn (AdvisoriesTab $tab): bool => $tab->canView());
+
+            if ($firstVisibleTab instanceof AdvisoriesTab) {
+                $this->activeTab = $firstVisibleTab->value;
+            }
         }
     }
 
@@ -81,17 +100,21 @@ class ManageAdvisories extends Page
                 Tabs::make()
                     ->livewireProperty('activeTab')
                     ->tabs([
-                        AdvisoriesTab::Severities->value => Tab::make(AdvisoriesTab::Severities->getLabel())
-                            ->visible(fn (): bool => AdvisoriesTab::Severities->canView())
+                        AdvisoriesTab::Severities->value => $this->makeTab(AdvisoriesTab::Severities)
                             ->schema([
-                                Livewire::make('AidingApp\\ServiceManagement\\Filament\\Widgets\\AdvisorySeveritiesTableWidget'),
+                                Livewire::make(AdvisorySeveritiesTableWidget::class),
                             ]),
-                        AdvisoriesTab::Statuses->value => Tab::make(AdvisoriesTab::Statuses->getLabel())
-                            ->visible(fn (): bool => AdvisoriesTab::Statuses->canView())
+                        AdvisoriesTab::Statuses->value => $this->makeTab(AdvisoriesTab::Statuses)
                             ->schema([
-                                Livewire::make('AidingApp\\ServiceManagement\\Filament\\Widgets\\AdvisoryStatusesTableWidget'),
+                                Livewire::make(AdvisoryStatusesTableWidget::class),
                             ]),
                     ]),
             ]);
+    }
+
+    protected function makeTab(AdvisoriesTab $tab): Tab
+    {
+        return Tab::make($tab->getLabel())
+            ->visible(fn (): bool => $tab->canView());
     }
 }
