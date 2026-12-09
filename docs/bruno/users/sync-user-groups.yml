@@ -17,7 +17,7 @@ http:
     type: json
     data: |-
       {
-        "group_ids": ["{{groupId}}"]
+        "groups": ["{{groupName}}"]
       }
   auth: inherit
 
@@ -31,6 +31,6 @@ settings:
   encodeUrl: true
 
 docs: |-
-  Replaces the user's groups with the provided `group_ids` (an empty array removes all of the user's groups). Returns the updated user resource.
+  Replaces the user's groups with the provided `groups` (an empty array removes all of the user's groups). Each entry may be a group name (matched case-insensitively) or a group id. Returns the updated user resource.
 
-  Uses the `userId` runtime variable set by **Create User**, and the `groupId` runtime variable set by **Groups > Create Group** (run that request first). You can also replace either with any existing ID.
+  Uses the `userId` runtime variable set by **Create User**, and the `groupName` runtime variable set by **Groups > Create Group** (run that request first). You can also replace either with any existing user or group.

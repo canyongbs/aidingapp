@@ -38,11 +38,17 @@ namespace AidingApp\Group\Http\Requests\Api\V1\Users;
 
 use AidingApp\Group\Models\Group;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
 
 class SyncUserGroupsRequest extends FormRequest
 {
+    /** @var Collection<int, Group>|null */
+    protected ?Collection $resolvedGroups = null;
+
     public function authorize(): bool
     {
         $user = $this->route('user');
@@ -58,8 +64,73 @@ class SyncUserGroupsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'group_ids' => ['present', 'array'],
-            'group_ids.*' => ['uuid', Rule::exists(Group::class, 'id')->withoutTrashed()->whereNull('archived_at')],
+            'groups' => ['present', 'array', 'max:100'],
+            'groups.*' => ['string', 'max:255'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $this->validateGroups($validator);
+        });
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getResolvedGroupIds(): array
+    {
+        return $this->resolvedGroups?->pluck('id')->all() ?? [];
+    }
+
+    protected function validateGroups(Validator $validator): void
+    {
+        if ($validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        $entries = $this->input('groups', []);
+
+        if (empty($entries)) {
+            $this->resolvedGroups = new Collection();
+
+            return;
+        }
+
+        $idEntries = array_values(array_filter($entries, fn (string $entry): bool => Str::isUuid($entry)));
+        $nameEntries = array_values(array_filter($entries, fn (string $entry): bool => ! Str::isUuid($entry)));
+
+        $this->resolvedGroups = Group::query()
+            ->withoutArchived()
+            ->where(function (Builder $query) use ($idEntries, $nameEntries): void {
+                if (! empty($idEntries)) {
+                    $query->orWhereIn('id', $idEntries);
+                }
+
+                if (! empty($nameEntries)) {
+                    $query->orWhereRaw(
+                        'LOWER(name) IN (' . implode(',', array_fill(0, count($nameEntries), '?')) . ')',
+                        array_map(fn (string $name): string => Str::lower($name), $nameEntries),
+                    );
+                }
+            })
+            ->get();
+
+        $foundIds = $this->resolvedGroups->pluck('id')->map(fn (string $id): string => Str::lower($id))->all();
+        $foundNames = $this->resolvedGroups->pluck('name')->map(fn (string $name): string => Str::lower($name))->all();
+
+        foreach ($entries as $index => $entry) {
+            $matched = Str::isUuid($entry)
+                ? in_array(Str::lower($entry), $foundIds, true)
+                : in_array(Str::lower($entry), $foundNames, true);
+
+            if (! $matched) {
+                $validator->errors()->add(
+                    "groups.{$index}",
+                    "The group '{$entry}' does not exist."
+                );
+            }
+        }
     }
 }

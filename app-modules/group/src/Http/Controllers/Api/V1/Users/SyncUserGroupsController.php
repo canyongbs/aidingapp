@@ -48,7 +48,8 @@ class SyncUserGroupsController
     /**
      * Sync a user's groups.
      *
-     * Replaces the user's groups with the provided `group_ids`. An empty array removes all of the user's groups.
+     * Replaces the user's groups with the provided `groups`. Each entry may be a group name
+     * (matched case-insensitively) or a group id. An empty array removes all of the user's groups.
      *
      * @response UserResource
      */
@@ -57,7 +58,7 @@ class SyncUserGroupsController
     {
         Gate::authorize('update', $user);
 
-        $user->groups()->sync($request->validated('group_ids'));
+        $user->groups()->sync($request->getResolvedGroupIds());
 
         $user->load(['roles', 'department', 'permissionsFromRoles', 'groups']);
 

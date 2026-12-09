@@ -49,7 +49,7 @@ it('is gated with proper access control', function (): void {
     $actingUser = SystemUser::factory()->create();
     actingAsApiUser($actingUser);
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [],
+        'groups' => [],
     ])
         ->assertForbidden();
 
@@ -57,7 +57,7 @@ it('is gated with proper access control', function (): void {
     $actingUser->givePermissionTo('user.*.update');
     actingAsApiUser($actingUser);
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [],
+        'groups' => [],
     ])
         ->assertOk();
 });
@@ -70,7 +70,7 @@ it('returns a user resource', function (): void {
     actingAsApiUser($actingUser);
 
     $response = putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [],
+        'groups' => [],
     ]);
     $response->assertOk();
     $response->assertJsonStructure([
@@ -78,7 +78,7 @@ it('returns a user resource', function (): void {
     ]);
 });
 
-it('attaches the provided groups and returns correct groups relationship structure', function (): void {
+it('attaches a group by id and returns correct groups relationship structure', function (): void {
     $actingUser = SystemUser::factory()->create();
     $actingUser->givePermissionTo('user.*.update');
 
@@ -87,7 +87,7 @@ it('attaches the provided groups and returns correct groups relationship structu
     actingAsApiUser($actingUser);
 
     $response = putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [$group->id],
+        'groups' => [$group->id],
     ]);
     $response->assertOk();
 
@@ -95,6 +95,39 @@ it('attaches the provided groups and returns correct groups relationship structu
         ['id' => $group->id, 'name' => $group->name],
     ]);
     expect($targetUser->groups()->pluck('groups.id')->all())->toBe([$group->id]);
+});
+
+it('attaches a group by name case-insensitively', function (): void {
+    $actingUser = SystemUser::factory()->create();
+    $actingUser->givePermissionTo('user.*.update');
+
+    $group = Group::factory()->create(['name' => 'Advising Team']);
+    $targetUser = User::factory()->create();
+    actingAsApiUser($actingUser);
+
+    $response = putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
+        'groups' => ['ADVISING TEAM'],
+    ]);
+    $response->assertOk();
+
+    expect($targetUser->groups()->pluck('groups.id')->all())->toBe([$group->id]);
+});
+
+it('attaches groups provided as a mix of ids and names', function (): void {
+    $actingUser = SystemUser::factory()->create();
+    $actingUser->givePermissionTo('user.*.update');
+
+    $groupById = Group::factory()->create();
+    $groupByName = Group::factory()->create(['name' => 'Financial Aid']);
+    $targetUser = User::factory()->create();
+    actingAsApiUser($actingUser);
+
+    putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
+        'groups' => [$groupById->id, 'Financial Aid'],
+    ])->assertOk();
+
+    expect($targetUser->groups()->pluck('groups.id')->sort()->values()->all())
+        ->toBe(collect([$groupById->id, $groupByName->id])->sort()->values()->all());
 });
 
 it('replaces the user groups instead of adding to them', function (): void {
@@ -110,13 +143,13 @@ it('replaces the user groups instead of adding to them', function (): void {
     actingAsApiUser($actingUser);
 
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [$replacementGroup->id],
+        'groups' => [$replacementGroup->id],
     ])->assertOk();
 
     expect($targetUser->groups()->pluck('groups.id')->all())->toBe([$replacementGroup->id]);
 });
 
-it('returns an empty groups list when no group_ids are provided', function (): void {
+it('returns an empty groups list when no groups are provided', function (): void {
     $actingUser = SystemUser::factory()->create();
     $actingUser->givePermissionTo('user.*.update');
 
@@ -127,7 +160,7 @@ it('returns an empty groups list when no group_ids are provided', function (): v
     actingAsApiUser($actingUser);
 
     $response = putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [],
+        'groups' => [],
     ]);
     $response->assertOk();
 
@@ -135,7 +168,7 @@ it('returns an empty groups list when no group_ids are provided', function (): v
     expect($targetUser->groups()->count())->toBe(0);
 });
 
-it('requires group_ids to be present', function (): void {
+it('requires groups to be present', function (): void {
     $actingUser = SystemUser::factory()->create();
     $actingUser->givePermissionTo('user.*.update');
 
@@ -144,7 +177,21 @@ it('requires group_ids to be present', function (): void {
 
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['group_ids']);
+        ->assertJsonValidationErrors(['groups']);
+});
+
+it('rejects more than the allowed number of groups', function (): void {
+    $actingUser = SystemUser::factory()->create();
+    $actingUser->givePermissionTo('user.*.update');
+
+    $targetUser = User::factory()->create();
+    actingAsApiUser($actingUser);
+
+    putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
+        'groups' => array_map(fn (int $index): string => "group-{$index}", range(1, 101)),
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups']);
 });
 
 it('rejects a group id that does not exist', function (): void {
@@ -155,10 +202,24 @@ it('rejects a group id that does not exist', function (): void {
     actingAsApiUser($actingUser);
 
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => ['11111111-1111-1111-1111-111111111111'],
+        'groups' => ['11111111-1111-1111-1111-111111111111'],
     ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['group_ids.0']);
+        ->assertJsonValidationErrors(['groups.0']);
+});
+
+it('rejects a group name that does not exist', function (): void {
+    $actingUser = SystemUser::factory()->create();
+    $actingUser->givePermissionTo('user.*.update');
+
+    $targetUser = User::factory()->create();
+    actingAsApiUser($actingUser);
+
+    putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
+        'groups' => ['Nonexistent Group'],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups.0']);
 });
 
 it('rejects a soft deleted group id', function (): void {
@@ -172,10 +233,10 @@ it('rejects a soft deleted group id', function (): void {
     actingAsApiUser($actingUser);
 
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [$group->id],
+        'groups' => [$group->id],
     ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['group_ids.0']);
+        ->assertJsonValidationErrors(['groups.0']);
 });
 
 it('rejects an archived group id', function (): void {
@@ -188,10 +249,26 @@ it('rejects an archived group id', function (): void {
     actingAsApiUser($actingUser);
 
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [$group->id],
+        'groups' => [$group->id],
     ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['group_ids.0']);
+        ->assertJsonValidationErrors(['groups.0']);
+});
+
+it('rejects an archived group name', function (): void {
+    $actingUser = SystemUser::factory()->create();
+    $actingUser->givePermissionTo('user.*.update');
+
+    $group = Group::factory()->archived()->create(['name' => 'Archived Team']);
+
+    $targetUser = User::factory()->create();
+    actingAsApiUser($actingUser);
+
+    putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
+        'groups' => ['Archived Team'],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['groups.0']);
 });
 
 it('returns 404 if the target user is an admin', function (): void {
@@ -208,7 +285,7 @@ it('returns 404 if the target user is an admin', function (): void {
     actingAsApiUser($actingUser);
 
     putJson(route('api.v1.users.groups.sync', ['user' => $targetUser], false), [
-        'group_ids' => [],
+        'groups' => [],
     ])
         ->assertNotFound();
 });
