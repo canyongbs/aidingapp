@@ -69,6 +69,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -243,12 +244,19 @@ class StoreServiceRequestController extends Controller
                     $fieldRules->push('nullable');
                 }
 
+                $nestedRules = [];
+
                 if ($field->type && isset($blocks[$field->type])) {
                     $fieldRules = $fieldRules->merge($blocks[$field->type]::getValidationRules($field));
+                    $nestedRules = $blocks[$field->type]::getNestedValidationRules($field);
                 }
 
                 $rules[$field->getKey()] = $fieldRules->all();
                 $attributes[$field->getKey()] = $field->label;
+
+                foreach ($nestedRules as $nestedKey => $nestedFieldRules) {
+                    $rules["{$field->getKey()}.{$nestedKey}"] = $nestedFieldRules;
+                }
             }
         }
 
@@ -319,25 +327,40 @@ class StoreServiceRequestController extends Controller
             $path = $file['path'] ?? null;
             $originalFileName = $file['originalFileName'] ?? $file['original_file_name'] ?? 'file';
 
-            if (! $path || ! Storage::exists($path)) {
+            if (! $path) {
                 continue;
             }
 
-            $media = $serviceRequest
-                ->addMediaFromDisk($path)
-                ->usingName(pathinfo($originalFileName, PATHINFO_FILENAME))
-                ->createdBy($serviceRequest->respondent)
-                ->withCustomProperties([
-                    ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,
-                ])
-                ->toMediaCollection($collection);
+            $this->ensureIsTemporaryUploadPath($path);
 
-            Storage::delete($path);
+            if (! Storage::disk('s3')->exists($path)) {
+                continue;
+            }
+
+            try {
+                $media = $serviceRequest
+                    ->addMediaFromDisk($path, 's3')
+                    ->usingName(pathinfo($originalFileName, PATHINFO_FILENAME))
+                    ->createdBy($serviceRequest->respondent)
+                    ->withCustomProperties([
+                        ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,
+                    ])
+                    ->toMediaCollection($collection);
+            } finally {
+                Storage::disk('s3')->delete($path);
+            }
 
             $mediaIds[] = $media->getKey();
         }
 
         return $mediaIds;
+    }
+
+    protected function ensureIsTemporaryUploadPath(string $path): void
+    {
+        if (! preg_match(UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN, $path)) {
+            throw new InvalidArgumentException('The upload path must be a temporary upload.');
+        }
     }
 
     /**

@@ -40,6 +40,8 @@ use AidingApp\Form\Models\SubmissibleField;
 
 class UploadFormFieldBlock extends FormFieldBlock
 {
+    public const string TEMPORARY_UPLOAD_PATH_PATTERN = '/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+\z/i';
+
     public static bool $internal = true;
 
     public static function type(): string
@@ -72,7 +74,18 @@ class UploadFormFieldBlock extends FormFieldBlock
      */
     public static function getValidationRules(SubmissibleField $field): array
     {
-        return [];
+        return ['array'];
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public static function getNestedValidationRules(SubmissibleField $field): array
+    {
+        return [
+            '*.path' => ['required', 'string', 'regex:' . static::TEMPORARY_UPLOAD_PATH_PATTERN],
+            '*.originalFileName' => ['required', 'string', 'max:255'],
+        ];
     }
 
     protected static function renderedView(): string

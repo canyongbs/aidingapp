@@ -36,8 +36,10 @@
 
 use AidingApp\Form\Actions\GenerateSubmissibleValidation;
 use AidingApp\Form\Filament\Blocks\FormFieldBlockRegistry;
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\ServiceManagement\Models\ServiceRequestFormField;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Validator;
 
 it('skips fields whose block type is not in the registry', function (): void {
     $known = new ServiceRequestFormField(['type' => 'text_input', 'label' => 'Name', 'is_required' => true, 'config' => []]);
@@ -50,3 +52,23 @@ it('skips fields whose block type is not in the registry', function (): void {
 
     expect($rules)->toHaveKey($known->id)->not()->toHaveKey($unknown->id);
 });
+
+it('rejects upload field entries that are not temporary uploads', function (string $path, bool $passes): void {
+    $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Screenshot', 'is_required' => false, 'config' => []]);
+    $field->id = (string) str()->uuid();
+
+    $rules = (new GenerateSubmissibleValidation())->fields(FormFieldBlockRegistry::keyByType(internal: true), new Collection([$field]) /** @phpstan-ignore argument.type */);
+
+    $validator = Validator::make([
+        $field->id => [
+            ['path' => $path, 'originalFileName' => 'screenshot.png'],
+        ],
+    ], $rules);
+
+    expect($validator->passes())->toBe($passes);
+})->with([
+    'temporary upload' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png', true],
+    'other stored file' => ['uploads/screenshot.png', false],
+    'additional path segments' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png/../other.png', false],
+    'trailing newline' => ["tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png\n", false],
+]);

@@ -48,6 +48,7 @@ use AidingApp\ServiceManagement\Models\ServiceRequestFormStep;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use App\Models\Media;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -299,6 +300,49 @@ it('records files submitted through upload fields as request submissions uploade
 
     expect(ServiceRequestFileUploadType::fromMedia($media))->toBe(ServiceRequestFileUploadType::RequestSubmission)
         ->and($media->createdBy->is($contact))->toBeTrue();
+
+    Storage::disk('s3')->assertMissing($path);
+});
+
+it('rejects upload entries that are not temporary uploads', function () use ($postAssistantServiceRequest): void {
+    Storage::fake('s3');
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create();
+    $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+    $step->submissible()->associate($form);
+    $step->save();
+    $field = new ServiceRequestFormField([
+        'label' => 'Screenshot',
+        'type' => UploadFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $field->submissible()->associate($form);
+    $field->step()->associate($step);
+    $field->save();
+    $contact = Contact::factory()->create();
+    $path = 'uploads/' . Str::uuid() . '.png';
+    Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant upload test',
+        'description' => 'Only temporary uploads are accepted.',
+        'custom_fields' => [
+            $field->getKey() => [
+                ['path' => $path, 'originalFileName' => 'screenshot.png'],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors("{$field->getKey()}.0.path");
+
+    Storage::disk('s3')->assertExists($path);
+
+    expect(ServiceRequest::query()->exists())->toBeFalse()
+        ->and(Media::query()->exists())->toBeFalse();
 });
 
 it('rejects a boolean answer for a checkboxes field that was not migrated', function () use ($postAssistantServiceRequest): void {
