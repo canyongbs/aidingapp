@@ -58,8 +58,6 @@ it('charts each known queue under its name', function (): void {
 
     $chart = Livewire::test(QueueWorkerCountChart::class)->instance();
 
-    assert($chart instanceof QueueWorkerCountChart);
-
     $data = (fn (): array => $this->getData())->call($chart);
 
     expect(array_column($data['datasets'], 'label'))->toBe(['aidingapp-default', 'ad-hoc'])

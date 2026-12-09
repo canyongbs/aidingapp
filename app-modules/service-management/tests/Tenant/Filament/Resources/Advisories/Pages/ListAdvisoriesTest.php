@@ -48,6 +48,7 @@ use CanyonGBS\Common\Enums\Color;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Livewire\Livewire;
 
@@ -205,6 +206,7 @@ it('renders the severity column as a badge using the severity color', function (
         ->getTable()
         ->getColumn('severity.name')
         ->record($advisory);
+    assert($column instanceof TextColumn);
 
     expect($column->isBadge())->toBeTrue()
         ->and($column->getColor($advisory->severity->name))->toBe(Color::Red->value);

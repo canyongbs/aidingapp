@@ -43,6 +43,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 
 use STS\FilamentImpersonate\Actions\Impersonate;
+use STS\FilamentImpersonate\Facades\Impersonation;
 
 use function Tests\asSuperAdmin;
 
@@ -84,7 +85,7 @@ it('allows super admin user to impersonate', function (): void {
         ->assertSuccessful()
         ->callAction(Impersonate::class);
 
-    expect($user->isImpersonated())->toBeTrue();
+    expect(Impersonation::isImpersonating())->toBeTrue();
     expect(auth()->id())->toBe($user->id);
 });
 

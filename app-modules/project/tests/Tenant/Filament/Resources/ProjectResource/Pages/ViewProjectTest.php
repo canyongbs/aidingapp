@@ -1061,6 +1061,7 @@ it('shows the inbox icon for milestone placeholder rows and the clipboard icon f
     ]);
 
     $column = $livewire->instance()->getTable()->getColumn('name');
+    assert($column instanceof TextColumn);
 
     $placeholderRecord = $livewire->instance()->getTableRecord($milestone->getKey());
     $entryRecord = $livewire->instance()->getTableRecord($entry->getKey());
