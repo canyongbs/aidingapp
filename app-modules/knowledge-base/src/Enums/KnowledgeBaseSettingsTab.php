@@ -34,53 +34,43 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages;
+namespace AidingApp\KnowledgeBase\Enums;
 
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
-use App\Filament\Tables\Columns\IdColumn;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
+use App\Enums\Feature;
+use App\Filament\Resources\Tags\TagResource;
+use Filament\Support\Contracts\HasLabel;
+use Illuminate\Support\Facades\Gate;
 
-class ListKnowledgeBaseStatuses extends ListRecords
+enum KnowledgeBaseSettingsTab: string implements HasLabel
 {
-    protected static string $resource = KnowledgeBaseStatusResource::class;
+    case Categories = 'categories';
 
-    public function table(Table $table): Table
+    case Statuses = 'statuses';
+
+    case Tags = 'tags';
+
+    case Portal = 'portal';
+
+    public function getLabel(): string
     {
-        return $table
-            ->columns([
-                IdColumn::make(),
-                TextColumn::make('name')
-                    ->label('Name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('knowledge_base_items_count')
-                    ->label('# of Knowledge Base Items')
-                    ->counts('knowledgeBaseItems')
-                    ->sortable(),
-            ])
-            ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
+        return match ($this) {
+            self::Categories => 'Categories',
+            self::Statuses => 'Statuses',
+            self::Tags => 'Tags',
+            self::Portal => 'Portal',
+        };
     }
 
-    protected function getHeaderActions(): array
+    public function canView(): bool
     {
-        return [
-            CreateAction::make(),
-        ];
+        return match ($this) {
+            self::Categories => KnowledgeBaseCategoryResource::canViewAny(),
+            self::Statuses => KnowledgeBaseStatusResource::canViewAny(),
+            self::Tags => TagResource::canViewAny(),
+            self::Portal => Gate::check(Feature::KnowledgeManagement->getGateName())
+                && (auth()->user()?->can('settings.view-any') ?? false),
+        };
     }
 }

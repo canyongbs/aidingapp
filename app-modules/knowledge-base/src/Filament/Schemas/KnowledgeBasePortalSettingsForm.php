@@ -34,51 +34,28 @@
 </COPYRIGHT>
 */
 
-use App\Filament\Resources\Tags\Pages\ListTags;
-use App\Models\Tag;
-use App\Models\User;
-use App\Settings\LicenseSettings;
-use Filament\Actions\Testing\TestAction;
-use Livewire\Livewire;
+namespace AidingApp\KnowledgeBase\Filament\Schemas;
 
-use function Pest\Laravel\actingAs;
+use AidingApp\KnowledgeBase\Enums\KnowledgeBaseCategoryTabOrder;
+use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
-it('is gated with proper access control', function (): void {
-    $settings = app(LicenseSettings::class);
-    $settings->data->addons->knowledgeManagement = false;
-    $settings->save();
-
-    $user = User::factory()->create();
-
-    actingAs($user);
-
-    Livewire::test(ListTags::class)->assertForbidden();
-
-    $user->givePermissionTo('settings.view-any');
-    $user->refresh();
-
-    Livewire::test(ListTags::class)->assertForbidden();
-
-    $settings->data->addons->knowledgeManagement = true;
-    $settings->save();
-
-    Livewire::test(ListTags::class)->assertOk();
-});
-
-it('only shows the bulk delete action to a user with the tag.delete permission', function (): void {
-    Tag::factory(15)->create();
-
-    $user = User::factory()
-        ->create()
-        ->givePermissionTo('settings.view-any', 'settings.*.view');
-
-    actingAs($user);
-
-    Livewire::test(ListTags::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-
-    $user->givePermissionTo('settings.*.delete');
-
-    Livewire::test(ListTags::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
+class KnowledgeBasePortalSettingsForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Configuration Options')
+                    ->schema([
+                        Select::make('category_tab_order')
+                            ->label('Category Tabs')
+                            ->aboveContent('When customers browse a category or subcategory in the self-service portal, tabs organize the available articles. Use the options below to choose the order in which these tabs appear. The first tab in the selected order will be displayed by default when the page loads.')
+                            ->options(KnowledgeBaseCategoryTabOrder::class)
+                            ->enum(KnowledgeBaseCategoryTabOrder::class)
+                            ->required(),
+                    ]),
+            ]);
+    }
+}

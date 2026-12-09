@@ -34,12 +34,16 @@
 </COPYRIGHT>
 */
 
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use App\Filament\Resources\Tags\Pages\EditTag;
+use App\Filament\Resources\Tags\TagResource;
 use App\Models\Tag;
+use Filament\Actions\DeleteAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertModelMissing;
 use function Tests\asSuperAdmin;
 
 use Tests\Tenant\Feature\Filament\Resources\Tags\RequestFactories\EditTagRequestFactory;
@@ -112,3 +116,26 @@ it('validates the inputs', function (EditTagRequestFactory $data, array $errors)
     'name unique' => [EditTagRequestFactory::new()->state(['name' => 'Billing']), ['name' => 'unique']],
     'name unique case insensitive' => [EditTagRequestFactory::new()->state(['name' => 'BILLING']), ['name' => 'unique']],
 ]);
+
+it('returns to the tags tab after deleting a tag', function (): void {
+    asSuperAdmin();
+
+    $tag = Tag::factory()->forClass(new KnowledgeBaseItem())->create();
+
+    Livewire::test(EditTag::class, ['record' => $tag->getRouteKey()])
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ManageKnowledgeBaseSettings::getUrl(['tab' => 'tags']));
+
+    assertModelMissing($tag);
+});
+
+it('links back to the tags tab', function (): void {
+    asSuperAdmin();
+
+    $tag = Tag::factory()->forClass(new KnowledgeBaseItem())->create();
+
+    $tabUrl = ManageKnowledgeBaseSettings::getUrl(['tab' => 'tags']);
+
+    expect(TagResource::getUrl())->toBe($tabUrl)
+        ->and(array_key_first(Livewire::test(EditTag::class, ['record' => $tag->getRouteKey()])->instance()->getBreadcrumbs()))->toBe($tabUrl);
+});
