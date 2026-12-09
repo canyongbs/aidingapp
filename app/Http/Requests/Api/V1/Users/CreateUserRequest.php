@@ -191,9 +191,11 @@ class CreateUserRequest extends FormRequest
             return;
         }
 
+        // Group.name is citext, so the database already compares it case-insensitively;
+        // wrapping it in LOWER() would skip the unique index.
         $this->resolvedGroups = Group::query()
             ->withoutArchived()
-            ->whereRaw('LOWER(name) IN (' . implode(',', array_fill(0, count($groupNames), '?')) . ')', array_map(fn (string $groupName): string => Str::lower($groupName), $groupNames))
+            ->whereIn('name', $groupNames)
             ->get();
 
         if ($this->resolvedGroups->count() !== count($groupNames)) {
