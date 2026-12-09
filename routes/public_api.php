@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Group\Http\Controllers\Api\V1\Users\SyncUserGroupsController;
 use App\Http\Controllers\Api\V1\Users\CreateUserController;
 use App\Http\Controllers\Api\V1\Users\DeleteUserController;
 use App\Http\Controllers\Api\V1\Users\ListUsersController;
@@ -50,5 +51,6 @@ Route::api(majorVersion: 1, routes: function () {
             Route::get('/{user}', ViewUserController::class)->name('show');
             Route::patch('/{user}', UpdateUserController::class)->name('update');
             Route::delete('/{user}', DeleteUserController::class)->name('delete');
+            Route::put('/{user}/groups', SyncUserGroupsController::class)->name('groups.sync');
         });
 });

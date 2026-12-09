@@ -39,7 +39,6 @@ use AidingApp\Group\Http\Controllers\Api\V1\Groups\DeleteGroupController;
 use AidingApp\Group\Http\Controllers\Api\V1\Groups\ListGroupsController;
 use AidingApp\Group\Http\Controllers\Api\V1\Groups\UpdateGroupController;
 use AidingApp\Group\Http\Controllers\Api\V1\Groups\ViewGroupController;
-use AidingApp\Group\Http\Controllers\Api\V1\Users\SyncUserGroupsController;
 use Illuminate\Support\Facades\Route;
 
 Route::api(majorVersion: 1, routes: function (): void {
@@ -51,11 +50,5 @@ Route::api(majorVersion: 1, routes: function (): void {
             Route::get('/{group}', ViewGroupController::class)->name('show');
             Route::patch('/{group}', UpdateGroupController::class)->name('update');
             Route::delete('/{group}', DeleteGroupController::class)->name('delete');
-        });
-
-    Route::name('users.')
-        ->prefix('users')
-        ->group(function (): void {
-            Route::put('/{user}/groups', SyncUserGroupsController::class)->name('groups.sync');
         });
 });
