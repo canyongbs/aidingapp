@@ -36,31 +36,32 @@
 
 namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses;
 
+use AidingApp\KnowledgeBase\Enums\KnowledgeBaseSettingsTab;
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\CreateKnowledgeBaseStatus;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\EditKnowledgeBaseStatus;
-use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\ListKnowledgeBaseStatuses;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\ViewKnowledgeBaseStatus;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
-use App\Filament\Clusters\KnowledgeManagement;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class KnowledgeBaseStatusResource extends Resource
 {
     protected static ?string $model = KnowledgeBaseStatus::class;
 
-    protected static ?string $navigationLabel = 'Statuses';
-
-    protected static ?int $navigationSort = 3;
-
-    protected static ?string $cluster = KnowledgeManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListKnowledgeBaseStatuses::route('/'),
             'create' => CreateKnowledgeBaseStatus::route('/create'),
             'view' => ViewKnowledgeBaseStatus::route('/{record}'),
             'edit' => EditKnowledgeBaseStatus::route('/{record}/edit'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageKnowledgeBaseSettings::getUrl(['tab' => KnowledgeBaseSettingsTab::Statuses->value], $isAbsolute, $panel, $tenant);
     }
 }

@@ -34,7 +34,7 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Pages;
+namespace AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\Tables;
 
 use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
 use AidingApp\ServiceManagement\Models\AdvisorySeverity;
@@ -43,20 +43,17 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
-class ListAdvisorySeverities extends ListRecords
+class AdvisorySeveritiesTable
 {
-    protected static string $resource = AdvisorySeverityResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
         return $table
+            ->query(AdvisorySeverity::query())
             ->columns([
                 TextColumn::make('name')
                     ->label('Name')
@@ -67,36 +64,26 @@ class ListAdvisorySeverities extends ListRecords
             ])
             ->description('Severities are ranked from highest (top) to lowest (bottom). The portal sorts advisories by this ranking.')
             ->defaultSort('sort')
-            ->reorderable('sort')
+            ->reorderable('sort', fn (): bool => Auth::user()?->can('reorder', AdvisorySeverity::class) ?? false)
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', AdvisorySeverity::class)
+                    ->url(fn (): string => AdvisorySeverityResource::getUrl('create')),
+            ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()
+                    ->authorize('view')
+                    ->url(fn (AdvisorySeverity $record): string => AdvisorySeverityResource::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize('update')
+                    ->url(fn (AdvisorySeverity $record): string => AdvisorySeverityResource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->action(function (Collection $records): void {
-                            /** @var Collection<int, AdvisorySeverity> $records */
-                            $deletedAdvisorySeveritiesCount = AdvisorySeverity::query()
-                                ->whereKey($records)
-                                ->whereDoesntHave('advisories')
-                                ->delete();
-
-                            Notification::make()
-                                ->title('Deleted ' . $deletedAdvisorySeveritiesCount . ' advisory severities')
-                                ->body(($deletedAdvisorySeveritiesCount < $records->count()) ? ($records->count() - $deletedAdvisorySeveritiesCount) . ' advisory severities were not deleted because they have advisories.' : null)
-                                ->success()
-                                ->send();
-                        })
-                        ->fetchSelectedRecords(false),
+                        ->authorize('deleteAny', AdvisorySeverity::class)
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }

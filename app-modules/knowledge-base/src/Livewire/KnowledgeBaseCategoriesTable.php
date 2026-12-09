@@ -34,56 +34,21 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Resources\Tags\Pages;
+namespace AidingApp\KnowledgeBase\Livewire;
 
-use App\Filament\Resources\Tags\TagResource;
-use App\Models\Contracts\HasTags;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Tables\KnowledgeBaseCategoriesTable as KnowledgeBaseCategoriesTableConfiguration;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Relations\Relation;
 
-class ListTags extends ListRecords
+class KnowledgeBaseCategoriesTable extends BaseKnowledgeBaseTable
 {
-    protected static string $resource = TagResource::class;
-
     public function table(Table $table): Table
     {
-        return $table
-            ->columns([
-                TextColumn::make('name'),
-                TextColumn::make('type')
-                    ->formatStateUsing(
-                        function (?string $state): ?string {
-                            if (blank($state)) {
-                                return null;
-                            }
-
-                            $model = Relation::getMorphedModel($state);
-
-                            return $model && is_subclass_of($model, HasTags::class) ? $model::getTagLabel() : $state;
-                        }
-                    ),
-            ])
-            ->recordActions([
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
+        return KnowledgeBaseCategoriesTableConfiguration::configure($table);
     }
 
-    protected function getHeaderActions(): array
+    protected function getResourceClass(): string
     {
-        return [
-            CreateAction::make(),
-        ];
+        return KnowledgeBaseCategoryResource::class;
     }
 }

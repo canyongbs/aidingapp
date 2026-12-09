@@ -55,7 +55,10 @@ use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 
 $visibilityInfolistEntry = function (Testable $component, string $name): TextEntry {
-    $entry = $component->instance()
+    $viewAdvisory = $component->instance();
+    assert($viewAdvisory instanceof ViewAdvisory);
+
+    $entry = $viewAdvisory
         ->getSchema('infolist')
         ->getComponent(fn ($entry): bool => $entry instanceof TextEntry && $entry->getName() === $name, withHidden: true);
     assert($entry instanceof TextEntry);
@@ -103,6 +106,7 @@ test('the Severity entry renders as a badge using the severity color', function 
         ->instance()
         ->getSchema('infolist')
         ->getComponent(fn ($component): bool => $component instanceof TextEntry && $component->getName() === 'severity.name');
+    assert($entry instanceof TextEntry);
 
     expect($entry)
         ->not->toBeNull()

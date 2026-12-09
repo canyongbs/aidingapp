@@ -34,53 +34,31 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages;
+namespace AidingApp\ServiceManagement\Enums;
 
-use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
-use App\Filament\Tables\Columns\IdColumn;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisorySeverities\AdvisorySeverityResource;
+use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
+use Filament\Support\Contracts\HasLabel;
 
-class ListKnowledgeBaseStatuses extends ListRecords
+enum AdvisoriesTab: string implements HasLabel
 {
-    protected static string $resource = KnowledgeBaseStatusResource::class;
+    case Severities = 'severities';
 
-    public function table(Table $table): Table
+    case Statuses = 'statuses';
+
+    public function getLabel(): string
     {
-        return $table
-            ->columns([
-                IdColumn::make(),
-                TextColumn::make('name')
-                    ->label('Name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('knowledge_base_items_count')
-                    ->label('# of Knowledge Base Items')
-                    ->counts('knowledgeBaseItems')
-                    ->sortable(),
-            ])
-            ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
+        return match ($this) {
+            self::Severities => 'Severities',
+            self::Statuses => 'Statuses',
+        };
     }
 
-    protected function getHeaderActions(): array
+    public function canView(): bool
     {
-        return [
-            CreateAction::make(),
-        ];
+        return match ($this) {
+            self::Severities => AdvisorySeverityResource::canViewAny(),
+            self::Statuses => AdvisoryStatusResource::canViewAny(),
+        };
     }
 }

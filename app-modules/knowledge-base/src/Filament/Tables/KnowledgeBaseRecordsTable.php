@@ -34,66 +34,53 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\Pages;
+namespace AidingApp\KnowledgeBase\Filament\Tables;
 
-use AidingApp\ServiceManagement\Filament\Resources\AdvisoryStatuses\AdvisoryStatusResource;
-use AidingApp\ServiceManagement\Models\AdvisoryStatus;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
+use Filament\Resources\Resource;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
-class ListAdvisoryStatuses extends ListRecords
+class KnowledgeBaseRecordsTable
 {
-    protected static string $resource = AdvisoryStatusResource::class;
-
-    public function table(Table $table): Table
+    /**
+     * @param class-string<Resource> $resource
+     */
+    public static function configure(Table $table, string $resource): Table
     {
+        $model = $resource::getModel();
+
         return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->label('Name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('classification')
-                    ->label('Classification')
-                    ->searchable()
-                    ->sortable(),
+            ->query(fn (): Builder => $resource::getEloquentQuery())
+            ->recordUrl(fn (Model $record): ?string => match (true) {
+                $resource::canView($record) => $resource::getUrl('view', ['record' => $record]),
+                $resource::canEdit($record) => $resource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', $model)
+                    ->url(fn (): string => $resource::getUrl('create')),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()
+                    ->authorize('view')
+                    ->url(fn (Model $record): string => $resource::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize('update')
+                    ->url(fn (Model $record): string => $resource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->action(function (Collection $records): void {
-                            $deletedAdvisoryStatusesCount = AdvisoryStatus::query()
-                                ->whereKey($records)
-                                ->whereDoesntHave('advisories')
-                                ->delete();
-
-                            Notification::make()
-                                ->title('Deleted ' . $deletedAdvisoryStatusesCount . ' advisory statuses')
-                                ->body(($deletedAdvisoryStatusesCount < $records->count()) ? ($records->count() - $deletedAdvisoryStatusesCount) . ' advisory statuses were not deleted because they have advisories.' : null)
-                                ->success()
-                                ->send();
-                        })
-                        ->fetchSelectedRecords(false),
+                        ->authorize('deleteAny', $model)
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }

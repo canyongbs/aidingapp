@@ -79,7 +79,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use ShuvroRoy\FilamentSpatieLaravelHealth\FilamentSpatieLaravelHealthPlugin;
 use Spatie\Health\Enums\Status;
 use Spatie\Multitenancy\Http\Middleware\EnsureValidTenantSession;
@@ -149,7 +148,6 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 FilamentSpatieLaravelHealthPlugin::make()
                     ->usingPage(ProductHealth::class),
-                FilamentFullCalendarPlugin::make(),
                 BrowserNotificationsPlugin::make()
                     ->prompt(false),
             ])

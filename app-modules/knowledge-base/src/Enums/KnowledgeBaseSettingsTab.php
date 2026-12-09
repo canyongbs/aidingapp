@@ -34,19 +34,43 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AidingApp\KnowledgeBase\Enums;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
+use App\Enums\Feature;
+use App\Filament\Resources\Tags\TagResource;
+use Filament\Support\Contracts\HasLabel;
+use Illuminate\Support\Facades\Gate;
 
-class KnowledgeManagement extends Cluster
+enum KnowledgeBaseSettingsTab: string implements HasLabel
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+    case Categories = 'categories';
 
-    protected static ?string $navigationLabel = 'Knowledge Base';
+    case Statuses = 'statuses';
 
-    protected static ?string $clusterBreadcrumb = 'Knowledge Base';
+    case Tags = 'tags';
 
-    protected static ?int $navigationSort = 60;
+    case Portal = 'portal';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Categories => 'Categories',
+            self::Statuses => 'Statuses',
+            self::Tags => 'Tags',
+            self::Portal => 'Portal',
+        };
+    }
+
+    public function canView(): bool
+    {
+        return match ($this) {
+            self::Categories => KnowledgeBaseCategoryResource::canViewAny(),
+            self::Statuses => KnowledgeBaseStatusResource::canViewAny(),
+            self::Tags => TagResource::canViewAny(),
+            self::Portal => Gate::check(Feature::KnowledgeManagement->getGateName())
+                && (auth()->user()?->can('settings.view-any') ?? false),
+        };
+    }
 }

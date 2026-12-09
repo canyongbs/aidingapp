@@ -34,28 +34,21 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages;
+namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Tables;
 
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
+use AidingApp\KnowledgeBase\Filament\Tables\KnowledgeBaseRecordsTable;
 use App\Filament\Tables\Columns\IdColumn;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-class ListKnowledgeBaseCategories extends ListRecords
+class KnowledgeBaseCategoriesTable
 {
-    protected static string $resource = KnowledgeBaseCategoryResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
-        return $table
+        return KnowledgeBaseRecordsTable::configure($table, KnowledgeBaseCategoryResource::class)
             ->modifyQueryUsing(
                 fn (Builder $query) => $query->doesntHave('parentCategory')
             )
@@ -75,22 +68,6 @@ class ListKnowledgeBaseCategories extends ListRecords
             ])
             ->defaultSort('sort')
             ->reorderable('sort')
-            ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
+            ->authorizeReorder(fn (): bool => KnowledgeBaseCategoryResource::canReorder());
     }
 }

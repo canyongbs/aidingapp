@@ -34,17 +34,36 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+use AidingApp\ServiceManagement\Models\ServiceRequest;
+use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
+use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use App\Settings\LicenseSettings;
+use Illuminate\Support\Facades\View;
+use Illuminate\View\View as ViewInstance;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use function Pest\Laravel\get;
 
-class Advisory extends Cluster
-{
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+it('renders the feedback form page within the page layout', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->feedbackManagement = true;
+    $settings->save();
 
-    protected static ?int $navigationSort = 50;
+    $serviceRequest = ServiceRequest::factory()->create([
+        'priority_id' => ServiceRequestPriority::factory()->create([
+            'type_id' => ServiceRequestType::factory()->create([
+                'has_enabled_feedback_collection' => true,
+            ])->getKey(),
+        ])->getKey(),
+    ]);
 
-    protected static ?string $title = 'Advisories';
-}
+    $layoutTitle = null;
+
+    View::composer('components.layouts.app', function (ViewInstance $view) use (&$layoutTitle): void {
+        $layoutTitle = $view->getData()['title'] ?? null;
+    });
+
+    get(route('feedback.service.request', $serviceRequest))
+        ->assertSuccessful();
+
+    expect($layoutTitle)->toBe("Service request feedback for {$serviceRequest->service_request_number}");
+});

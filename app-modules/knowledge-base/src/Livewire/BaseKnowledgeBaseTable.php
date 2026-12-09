@@ -34,51 +34,36 @@
 </COPYRIGHT>
 */
 
-use App\Filament\Resources\Tags\Pages\ListTags;
-use App\Models\Tag;
-use App\Models\User;
-use App\Settings\LicenseSettings;
-use Filament\Actions\Testing\TestAction;
-use Livewire\Livewire;
+namespace AidingApp\KnowledgeBase\Livewire;
 
-use function Pest\Laravel\actingAs;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Resources\Resource;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Illuminate\Contracts\View\View;
+use Livewire\Component;
 
-it('is gated with proper access control', function (): void {
-    $settings = app(LicenseSettings::class);
-    $settings->data->addons->knowledgeManagement = false;
-    $settings->save();
+abstract class BaseKnowledgeBaseTable extends Component implements HasActions, HasForms, HasTable
+{
+    use InteractsWithActions;
+    use InteractsWithForms;
+    use InteractsWithTable;
 
-    $user = User::factory()->create();
+    public function boot(): void
+    {
+        abort_unless($this->getResourceClass()::canViewAny(), 403);
+    }
 
-    actingAs($user);
+    public function render(): View
+    {
+        return view('knowledge-base::livewire.knowledge-base-table');
+    }
 
-    Livewire::test(ListTags::class)->assertForbidden();
-
-    $user->givePermissionTo('settings.view-any');
-    $user->refresh();
-
-    Livewire::test(ListTags::class)->assertForbidden();
-
-    $settings->data->addons->knowledgeManagement = true;
-    $settings->save();
-
-    Livewire::test(ListTags::class)->assertOk();
-});
-
-it('only shows the bulk delete action to a user with the tag.delete permission', function (): void {
-    Tag::factory(15)->create();
-
-    $user = User::factory()
-        ->create()
-        ->givePermissionTo('settings.view-any', 'settings.*.view');
-
-    actingAs($user);
-
-    Livewire::test(ListTags::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-
-    $user->givePermissionTo('settings.*.delete');
-
-    Livewire::test(ListTags::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
+    /**
+     * @return class-string<Resource>
+     */
+    abstract protected function getResourceClass(): string;
+}

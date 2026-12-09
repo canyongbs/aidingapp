@@ -121,6 +121,7 @@ it('uses a modal table select wired to the contacts table for choosing the custo
         ->instance()
         ->getSchema('form')
         ->getComponent(fn ($component): bool => $component instanceof ModalTableSelect && $component->getName() === 'respondent_id');
+    assert($field instanceof ModalTableSelect);
 
     expect($field)->not()->toBeNull()
         ->and($field->getTableConfiguration())->toBe(CreateServiceRequestContactsTable::class)

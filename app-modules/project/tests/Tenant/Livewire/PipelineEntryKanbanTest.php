@@ -45,11 +45,11 @@ use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertModelExists;
 use function Pest\Laravel\assertModelMissing;
 use function Tests\asSuperAdmin;
 
@@ -561,8 +561,9 @@ it('fails to edit a pipeline entry that belongs to a different pipeline', functi
     ]);
 
     Livewire::test(PipelineEntryKanban::class, ['pipeline' => $pipeline])
-        ->mountAction('editPipelineEntry', ['entry' => $entry->getKey()]);
-})->throws(ModelNotFoundException::class);
+        ->mountAction('editPipelineEntry', ['entry' => $entry->getKey()])
+        ->assertNotFound();
+});
 
 it('preserves related milestone, assets, and service requests when edited without changing them', function (): void {
     asSuperAdmin();
@@ -689,8 +690,11 @@ it('fails to remove a pipeline entry that belongs to a different pipeline', func
     ]);
 
     Livewire::test(PipelineEntryKanban::class, ['pipeline' => $pipeline])
-        ->callAction('removePipelineEntry', arguments: ['entry' => $entry->getKey()]);
-})->throws(ModelNotFoundException::class);
+        ->callAction('removePipelineEntry', arguments: ['entry' => $entry->getKey()])
+        ->assertNotFound();
+
+    assertModelExists($entry);
+});
 
 it('hides the remove action without pipeline update permission', function (): void {
     $user = User::factory()->create();
