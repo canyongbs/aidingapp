@@ -40,8 +40,10 @@ use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
+use App\Models\SystemUser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
@@ -273,6 +275,72 @@ describe('2026_11_11_150003_purge_unneeded_license_permissions', function (): vo
             expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
             expect($cacheStore->get(config('permission.cache.key')))->toBeNull();
+        });
+    });
+});
+
+// TODO: Cleanup Task - API Permission Pruning - Remove the describe() below and the test within
+describe('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', function (): void {
+    it('removes an obsolete API permission assignment without affecting allowed or web permissions', function (): void {
+        isolatedMigration('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', function (): void {
+            $obsoleteApiPermission = Permission::query()
+                ->where('name', 'assets.view-any')
+                ->where('guard_name', 'api')
+                ->firstOrFail();
+            $matchingWebPermission = Permission::query()
+                ->where('name', 'assets.view-any')
+                ->where('guard_name', 'web')
+                ->firstOrFail();
+            $allowlistedApiPermission = Permission::query()
+                ->where('name', 'advisories.view-any')
+                ->where('guard_name', 'api')
+                ->firstOrFail();
+            $programmaticUser = SystemUser::factory()->create();
+
+            DB::table('permission_system_user')->insert([
+                [
+                    'system_user_id' => $programmaticUser->getKey(),
+                    'permission_id' => $obsoleteApiPermission->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'system_user_id' => $programmaticUser->getKey(),
+                    'permission_id' => $matchingWebPermission->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'system_user_id' => $programmaticUser->getKey(),
+                    'permission_id' => $allowlistedApiPermission->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+
+            assertDatabaseHas('permission_system_user', [
+                'system_user_id' => $programmaticUser->getKey(),
+                'permission_id' => $obsoleteApiPermission->getKey(),
+            ]);
+
+            expect(Artisan::call('migrate', [
+                '--path' => 'database/migrations/2026_12_07_234802_seed_permissions_prune_unused_api_permissions.php',
+            ]))->toBe(Command::SUCCESS);
+
+            assertDatabaseMissing('permissions', ['name' => 'assets.view-any', 'guard_name' => 'api']);
+            assertDatabaseMissing('permission_system_user', [
+                'system_user_id' => $programmaticUser->getKey(),
+                'permission_id' => $obsoleteApiPermission->getKey(),
+            ]);
+            assertDatabaseHas('permissions', ['name' => 'assets.view-any', 'guard_name' => 'web']);
+            assertDatabaseHas('permission_system_user', [
+                'system_user_id' => $programmaticUser->getKey(),
+                'permission_id' => $matchingWebPermission->getKey(),
+            ]);
+            assertDatabaseHas('permission_system_user', [
+                'system_user_id' => $programmaticUser->getKey(),
+                'permission_id' => $allowlistedApiPermission->getKey(),
+            ]);
         });
     });
 });
