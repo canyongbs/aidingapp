@@ -132,7 +132,7 @@ class UpdateUserRequest extends FormRequest
         }
 
         $this->resolvedDepartment = Department::query()
-            ->where(new Expression('lower(name)'), 'like', '%' . Str::lower((string) $departmentName) . '%')
+            ->where(new Expression('lower(name)'), Str::lower((string) $departmentName))
             ->first();
 
         if (! $this->resolvedDepartment) {
