@@ -101,20 +101,13 @@ class SyncUserGroupsRequest extends FormRequest
         $idEntries = array_values(array_filter($entries, fn (string $entry): bool => Str::isUuid($entry)));
         $nameEntries = array_values(array_filter($entries, fn (string $entry): bool => ! Str::isUuid($entry)));
 
+        // Group.name is citext, so the database already compares it case-insensitively;
+        // wrapping it in LOWER() would skip the unique index.
         $this->resolvedGroups = Group::query()
             ->withoutArchived()
-            ->where(function (Builder $query) use ($idEntries, $nameEntries): void {
-                if (! empty($idEntries)) {
-                    $query->orWhereIn('id', $idEntries);
-                }
-
-                if (! empty($nameEntries)) {
-                    $query->orWhereRaw(
-                        'LOWER(name) IN (' . implode(',', array_fill(0, count($nameEntries), '?')) . ')',
-                        array_map(fn (string $name): string => Str::lower($name), $nameEntries),
-                    );
-                }
-            })
+            ->where(fn (Builder $query) => $query
+                ->whereIn('id', $idEntries)
+                ->orWhereIn('name', $nameEntries))
             ->get();
 
         $foundIds = $this->resolvedGroups->pluck('id')->map(fn (string $id): string => Str::lower($id))->all();
