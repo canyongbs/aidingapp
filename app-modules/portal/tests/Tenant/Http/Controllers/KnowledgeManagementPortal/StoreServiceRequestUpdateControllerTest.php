@@ -102,6 +102,14 @@ it('validates the inputs', function (array $data, array $error): void {
             ['files' => [['invalid' => 'data']]],
             ['files.0.path', 'files.0.originalFileName'],
         ],
+        'file path in another directory' => [
+            ['files' => [['path' => 'uploads/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', 'originalFileName' => 'document.pdf']]],
+            ['files.0.path'],
+        ],
+        'file path in an uppercase temporary directory' => [
+            ['files' => [['path' => 'TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', 'originalFileName' => 'document.pdf']]],
+            ['files.0.path'],
+        ],
     ]);
 
 it('stores a new service request update', function (): void {

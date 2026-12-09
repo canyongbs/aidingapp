@@ -97,7 +97,7 @@ class StoreServiceRequestController extends Controller
             'attachments.*.path' => [
                 'required_with:attachments',
                 'string',
-                'regex:/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+$/i',
+                'regex:' . UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN,
             ],
             'attachments.*.original_file_name' => ['required_with:attachments', 'string', 'max:255'],
             'custom_fields' => ['nullable', 'array'],

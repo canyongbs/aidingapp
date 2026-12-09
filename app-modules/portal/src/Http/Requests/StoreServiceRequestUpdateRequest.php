@@ -36,6 +36,7 @@
 
 namespace AidingApp\Portal\Http\Requests;
 
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -65,7 +66,7 @@ class StoreServiceRequestUpdateRequest extends FormRequest
             'description' => ['required', 'string', 'max:65535'],
             'serviceRequestId' => ['required', 'exists:service_requests,id'],
             'files' => ['nullable', 'array'],
-            'files.*.path' => ['required_with:files', 'string'],
+            'files.*.path' => ['required_with:files', 'string', 'regex:' . UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN],
             'files.*.originalFileName' => ['required_with:files', 'string'],
         ];
     }
