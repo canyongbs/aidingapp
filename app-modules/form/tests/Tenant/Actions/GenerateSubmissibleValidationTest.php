@@ -90,3 +90,26 @@ it('rejects an upload field value that is not a list of entries', function (): v
 
     expect($validator->errors()->has($field->id))->toBeTrue();
 });
+
+it('accepts an empty optional upload field', function (): void {
+    $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Attachment', 'is_required' => false, 'config' => []]);
+    $field->id = (string) str()->uuid();
+
+    $rules = (new GenerateSubmissibleValidation())->fields(FormFieldBlockRegistry::keyByType(internal: true), new Collection([$field]) /** @phpstan-ignore argument.type */);
+
+    $validator = Validator::make([$field->id => null], $rules);
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('requires entries for a required upload field', function (): void {
+    $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Attachment', 'is_required' => true, 'config' => []]);
+    $field->id = (string) str()->uuid();
+
+    $rules = (new GenerateSubmissibleValidation())->fields(FormFieldBlockRegistry::keyByType(internal: true), new Collection([$field]) /** @phpstan-ignore argument.type */);
+
+    $validator = Validator::make([$field->id => null], $rules);
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->failed())->toHaveKey("{$field->id}.Required");
+});

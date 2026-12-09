@@ -74,7 +74,7 @@ class UploadFormFieldBlock extends FormFieldBlock
      */
     public static function getValidationRules(SubmissibleField $field): array
     {
-        return ['list'];
+        return ['nullable', 'list'];
     }
 
     /**
