@@ -36,6 +36,7 @@
 
 namespace AidingApp\Portal\Http\Requests;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Portal\Actions\FindPortalRegistrationOrganization;
 use AidingApp\Portal\Models\PortalAuthentication;
 use App\Rules\MatchesAuthenticationEmail;
@@ -46,9 +47,21 @@ use Illuminate\Validation\Rule;
 
 class KnowledgeManagementPortalRegisterRequest extends FormRequest
 {
+    public const string EMAIL_IN_USE_MESSAGE = 'This email address is already in use.';
+
     public function authorize(): bool
     {
         return app(FindPortalRegistrationOrganization::class)((string) $this->input('email')) !== null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.unique' => self::EMAIL_IN_USE_MESSAGE,
+        ];
     }
 
     /**
@@ -67,6 +80,8 @@ class KnowledgeManagementPortalRegisterRequest extends FormRequest
                 'email',
                 'max:255',
                 Rule::unique('users', 'email')->where(fn (Builder $query) => $query->whereNotNull('deleted_at')),
+                // Archived contacts are restored on registration, so only active contacts are conflicts.
+                Rule::unique(Contact::class, 'email')->withoutTrashed()->whereNull('archived_at'),
                 new MatchesAuthenticationEmail($this->query('email')),
             ],
             'first_name' => ['required', 'string', 'max:255'],

@@ -38,8 +38,12 @@ use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Portal\Enums\PortalType;
+use AidingApp\Portal\Http\Requests\KnowledgeManagementPortalRegisterRequest;
 use AidingApp\Portal\Models\PortalAuthentication;
 use AidingApp\Portal\Settings\PortalSettings;
+use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -52,6 +56,33 @@ beforeEach(function (): void {
     $settings->knowledge_management_portal_enabled = true;
     $settings->save();
 });
+
+$createAuthentication = fn (int $code = 123456): PortalAuthentication => PortalAuthentication::factory()->create([
+    'portal_type' => PortalType::KnowledgeManagement,
+    'code' => Hash::make((string) $code),
+    'created_at' => now(),
+]);
+
+$signedRegistrationUrl = fn (PortalAuthentication $authentication, string $email): string => URL::signedRoute(
+    name: 'api.portal.authenticate.register.embedded',
+    parameters: ['authentication' => $authentication, 'email' => $email],
+    absolute: false,
+);
+
+$createRegistrationOrganization = fn (array $attributes = []): Organization => Organization::factory()->create([
+    'is_contact_generation_enabled' => true,
+    'domains' => [['domain' => 'example.com']],
+    ...$attributes,
+]);
+
+$registrationPayload = fn (array $overrides = []): array => [
+    'email' => 'new.contact@example.com',
+    'first_name' => 'New',
+    'last_name' => 'Contact',
+    'mobile' => '+15550001111',
+    'code' => 123456,
+    ...$overrides,
+];
 
 test('it registers a new portal contact for matching organization domain', function (): void {
     ContactType::factory()->create([
@@ -480,6 +511,91 @@ it('does not register with an email other than the one the code was sent to', fu
     'a different email' => [['email' => 'requester@example.com']],
     'no email' => [[]],
 ]);
+
+describe('email uniqueness', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+    it('rejects an email that belongs to a soft-deleted staff user', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+        $createRegistrationOrganization();
+
+        User::factory()->create(['email' => 'new.contact@example.com'])->delete();
+
+        $authentication = $createAuthentication();
+
+        postJson($signedRegistrationUrl($authentication, 'new.contact@example.com'), $registrationPayload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => KnowledgeManagementPortalRegisterRequest::EMAIL_IN_USE_MESSAGE]);
+
+        expect(Contact::query()->where('email', 'new.contact@example.com')->exists())->toBeFalse()
+            ->and($authentication->fresh())->not->toBeNull();
+    });
+
+    it('rejects an email that belongs to an active contact', function (string $existingEmail) use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+        $createRegistrationOrganization();
+
+        $existingContact = Contact::factory()->create(['email' => $existingEmail]);
+
+        $authentication = $createAuthentication();
+
+        postJson($signedRegistrationUrl($authentication, 'new.contact@example.com'), $registrationPayload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => KnowledgeManagementPortalRegisterRequest::EMAIL_IN_USE_MESSAGE]);
+
+        expect(Contact::query()->where('email', 'new.contact@example.com')->count())->toBe(1)
+            ->and($existingContact->refresh()->first_name)->not->toBe('New')
+            ->and($existingContact->tokens()->doesntExist())->toBeTrue()
+            ->and($authentication->fresh())->not->toBeNull();
+    })->with([
+        'the same email' => ['new.contact@example.com'],
+        'the same email in a different case' => ['New.Contact@Example.com'],
+    ]);
+
+    it('registers a new contact when the only contact with the email is soft-deleted', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+        ContactType::factory()->create(['is_default' => true]);
+        $createRegistrationOrganization();
+
+        $deletedContact = Contact::factory()->create(['email' => 'new.contact@example.com']);
+        $deletedContact->delete();
+
+        postJson($signedRegistrationUrl($createAuthentication(), 'new.contact@example.com'), $registrationPayload())
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $contact = Contact::query()->where('email', 'new.contact@example.com')->sole();
+
+        expect($contact->getKey())->not->toBe($deletedContact->getKey());
+    });
+
+    it('rejects the registration when an active contact takes the email after validation', function () use ($createAuthentication, $signedRegistrationUrl, $createRegistrationOrganization, $registrationPayload): void {
+        ContactType::factory()->create(['is_default' => true]);
+        $createRegistrationOrganization();
+
+        $authentication = $createAuthentication();
+
+        $url = $signedRegistrationUrl($authentication, 'new.contact@example.com');
+
+        $payload = $registrationPayload();
+
+        // Listeners cannot be removed, so the flag makes this one inert once it has run. The lookup of the
+        // default contact type runs after the code is consumed and validation has passed, just before the save.
+        $competingContactCreated = false;
+
+        DB::listen(function (QueryExecuted $query) use (&$competingContactCreated): void {
+            if ($competingContactCreated || ! str_contains($query->sql, 'contact_types')) {
+                return;
+            }
+
+            $competingContactCreated = true;
+
+            Contact::factory()->create(['email' => 'new.contact@example.com']);
+        });
+
+        postJson($url, $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => KnowledgeManagementPortalRegisterRequest::EMAIL_IN_USE_MESSAGE]);
+
+        expect(Contact::query()->where('email', 'new.contact@example.com')->count())->toBe(1)
+            ->and(auth('contact')->check())->toBeFalse();
+    });
+});
 
 test('it generates registration url for unknown contact when organization domain matches', function (): void {
     Organization::factory()->create([
