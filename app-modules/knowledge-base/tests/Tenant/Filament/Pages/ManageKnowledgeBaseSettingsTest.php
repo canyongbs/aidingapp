@@ -46,6 +46,9 @@ use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
 use App\Filament\Resources\Tags\TagResource;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Dom\HTMLDocument;
+use Dom\Node;
+use Dom\XPath;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -60,11 +63,13 @@ it('shows every tab in order to a user with the `settings.view-any` permission',
 
     actingAs($user);
 
-    $html = Livewire::test(ManageKnowledgeBaseSettings::class)->html();
+    $component = Livewire::test(ManageKnowledgeBaseSettings::class)
+        ->assertOk();
 
-    preg_match_all('/<button[^>]*role="tab"[^>]*>(.*?)<\/button>/s', $html, $matches);
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $tabs = (new XPath($document))->query('(//*[contains(concat(" ", normalize-space(@class), " "), " fi-tabs ")])[1]//*[@role="tab"]');
 
-    expect(array_map(fn (string $label): string => trim(strip_tags($label)), $matches[1]))
+    expect(array_map(fn (Node $tab): string => trim($tab->textContent), iterator_to_array($tabs)))
         ->toBe(['Categories', 'Statuses', 'Tags', 'Portal']);
 });
 
