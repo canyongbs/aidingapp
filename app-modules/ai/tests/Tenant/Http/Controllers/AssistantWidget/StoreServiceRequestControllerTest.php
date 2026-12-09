@@ -304,7 +304,7 @@ it('records files submitted through upload fields as request submissions uploade
     Storage::disk('s3')->assertMissing($path);
 });
 
-it('rejects upload entries that are not temporary uploads', function () use ($postAssistantServiceRequest): void {
+it('rejects upload entries that are not temporary uploads', function (string $path) use ($postAssistantServiceRequest): void {
     Storage::fake('s3');
 
     $type = ServiceRequestType::factory()->create();
@@ -324,7 +324,6 @@ it('rejects upload entries that are not temporary uploads', function () use ($po
     $field->step()->associate($step);
     $field->save();
     $contact = Contact::factory()->create();
-    $path = 'uploads/' . Str::uuid() . '.png';
     Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
 
     $postAssistantServiceRequest($contact, $type, [
@@ -343,7 +342,10 @@ it('rejects upload entries that are not temporary uploads', function () use ($po
 
     expect(ServiceRequest::query()->exists())->toBeFalse()
         ->and(Media::query()->exists())->toBeFalse();
-});
+})->with([
+    'other stored file' => fn (): string => 'uploads/' . Str::uuid() . '.png',
+    'uppercase temporary directory' => fn (): string => 'TMP/' . Str::uuid() . '.pdf',
+]);
 
 it('rejects a boolean answer for a checkboxes field that was not migrated', function () use ($postAssistantServiceRequest): void {
     $type = ServiceRequestType::factory()->create();

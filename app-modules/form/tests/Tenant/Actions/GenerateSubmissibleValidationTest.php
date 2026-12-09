@@ -65,10 +65,28 @@ it('rejects upload field entries that are not temporary uploads', function (stri
         ],
     ], $rules);
 
-    expect($validator->passes())->toBe($passes);
+    expect($validator->passes())->toBe($passes)
+        ->and($validator->errors()->has("{$field->id}.0.path"))->toBe(! $passes);
 })->with([
     'temporary upload' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png', true],
+    'uppercase hex in the file name' => ['tmp/0B0F8F4E-6F3E-4A8B-9C1D-2E3F4A5B6C7D.png', true],
     'other stored file' => ['uploads/screenshot.png', false],
     'additional path segments' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png/../other.png', false],
     'trailing newline' => ["tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png\n", false],
+    'uppercase temporary directory' => ['TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', false],
 ]);
+
+it('rejects an upload field value that is not a list of entries', function (): void {
+    $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Attachment', 'is_required' => false, 'config' => []]);
+    $field->id = (string) str()->uuid();
+
+    $rules = (new GenerateSubmissibleValidation())->fields(FormFieldBlockRegistry::keyByType(internal: true), new Collection([$field]) /** @phpstan-ignore argument.type */);
+
+    $validator = Validator::make([
+        $field->id => [
+            'attachment' => ['path' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', 'originalFileName' => 'x.pdf'],
+        ],
+    ], $rules);
+
+    expect($validator->errors()->has($field->id))->toBeTrue();
+});

@@ -261,7 +261,7 @@ class ServiceRequestMediaTable extends TableWidget
     protected function isTemporaryUploadPath(mixed $path): bool
     {
         return is_string($path)
-            && preg_match('/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?!\.{1,2}\z)[^\/\\\\]+\z/i', $path) === 1;
+            && preg_match('/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/(?!\.{1,2}\z)[^\/\\\\]+\z/', $path) === 1;
     }
 
     protected function getMaxNumberOfFiles(?MediaCollection $collection): ?int

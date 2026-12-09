@@ -40,7 +40,7 @@ use AidingApp\Form\Models\SubmissibleField;
 
 class UploadFormFieldBlock extends FormFieldBlock
 {
-    public const string TEMPORARY_UPLOAD_PATH_PATTERN = '/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+\z/i';
+    public const string TEMPORARY_UPLOAD_PATH_PATTERN = '/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.[a-zA-Z0-9]+\z/';
 
     public static bool $internal = true;
 
@@ -74,7 +74,7 @@ class UploadFormFieldBlock extends FormFieldBlock
      */
     public static function getValidationRules(SubmissibleField $field): array
     {
-        return ['array'];
+        return ['list'];
     }
 
     /**
