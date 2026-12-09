@@ -35,6 +35,7 @@
 */
 
 use AidingApp\Authorization\Models\OtpLoginCode;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\URL;
 
 use function Pest\Laravel\freezeTime;
@@ -143,3 +144,24 @@ it('does not mark the OTP code as used when viewing the entry page', function ()
 
     expect($otpCode->used_at)->toBeNull();
 });
+
+it('only enables `viewport-fit=cover` and the `mobile-app` class in the mobile app', function (string $userAgent, string $viewport, bool $hasMobileAppClass): void {
+    $otpCode = OtpLoginCode::factory()->create();
+
+    $response = get(URL::temporarySignedRoute(
+        name: 'otp-code.login',
+        expiration: now()->addMinutes(20)->toImmutable(),
+        parameters: [
+            'otpCode' => $otpCode->getKey(),
+        ],
+    ), ['User-Agent' => $userAgent])
+        ->assertOk();
+
+    $page = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+
+    expect($page->querySelector('head meta[name="viewport"]')?->getAttribute('content'))->toBe($viewport)
+        ->and($page->documentElement?->classList->contains('mobile-app'))->toBe($hasMobileAppClass);
+})->with([
+    'mobile app' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 AidingAppMobile/1.0', 'width=device-width, initial-scale=1, viewport-fit=cover', true],
+    'browser' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 'width=device-width, initial-scale=1', false],
+]);

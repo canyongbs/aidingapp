@@ -48,6 +48,7 @@ use App\Models\HealthCheckResultHistoryItem;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Multitenancy\Http\Middleware\NeedsTenant;
+use App\Support\MobileApp;
 use CanyonGBS\Common\BrowserNotifications\Filament\BrowserNotificationsPlugin;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
@@ -198,6 +199,10 @@ class AdminPanelProvider extends PanelProvider
                             && filled($themeSettings->support_url);
                     }),
             ])
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): ?View => MobileApp::isCurrentRequest() ? view('filament.mobile-app-head') : null,
+            )
             ->renderHook(
                 PanelsRenderHook::TOPBAR_AFTER,
                 function (): ?Htmlable {
