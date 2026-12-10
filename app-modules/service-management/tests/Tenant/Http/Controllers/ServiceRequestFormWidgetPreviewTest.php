@@ -34,8 +34,12 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Ai\Settings\AiClarificationSettings;
 use AidingApp\Form\Enums\Rounding;
+use AidingApp\Portal\Actions\GeneratePortalServiceRequestFormKitSchema;
+use AidingApp\Portal\Actions\GenerateServiceRequestForm;
 use AidingApp\Portal\Settings\PortalSettings;
+use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestForm;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Models\User;
@@ -173,3 +177,80 @@ it('returns the schema in the preview-entry response and does not display the fo
         ->assertJsonMissingPath('name')
         ->assertJsonStructure(['schema', 'primary_color']);
 });
+
+it('returns the same schema as the portal for the service request type', function (): void {
+    $user = User::factory()->create();
+
+    $type = ServiceRequestType::factory()->create();
+
+    $form = ServiceRequestForm::factory()
+        ->for($type, 'type')
+        ->create(['is_wizard' => true, 'is_first_step_combined' => false]);
+
+    $form->steps()->create(['label' => 'Personal details', 'description' => 'Tell us about yourself.', 'sort' => 0]);
+    $form->steps()->create(['label' => 'Review', 'sort' => 1]);
+
+    $portalSchema = app(GeneratePortalServiceRequestFormKitSchema::class)(
+        app(GenerateServiceRequestForm::class)->execute(
+            $type,
+            app(ResolveUploadsMediaCollectionForServiceRequest::class)(),
+            shouldCombineFirstStepIfEnabled: true,
+        ),
+    );
+
+    $response = actingAs($user)
+        ->getJson(route('service-request-forms.preview-entry', ['serviceRequestForm' => $form]))
+        ->assertSuccessful();
+
+    expect($response->json('schema'))->toEqual(json_decode(json_encode($portalSchema, JSON_THROW_ON_ERROR), true));
+});
+
+it('shows placeholder text in the clarifying questions step when AI clarification is enabled', function (): void {
+    $settings = app(AiClarificationSettings::class);
+    $settings->is_enabled = true;
+    $settings->save();
+
+    $user = User::factory()->create();
+
+    $type = ServiceRequestType::factory()->create(['is_ai_clarification_enabled' => true]);
+
+    $form = new ServiceRequestForm();
+    $form->type()->associate($type);
+    $form->save();
+
+    $schema = actingAs($user)
+        ->getJson(route('service-request-forms.preview-entry', ['serviceRequestForm' => $form]))
+        ->assertSuccessful()
+        ->json('schema');
+
+    expect(json_encode($schema, JSON_THROW_ON_ERROR))
+        ->toContain('"name":"Question"')
+        ->toContain('Clarifying questions will be generated here based on the details provided in the previous steps.');
+});
+
+it('does not add a clarifying questions step unless AI clarification is enabled in the settings and for the type', function (bool $isEnabledInSettings, bool $isEnabledForType): void {
+    $settings = app(AiClarificationSettings::class);
+    $settings->is_enabled = $isEnabledInSettings;
+    $settings->save();
+
+    $user = User::factory()->create();
+
+    $type = ServiceRequestType::factory()->create(['is_ai_clarification_enabled' => $isEnabledForType]);
+
+    $form = new ServiceRequestForm();
+    $form->type()->associate($type);
+    $form->save();
+
+    $schema = actingAs($user)
+        ->getJson(route('service-request-forms.preview-entry', ['serviceRequestForm' => $form]))
+        ->assertSuccessful()
+        ->json('schema');
+
+    $encodedSchema = json_encode($schema, JSON_THROW_ON_ERROR);
+
+    expect($encodedSchema)->not->toContain('"name":"Question"')
+        ->and($encodedSchema)->not->toContain('Clarifying questions will be generated here');
+})->with([
+    'disabled in settings' => [false, true],
+    'disabled for type' => [true, false],
+]);

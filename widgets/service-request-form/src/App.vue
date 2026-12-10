@@ -32,7 +32,8 @@
 </COPYRIGHT>
 -->
 <script setup>
-    import { defineProps, onMounted, reactive, ref } from 'vue';
+    import { createMessage, getNode } from '@formkit/core';
+    import { computed, defineProps, nextTick, onMounted, reactive, ref, watch } from 'vue';
     import attachRecaptchaScript from '../../../app-modules/integration-google-recaptcha/resources/js/Services/AttachRecaptchaScript.js';
     import getRecaptchaToken from '../../../app-modules/integration-google-recaptcha/resources/js/Services/GetRecaptchaToken.js';
     import wizard from './FormKit/wizard';
@@ -45,7 +46,34 @@
         });
     });
 
-    let { steps, visitedSteps, activeStep, setStep, wizardPlugin } = wizard();
+    let { steps, visitedSteps, activeStep, currentStep, totalSteps, setStep, wizardPlugin } = wizard();
+
+    const percentComplete = computed(() =>
+        totalSteps.value > 0 ? Math.round((currentStep.value / totalSteps.value) * 100) : 0,
+    );
+
+    const stepProgress = ref(null);
+
+    // Moving between steps swaps the form content in place, so bring the progress bar back into view.
+    watch(activeStep, (newStep, oldStep) => {
+        if (!oldStep) {
+            return;
+        }
+
+        nextTick(() => {
+            const element = stepProgress.value;
+
+            if (!element) {
+                return;
+            }
+
+            const offset = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+
+            if (element.getBoundingClientRect().top < offset) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
 
     const props = defineProps({
         entryUrl: {
@@ -62,22 +90,37 @@
         steps,
         visitedSteps,
         activeStep,
+        currentStep,
+        totalSteps,
+        percentComplete,
         plugins: [wizardPlugin],
+        preparePasswordSubmit: () => {},
         setStep: (target) => () => {
+            const currentStepNode = getNode(activeStep.value);
+
+            if (currentStepNode) {
+                currentStepNode.walk((node) => {
+                    node.store.set(
+                        createMessage({
+                            key: 'submitted',
+                            value: true,
+                            visible: false,
+                        }),
+                    );
+                });
+            }
+
+            if (target === 1) {
+                nextTick(() => {
+                    if (steps[activeStep.value].errorCount === 0 && steps[activeStep.value].blockingCount === 0) {
+                        setStep(target);
+                    }
+                });
+
+                return;
+            }
+
             setStep(target);
-        },
-        setActiveStep: (stepName) => () => {
-            data.activeStep = stepName;
-        },
-        showStepErrors: (stepName) => {
-            return (
-                (steps[stepName].errorCount > 0 || steps[stepName].blockingCount > 0) &&
-                visitedSteps.value &&
-                visitedSteps.value.includes(stepName)
-            );
-        },
-        stepIsValid: (stepName) => {
-            return steps[stepName].valid && steps[stepName].errorCount === 0;
         },
         stringify: (value) => JSON.stringify(value, null, 2),
         submitForm: async (data, node) => {
@@ -121,6 +164,20 @@
                 });
         },
     });
+
+    // Enter submits the whole form, which fails while later steps are empty, so treat it as Next until the last step.
+    function advanceOnEnter(event) {
+        if (
+            event.isComposing ||
+            !(event.target instanceof HTMLInputElement) ||
+            currentStep.value === totalSteps.value
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        data.setStep(1)();
+    }
 
     const submittedSuccess = ref(false);
     const display = ref(false);
@@ -370,10 +427,40 @@
                 </FormKit>
             </div>
 
-            <div v-if="formSubmissionUrl" class="space-y-6">
+            <div
+                v-if="formSubmissionUrl"
+                class="service-request-form min-w-0 space-y-6"
+                @keydown.enter="advanceOnEnter"
+            >
                 <p v-if="formIsAuthenticated || !(props.preview === 'true' || props.preview === true)" class="text-sm">
                     Signed in as <strong>{{ authentication.email }}</strong>
                 </p>
+
+                <div
+                    v-if="totalSteps > 1"
+                    ref="stepProgress"
+                    class="not-prose mb-6 scroll-mt-24 border-b border-gray-200 pb-6"
+                >
+                    <div class="mb-2 flex items-center justify-between" aria-live="polite">
+                        <span class="text-sm font-bold text-gray-900">
+                            Step {{ currentStep }} of {{ totalSteps }}
+                        </span>
+                        <span class="text-sm text-gray-500">{{ percentComplete }}% complete</span>
+                    </div>
+                    <div
+                        class="h-2 w-full rounded-full bg-gray-200"
+                        role="progressbar"
+                        aria-label="Form progress"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        :aria-valuenow="percentComplete"
+                    >
+                        <div
+                            class="h-2 rounded-full bg-primary-600 transition-all"
+                            :style="{ width: `${percentComplete}%` }"
+                        ></div>
+                    </div>
+                </div>
 
                 <FormKitSchema :schema="schema" :data="data" />
             </div>
