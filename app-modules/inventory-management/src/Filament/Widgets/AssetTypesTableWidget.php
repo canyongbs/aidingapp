@@ -34,51 +34,23 @@
 </COPYRIGHT>
 */
 
-use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages\ListMaintenanceProviders;
-use AidingApp\InventoryManagement\Models\MaintenanceProvider;
-use App\Models\User;
-use App\Settings\LicenseSettings;
-use Filament\Actions\Testing\TestAction;
-use Livewire\Livewire;
+namespace AidingApp\InventoryManagement\Filament\Widgets;
 
-use function Pest\Laravel\actingAs;
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\Tables\AssetTypesTable;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
 
-it('is gated with proper access control', function (): void {
-    $settings = app(LicenseSettings::class);
-    $settings->data->addons->assetManagement = false;
-    $settings->save();
+class AssetTypesTableWidget extends TableWidget
+{
+    public static function canView(): bool
+    {
+        return AssetTypeResource::canViewAny();
+    }
 
-    $user = User::factory()->create();
-
-    actingAs($user);
-
-    Livewire::test(ListMaintenanceProviders::class)->assertForbidden();
-
-    $user->givePermissionTo('assets.view-any');
-    $user->refresh();
-
-    Livewire::test(ListMaintenanceProviders::class)->assertForbidden();
-
-    $settings->data->addons->assetManagement = true;
-    $settings->save();
-
-    Livewire::test(ListMaintenanceProviders::class)->assertOk();
-});
-
-it('only shows the bulk delete action to a user with the maintenance_provider.delete permission', function (): void {
-    MaintenanceProvider::factory(15)->create();
-
-    $user = User::factory()
-        ->create()
-        ->givePermissionTo('assets.view-any', 'assets.*.view');
-
-    actingAs($user);
-
-    Livewire::test(ListMaintenanceProviders::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-
-    $user->givePermissionTo('assets.*.delete');
-
-    Livewire::test(ListMaintenanceProviders::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
+    public function table(Table $table): Table
+    {
+        return AssetTypesTable::configure($table)
+            ->heading(null);
+    }
+}

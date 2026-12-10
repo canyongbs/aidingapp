@@ -34,46 +34,55 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\InventoryManagement\Filament\Resources\AssetTypes\Pages;
+namespace AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Tables;
 
-use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
+use AidingApp\InventoryManagement\Models\AssetLocation;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
+use Filament\Actions\ViewAction;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
-class ListAssetTypes extends ListRecords
+class AssetLocationsTable
 {
-    protected static string $resource = AssetTypeResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
         return $table
+            ->query(AssetLocation::query())
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
             ])
+            ->recordUrl(fn (AssetLocation $record): ?string => AssetLocationResource::canView($record)
+                ? AssetLocationResource::getUrl('view', ['record' => $record])
+                : null)
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', AssetLocation::class)
+                    ->url(fn (): string => AssetLocationResource::getUrl('create')),
+            ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                ViewAction::make()
+                    ->authorize('view')
+                    ->url(fn (AssetLocation $record): string => AssetLocationResource::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize('update')
+                    ->schema(fn (Schema $schema): Schema => AssetLocationResource::form($schema)),
+                DeleteAction::make()
+                    ->authorize('delete'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->authorize('deleteAny', AssetLocation::class)
                         ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }

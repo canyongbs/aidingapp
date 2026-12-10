@@ -65,6 +65,11 @@ class AdvisorySeveritiesTable
             ->description('Severities are ranked from highest (top) to lowest (bottom). The portal sorts advisories by this ranking.')
             ->defaultSort('sort')
             ->reorderable('sort', fn (): bool => Auth::user()?->can('reorder', AdvisorySeverity::class) ?? false)
+            ->recordUrl(fn (AdvisorySeverity $record): ?string => match (true) {
+                AdvisorySeverityResource::canView($record) => AdvisorySeverityResource::getUrl('view', ['record' => $record]),
+                AdvisorySeverityResource::canEdit($record) => AdvisorySeverityResource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
             ->headerActions([
                 CreateAction::make()
                     ->authorize('create', AdvisorySeverity::class)

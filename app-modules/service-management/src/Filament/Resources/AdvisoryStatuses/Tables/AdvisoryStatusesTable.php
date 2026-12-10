@@ -62,6 +62,11 @@ class AdvisoryStatusesTable
                     ->searchable()
                     ->sortable(),
             ])
+            ->recordUrl(fn (AdvisoryStatus $record): ?string => match (true) {
+                AdvisoryStatusResource::canView($record) => AdvisoryStatusResource::getUrl('view', ['record' => $record]),
+                AdvisoryStatusResource::canEdit($record) => AdvisoryStatusResource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
             ->headerActions([
                 CreateAction::make()
                     ->authorize('create', AdvisoryStatus::class)

@@ -34,7 +34,7 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages;
+namespace AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Tables;
 
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
 use AidingApp\InventoryManagement\Models\MaintenanceProvider;
@@ -43,19 +43,18 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 
-class ListMaintenanceProviders extends ListRecords
+class MaintenanceProvidersTable
 {
-    protected static string $resource = MaintenanceProviderResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
         return $table
+            ->query(MaintenanceProvider::query())
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
@@ -65,29 +64,47 @@ class ListMaintenanceProviders extends ListRecords
                     ->default('0')
                     ->counts('maintenanceActivities'),
             ])
+            ->recordUrl(fn (MaintenanceProvider $record): ?string => match (true) {
+                MaintenanceProviderResource::canView($record) => MaintenanceProviderResource::getUrl('view', ['record' => $record]),
+                MaintenanceProviderResource::canEdit($record) => MaintenanceProviderResource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
+            ->headerActions([
+                CreateAction::make()
+                    ->authorize('create', MaintenanceProvider::class)
+                    ->url(fn (): string => MaintenanceProviderResource::getUrl('create')),
+            ])
             ->recordActions([
-                EditAction::make(),
+                ViewAction::make()
+                    ->authorize('view')
+                    ->url(fn (MaintenanceProvider $record): string => MaintenanceProviderResource::getUrl('view', ['record' => $record])),
+                EditAction::make()
+                    ->authorize('update')
+                    ->url(fn (MaintenanceProvider $record): string => MaintenanceProviderResource::getUrl('edit', ['record' => $record])),
                 DeleteAction::make()
-                    ->hidden(fn ($record) => $record->maintenanceActivities()->exists()),
+                    ->authorize('delete')
+                    ->hidden(fn (MaintenanceProvider $record): bool => $record->maintenanceActivities()->exists()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->authorize('deleteAny', MaintenanceProvider::class)
                         ->authorizeIndividualRecords('delete')
                         ->action(function (Collection $records): void {
                             $successfullyDeleted = 0;
                             $unsuccessfullyDeleted = 0;
 
                             foreach ($records as $record) {
-                                /** @var MaintenanceProvider $record */
-                                if (
-                                    $record->maintenanceActivities()->exists()
-                                ) {
+                                assert($record instanceof MaintenanceProvider);
+
+                                if ($record->maintenanceActivities()->exists()) {
                                     $unsuccessfullyDeleted++;
-                                } else {
-                                    $record->delete();
-                                    $successfullyDeleted++;
+
+                                    continue;
                                 }
+
+                                $record->delete();
+                                $successfullyDeleted++;
                             }
 
                             if ($successfullyDeleted > 0) {
@@ -106,12 +123,5 @@ class ListMaintenanceProviders extends ListRecords
                         }),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }

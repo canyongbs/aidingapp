@@ -34,46 +34,23 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Pages;
+namespace AidingApp\InventoryManagement\Filament\Widgets;
 
-use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ListRecords;
-use Filament\Tables\Columns\TextColumn;
+use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
+use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Tables\MaintenanceProvidersTable;
 use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
 
-class ListAssetLocations extends ListRecords
+class MaintenanceProvidersTableWidget extends TableWidget
 {
-    protected static string $resource = AssetLocationResource::class;
+    public static function canView(): bool
+    {
+        return MaintenanceProviderResource::canViewAny();
+    }
 
     public function table(Table $table): Table
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorizeIndividualRecords('delete'),
-                ]),
-            ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
+        return MaintenanceProvidersTable::configure($table)
+            ->heading(null);
     }
 }

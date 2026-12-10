@@ -34,15 +34,41 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AidingApp\InventoryManagement\Enums;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
+use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
+use Filament\Support\Contracts\HasLabel;
 
-class AssetManagement extends Cluster
+enum AssetManagementTab: string implements HasLabel
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+    case Locations = 'locations';
 
-    protected static ?int $navigationSort = 10;
+    case Statuses = 'statuses';
+
+    case Types = 'types';
+
+    case MaintenanceProviders = 'maintenance-providers';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Locations => 'Locations',
+            self::Statuses => 'Statuses',
+            self::Types => 'Types',
+            self::MaintenanceProviders => 'Maintenance Providers',
+        };
+    }
+
+    public function canView(): bool
+    {
+        return match ($this) {
+            self::Locations => AssetLocationResource::canViewAny(),
+            self::Statuses => AssetStatusResource::canViewAny(),
+            self::Types => AssetTypeResource::canViewAny(),
+            self::MaintenanceProviders => MaintenanceProviderResource::canViewAny(),
+        };
+    }
 }
