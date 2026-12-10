@@ -114,5 +114,14 @@ class RouteServiceProvider extends ServiceProvider
               ? $authenticatable::class . ":{$authenticatableId}"
               : ClientIp::resolve($request));
         });
+
+        RateLimiter::for('staff-service-request-secrets', function (Request $request) {
+            $user = $request->user();
+            $userId = $user?->getAuthIdentifier();
+
+            return Limit::perMinute(30)->by($userId
+              ? $user::class . ":{$userId}"
+              : ClientIp::resolve($request));
+        });
     }
 }

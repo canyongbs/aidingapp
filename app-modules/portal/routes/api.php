@@ -55,6 +55,7 @@ use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\KnowledgeManagem
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\KnowledgeManagementPortalSearchController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\LicenseManagementPortalController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceMonitorStatusController;
+use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceRequestMediaDownloadController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceRequestTypesController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowAdvisoryController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowPortalProjectController;
@@ -67,7 +68,6 @@ use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEmbeddable
 use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEnabled;
 use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalServiceManagementIsEnabled;
 use AidingApp\Portal\Http\Middleware\EnsurePortalContactWhenAuthenticationRequired;
-use AidingApp\ServiceManagement\Http\Controllers\ServiceRequestMediaDownloadController;
 use App\Http\Middleware\TrackContactPresence;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
