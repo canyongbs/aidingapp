@@ -62,6 +62,24 @@ it('can list advisory statuses', function (): void {
         ->assertCanSeeTableRecords($records);
 });
 
+it('links each advisory status to its view page, or its edit page when it cannot be viewed', function (): void {
+    $advisoryStatus = AdvisoryStatus::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('settings.view-any', 'settings.*.view');
+
+    actingAs($user);
+
+    expect(Livewire::test(AdvisoryStatusesTableWidget::class)->instance()->getTable()->getRecordUrl($advisoryStatus))
+        ->toBe(AdvisoryStatusResource::getUrl('view', ['record' => $advisoryStatus]));
+
+    $user->revokePermissionTo('settings.*.view');
+    $user->givePermissionTo('settings.*.update');
+
+    expect(Livewire::test(AdvisoryStatusesTableWidget::class)->instance()->getTable()->getRecordUrl($advisoryStatus))
+        ->toBe(AdvisoryStatusResource::getUrl('edit', ['record' => $advisoryStatus]));
+});
+
 describe('deletion', function (): void {
     it('bulk deletes advisory statuses', function (): void {
         $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.delete');

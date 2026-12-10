@@ -62,6 +62,24 @@ it('can list advisory severities', function (): void {
         ->assertCanSeeTableRecords($records);
 });
 
+it('links each advisory severity to its view page, or its edit page when it cannot be viewed', function (): void {
+    $advisorySeverity = AdvisorySeverity::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('settings.view-any', 'settings.*.view');
+
+    actingAs($user);
+
+    expect(Livewire::test(AdvisorySeveritiesTableWidget::class)->instance()->getTable()->getRecordUrl($advisorySeverity))
+        ->toBe(AdvisorySeverityResource::getUrl('view', ['record' => $advisorySeverity]));
+
+    $user->revokePermissionTo('settings.*.view');
+    $user->givePermissionTo('settings.*.update');
+
+    expect(Livewire::test(AdvisorySeveritiesTableWidget::class)->instance()->getTable()->getRecordUrl($advisorySeverity))
+        ->toBe(AdvisorySeverityResource::getUrl('edit', ['record' => $advisorySeverity]));
+});
+
 it('can reorder advisory severities', function (): void {
     $user = User::factory()->create()->givePermissionTo('settings.view-any', 'settings.*.update');
 
