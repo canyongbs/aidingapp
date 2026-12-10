@@ -57,7 +57,7 @@
 }
 
 .step-nav__back button {
-    @apply sm:min-w-24 px-5 border-transparent! bg-gray-200! text-gray-700! hover:bg-gray-300!;
+    @apply sm:min-w-24 px-5 justify-center border-transparent! bg-none! bg-gray-200! text-gray-700! hover:bg-gray-300!;
 }
 
 .step-progress {
@@ -77,15 +77,19 @@
 }
 
 .step-nav__next button {
-    @apply sm:min-w-24 px-5;
+    @apply sm:min-w-24 px-5 justify-center;
 }
 
 .step-nav__next-btn button {
-    @apply border-transparent! bg-primary-600! text-white! hover:bg-primary-500! focus-visible:ring-primary-500!;
+    @apply border-transparent! bg-none! bg-primary-600! text-white! hover:bg-primary-500! focus-visible:ring-primary-500!;
 }
 
 .step-nav__next-btn button::after {
     content: '\2192' / '';
+}
+
+.step-nav__next [data-type='submit'] button {
+    @apply rounded-md border-transparent! bg-none! bg-primary-600! text-white! hover:bg-primary-500! focus-visible:ring-2 focus-visible:ring-primary-500!;
 }
 
 .service-request-form .formkit-inner,

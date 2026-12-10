@@ -33,7 +33,7 @@
 -->
 <script setup>
     import { createMessage, getNode } from '@formkit/core';
-    import { computed, defineProps, nextTick, onMounted, reactive, ref, watch } from 'vue';
+    import { computed, defineProps, nextTick, onMounted, provide, reactive, ref, watch } from 'vue';
     import attachRecaptchaScript from '../../../app-modules/integration-google-recaptcha/resources/js/Services/AttachRecaptchaScript.js';
     import getRecaptchaToken from '../../../app-modules/integration-google-recaptcha/resources/js/Services/GetRecaptchaToken.js';
     import wizard from './FormKit/wizard';
@@ -85,6 +85,8 @@
             default: null,
         },
     });
+
+    provide('isPreview', props.preview === 'true' || props.preview === true);
 
     const data = reactive({
         steps,
