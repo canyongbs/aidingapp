@@ -67,6 +67,29 @@ test('an authenticated user with permission can download service request update 
         ->assertRedirect();
 });
 
+test('a manager who is also signed in to the portal as a contact can download service request media', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('service_request.view-any');
+    $user->givePermissionTo('service_request.*.view');
+
+    $serviceRequest = ServiceRequest::factory()->create();
+    $serviceRequest->priority->type->managerUsers()->attach($user);
+    $serviceRequest
+        ->addMedia(UploadedFile::fake()->image('test-file.png'))
+        ->toMediaCollection('uploads');
+
+    $media = $serviceRequest->getFirstMedia('uploads');
+
+    $contact = Contact::factory()->create(['user_id' => $user->getKey()]);
+
+    expect($serviceRequest->respondent()->is($contact))->toBeFalse();
+
+    actingAs($contact, 'contact')
+        ->actingAs($user, 'web')
+        ->get(route('service-request.media.download', ['media' => $media->getKey()]))
+        ->assertRedirect();
+});
+
 test('an authenticated user with permission who neither manages nor audits the request type cannot download service request update media', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('service_request.view-any');

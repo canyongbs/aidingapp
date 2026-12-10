@@ -36,7 +36,6 @@
 
 namespace AidingApp\ServiceManagement\Http\Requests;
 
-use AidingApp\Contact\Models\Contact;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use Illuminate\Foundation\Http\FormRequest;
@@ -57,23 +56,7 @@ class ServiceRequestMediaDownloadRequest extends FormRequest
             return false;
         }
 
-        $contact = $this->user('contact');
-
-        if ($contact instanceof Contact) {
-            $serviceRequest = $model instanceof ServiceRequest
-                ? $model
-                : $model->serviceRequest;
-
-            return $serviceRequest->respondent()->is($contact);
-        }
-
-        $user = $this->user();
-
-        if ($user) {
-            return $user->can('view', $model);
-        }
-
-        return false;
+        return $this->user()?->can('view', $model) ?? false;
     }
 
     /**

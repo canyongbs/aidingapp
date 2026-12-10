@@ -66,7 +66,7 @@ test('an authenticated contact can download media from their own service request
     $contact->createToken('knowledge-management-portal-access-token');
 
     $serviceRequest = ServiceRequest::factory(['respondent_id' => $contact->getKey()])->create();
-    $serviceRequestUpdate = ServiceRequestUpdate::factory(['service_request_id' => $serviceRequest->getKey()])->create();
+    $serviceRequestUpdate = ServiceRequestUpdate::factory(['service_request_id' => $serviceRequest->getKey(), 'internal' => false])->create();
     $serviceRequestUpdate
         ->addMedia(UploadedFile::fake()->image('test-file.png'))
         ->toMediaCollection('uploads');
@@ -76,6 +76,22 @@ test('an authenticated contact can download media from their own service request
     actingAs($contact, 'contact')
         ->get(route('api.portal.service-request.media.download', ['media' => $media->getKey()]))
         ->assertRedirect();
+});
+
+test('an authenticated contact cannot download media from an internal update on their own service request', function (): void {
+    $contact = Contact::factory()->create();
+
+    $serviceRequest = ServiceRequest::factory(['respondent_id' => $contact->getKey()])->create();
+    $serviceRequestUpdate = ServiceRequestUpdate::factory(['service_request_id' => $serviceRequest->getKey(), 'internal' => true])->create();
+    $serviceRequestUpdate
+        ->addMedia(UploadedFile::fake()->image('test-file.png'))
+        ->toMediaCollection('uploads');
+
+    $media = $serviceRequestUpdate->getFirstMedia('uploads');
+
+    actingAs($contact, 'contact')
+        ->get(route('api.portal.service-request.media.download', ['media' => $media->getKey()]))
+        ->assertForbidden();
 });
 
 test('an authenticated contact cannot download media from another contacts service request update', function (): void {
@@ -107,6 +123,19 @@ test('an unauthenticated user cannot download media from the portal endpoint', f
     $media = $serviceRequestUpdate->getFirstMedia('uploads');
 
     get(route('api.portal.service-request.media.download', ['media' => $media->getKey()]))
+        ->assertForbidden();
+});
+
+test('a staff user who is not signed in to the portal cannot download media from the portal endpoint', function (): void {
+    $serviceRequest = ServiceRequest::factory()->create();
+    $serviceRequest
+        ->addMedia(UploadedFile::fake()->image('image.png'))
+        ->toMediaCollection('uploads');
+
+    $media = $serviceRequest->getFirstMedia('uploads');
+
+    asSuperAdmin()
+        ->get(route('api.portal.service-request.media.download', ['media' => $media->getKey()]))
         ->assertForbidden();
 });
 
@@ -154,7 +183,7 @@ test('the portal download redirect url contains a temporary url', function (): v
     $contact->createToken('knowledge-management-portal-access-token');
 
     $serviceRequest = ServiceRequest::factory(['respondent_id' => $contact->getKey()])->create();
-    $serviceRequestUpdate = ServiceRequestUpdate::factory(['service_request_id' => $serviceRequest->getKey()])->create();
+    $serviceRequestUpdate = ServiceRequestUpdate::factory(['service_request_id' => $serviceRequest->getKey(), 'internal' => false])->create();
     $serviceRequestUpdate
         ->addMedia(UploadedFile::fake()->image('test-file.png'))
         ->toMediaCollection('uploads');
