@@ -78,12 +78,20 @@ it('counts the contacts of each contact type', function (): void {
         ->assertTableColumnStateSet('contacts_count', 3, $contactType);
 });
 
-it('shows the empty state when there are no contact types', function (): void {
+it('lists no records when there are no contact types', function (): void {
     asSuperAdmin();
 
     Livewire::test(ContactTypesTable::class)
-        ->assertCountTableRecords(0)
-        ->assertSee(__('filament-tables::table.empty.heading', ['model' => ContactTypeResource::getPluralModelLabel()]));
+        ->assertCountTableRecords(0);
+});
+
+it('uses the model labels of the resource', function (): void {
+    asSuperAdmin();
+
+    $table = Livewire::test(ContactTypesTable::class)->instance()->getTable();
+
+    expect($table->getModelLabel())->toBe(ContactTypeResource::getModelLabel())
+        ->and($table->getPluralModelLabel())->toBe(ContactTypeResource::getPluralModelLabel());
 });
 
 it('can search by name', function (): void {

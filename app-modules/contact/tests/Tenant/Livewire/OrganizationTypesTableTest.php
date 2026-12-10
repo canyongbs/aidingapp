@@ -66,12 +66,20 @@ it('can list organization types', function (): void {
     );
 });
 
-it('shows the empty state when there are no organization types', function (): void {
+it('lists no records when there are no organization types', function (): void {
     asSuperAdmin();
 
     Livewire::test(OrganizationTypesTable::class)
-        ->assertCountTableRecords(0)
-        ->assertSee(__('filament-tables::table.empty.heading', ['model' => OrganizationTypeResource::getPluralModelLabel()]));
+        ->assertCountTableRecords(0);
+});
+
+it('uses the model labels of the resource', function (): void {
+    asSuperAdmin();
+
+    $table = Livewire::test(OrganizationTypesTable::class)->instance()->getTable();
+
+    expect($table->getModelLabel())->toBe(OrganizationTypeResource::getModelLabel())
+        ->and($table->getPluralModelLabel())->toBe(OrganizationTypeResource::getPluralModelLabel());
 });
 
 it('can search by name', function (): void {

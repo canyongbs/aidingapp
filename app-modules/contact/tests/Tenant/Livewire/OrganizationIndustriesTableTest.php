@@ -66,12 +66,20 @@ it('can list organization industries', function (): void {
     );
 });
 
-it('shows the empty state when there are no organization industries', function (): void {
+it('lists no records when there are no organization industries', function (): void {
     asSuperAdmin();
 
     Livewire::test(OrganizationIndustriesTable::class)
-        ->assertCountTableRecords(0)
-        ->assertSee(__('filament-tables::table.empty.heading', ['model' => OrganizationIndustryResource::getPluralModelLabel()]));
+        ->assertCountTableRecords(0);
+});
+
+it('uses the model labels of the resource', function (): void {
+    asSuperAdmin();
+
+    $table = Livewire::test(OrganizationIndustriesTable::class)->instance()->getTable();
+
+    expect($table->getModelLabel())->toBe(OrganizationIndustryResource::getModelLabel())
+        ->and($table->getPluralModelLabel())->toBe(OrganizationIndustryResource::getPluralModelLabel());
 });
 
 it('can search by name', function (): void {
