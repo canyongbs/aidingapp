@@ -34,41 +34,23 @@
 </COPYRIGHT>
 */
 
-namespace App\Enums;
+namespace AidingApp\InventoryManagement\Filament\Widgets;
 
-use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
-use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
-use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
-use Filament\Support\Contracts\HasLabel;
+use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Tables\MaintenanceProvidersTable;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
 
-enum AssetManagementTab: string implements HasLabel
+class MaintenanceProvidersTableWidget extends TableWidget
 {
-    case Locations = 'locations';
-
-    case Statuses = 'statuses';
-
-    case Types = 'types';
-
-    case MaintenanceProviders = 'maintenance-providers';
-
-    public function getLabel(): string
+    public static function canView(): bool
     {
-        return match ($this) {
-            self::Locations => 'Locations',
-            self::Statuses => 'Statuses',
-            self::Types => 'Types',
-            self::MaintenanceProviders => 'Maintenance Providers',
-        };
+        return MaintenanceProviderResource::canViewAny();
     }
 
-    public function canView(): bool
+    public function table(Table $table): Table
     {
-        return match ($this) {
-            self::Locations => AssetLocationResource::canViewAny(),
-            self::Statuses => AssetStatusResource::canViewAny(),
-            self::Types => AssetTypeResource::canViewAny(),
-            self::MaintenanceProviders => MaintenanceProviderResource::canViewAny(),
-        };
+        return MaintenanceProvidersTable::configure($table)
+            ->heading(null);
     }
 }

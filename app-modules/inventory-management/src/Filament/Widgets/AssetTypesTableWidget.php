@@ -34,22 +34,23 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Pages\ManageAssetManagement\Tables;
+namespace AidingApp\InventoryManagement\Filament\Widgets;
 
 use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
-use AidingApp\InventoryManagement\Models\AssetType;
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\Tables\AssetTypesTable;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
-class AssetTypesTable extends TableWidget
+class AssetTypesTableWidget extends TableWidget
 {
-    protected static ?string $heading = null;
-
-    protected int | string | array $columnSpan = 'full';
+    public static function canView(): bool
+    {
+        return AssetTypeResource::canViewAny();
+    }
 
     public function table(Table $table): Table
     {
-        return AssetTypeResource::table($table)
-            ->query(AssetType::query());
+        return AssetTypesTable::configure($table)
+            ->heading(null);
     }
 }

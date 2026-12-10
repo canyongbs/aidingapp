@@ -34,8 +34,9 @@
 </COPYRIGHT>
 */
 
+use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetStatusesTableWidget;
 use AidingApp\InventoryManagement\Models\AssetStatus;
-use App\Filament\Pages\ManageAssetManagement\Tables\AssetStatusesTable;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -43,66 +44,29 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 
-it('only shows the statuses bulk delete action to a user with the `assets.*.delete` permission', function (): void {
-    AssetStatus::factory(3)->create();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
-
-    actingAs($user);
-
-    Livewire::test(AssetStatusesTable::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-
-    $user->givePermissionTo('assets.*.delete');
-
-    Livewire::test(AssetStatusesTable::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
-
-it('hides statuses create and delete actions for a view-only user', function (): void {
-    $status = AssetStatus::factory()->create();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
-
-    actingAs($user);
-
-    Livewire::test(AssetStatusesTable::class)
-        ->assertActionHidden(TestAction::make('create')->table())
-        ->assertActionHidden(TestAction::make('delete')->table($status));
-});
-
-it('shows statuses create, view, edit, and delete actions for a user with matching permissions', function (): void {
-    $status = AssetStatus::factory()->create();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
-
-    actingAs($user);
-
-    Livewire::test(AssetStatusesTable::class)
-        ->assertActionVisible(TestAction::make('create')->table())
-        ->assertActionVisible(TestAction::make('view')->table($status))
-        ->assertActionVisible(TestAction::make('edit')->table($status))
-        ->assertActionVisible(TestAction::make('delete')->table($status))
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
-
-it('hides statuses view, create, edit, and delete actions when their permissions are missing', function (): void {
-    $status = AssetStatus::factory()->create();
-
+it('can list asset statuses', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('assets.view-any');
 
     actingAs($user);
 
-    Livewire::test(AssetStatusesTable::class)
-        ->assertActionHidden(TestAction::make('view')->table($status))
-        ->assertActionHidden(TestAction::make('create')->table())
-        ->assertActionHidden(TestAction::make('edit')->table($status))
-        ->assertActionHidden(TestAction::make('delete')->table($status))
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+    $records = AssetStatus::factory()->count(3)->create();
+
+    Livewire::test(AssetStatusesTableWidget::class)
+        ->assertSuccessful()
+        ->assertCanSeeTableRecords($records);
+});
+
+it('links each asset status to its view page', function (): void {
+    $assetStatus = AssetStatus::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+    actingAs($user);
+
+    expect(Livewire::test(AssetStatusesTableWidget::class)->instance()->getTable()->getRecordUrl($assetStatus))
+        ->toBe(AssetStatusResource::getUrl('view', ['record' => $assetStatus]));
 });
 
 describe('edit action', function (): void {
@@ -111,7 +75,7 @@ describe('edit action', function (): void {
 
         $assetStatus = AssetStatus::factory()->create(['name' => 'Reserved']);
 
-        Livewire::test(AssetStatusesTable::class)
+        Livewire::test(AssetStatusesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetStatus), ['name' => 'Retired'])
             ->assertHasNoActionErrors();
 
@@ -124,7 +88,7 @@ describe('edit action', function (): void {
         AssetStatus::factory()->create(['name' => 'Reserved']);
         $assetStatus = AssetStatus::factory()->create();
 
-        Livewire::test(AssetStatusesTable::class)
+        Livewire::test(AssetStatusesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetStatus), $data)
             ->assertHasActionErrors($errors);
     })->with([
@@ -139,7 +103,7 @@ describe('edit action', function (): void {
 
         $assetStatus = AssetStatus::factory()->create(['name' => 'Reserved']);
 
-        Livewire::test(AssetStatusesTable::class)
+        Livewire::test(AssetStatusesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetStatus), ['name' => 'RESERVED'])
             ->assertHasNoActionErrors();
 
@@ -152,10 +116,81 @@ describe('edit action', function (): void {
         AssetStatus::factory()->create(['name' => 'Reserved'])->delete();
         $assetStatus = AssetStatus::factory()->create(['name' => 'Retired']);
 
-        Livewire::test(AssetStatusesTable::class)
+        Livewire::test(AssetStatusesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetStatus), ['name' => 'Reserved'])
             ->assertHasNoActionErrors();
 
         expect($assetStatus->refresh()->name)->toBe('Reserved');
+    });
+});
+
+describe('authorization', function (): void {
+    it('denies access to the widget without the `assets.view-any` permission', function (): void {
+        actingAs(User::factory()->create());
+
+        Livewire::test(AssetStatusesTableWidget::class)
+            ->assertForbidden();
+    });
+
+    it('only shows the statuses bulk delete action to a user with the `assets.*.delete` permission', function (): void {
+        AssetStatus::factory(3)->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+        actingAs($user);
+
+        Livewire::test(AssetStatusesTableWidget::class)
+            ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+
+        $user->givePermissionTo('assets.*.delete');
+
+        Livewire::test(AssetStatusesTableWidget::class)
+            ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+    });
+
+    it('hides statuses create and delete actions for a view-only user', function (): void {
+        $status = AssetStatus::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+        actingAs($user);
+
+        Livewire::test(AssetStatusesTableWidget::class)
+            ->assertActionHidden(TestAction::make('create')->table())
+            ->assertActionHidden(TestAction::make('delete')->table($status));
+    });
+
+    it('shows statuses create, view, edit, and delete actions for a user with matching permissions', function (): void {
+        $status = AssetStatus::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
+
+        actingAs($user);
+
+        Livewire::test(AssetStatusesTableWidget::class)
+            ->assertActionVisible(TestAction::make('create')->table())
+            ->assertActionVisible(TestAction::make('view')->table($status))
+            ->assertActionVisible(TestAction::make('edit')->table($status))
+            ->assertActionVisible(TestAction::make('delete')->table($status))
+            ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+    });
+
+    it('hides statuses view, create, edit, and delete actions when their permissions are missing', function (): void {
+        $status = AssetStatus::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('assets.view-any');
+
+        actingAs($user);
+
+        Livewire::test(AssetStatusesTableWidget::class)
+            ->assertActionHidden(TestAction::make('view')->table($status))
+            ->assertActionHidden(TestAction::make('create')->table())
+            ->assertActionHidden(TestAction::make('edit')->table($status))
+            ->assertActionHidden(TestAction::make('delete')->table($status))
+            ->assertActionHidden(TestAction::make('delete')->table()->bulk());
     });
 });

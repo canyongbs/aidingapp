@@ -34,22 +34,23 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Pages\ManageAssetManagement\Tables;
+namespace AidingApp\InventoryManagement\Filament\Widgets;
 
-use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
-use AidingApp\InventoryManagement\Models\MaintenanceProvider;
+use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\Tables\AssetLocationsTable;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
-class MaintenanceProvidersTable extends TableWidget
+class AssetLocationsTableWidget extends TableWidget
 {
-    protected static ?string $heading = null;
-
-    protected int | string | array $columnSpan = 'full';
+    public static function canView(): bool
+    {
+        return AssetLocationResource::canViewAny();
+    }
 
     public function table(Table $table): Table
     {
-        return MaintenanceProviderResource::table($table)
-            ->query(MaintenanceProvider::query());
+        return AssetLocationsTable::configure($table)
+            ->heading(null);
     }
 }

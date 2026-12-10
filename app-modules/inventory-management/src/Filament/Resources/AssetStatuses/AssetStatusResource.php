@@ -36,35 +36,20 @@
 
 namespace AidingApp\InventoryManagement\Filament\Resources\AssetStatuses;
 
+use AidingApp\InventoryManagement\Enums\AssetManagementTab;
+use AidingApp\InventoryManagement\Filament\Pages\ManageAssetManagement;
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages\CreateAssetStatus;
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages\ViewAssetStatus;
 use AidingApp\InventoryManagement\Models\AssetStatus;
-use App\Enums\AssetManagementTab;
-use App\Filament\Pages\ManageAssetManagement;
-use BackedEnum;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 
 class AssetStatusResource extends Resource
 {
     protected static ?string $model = AssetStatus::class;
-
-    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-tag';
-
-    protected static ?string $navigationLabel = 'Statuses';
-
-    protected static ?int $navigationSort = 20;
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -78,45 +63,6 @@ class AssetStatusResource extends Resource
                     ->maxLength(255)
                     ->string()
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->withoutTrashed()),
-            ]);
-    }
-
-    public static function table(Table $table): Table
-    {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('classification')
-                    ->searchable()
-                    ->sortable(),
-            ])
-            ->headerActions([
-                CreateAction::make()
-                    ->authorize(fn (): bool => auth()->user()?->can('create', AssetStatus::class) ?? false)
-                    ->visible(fn (): bool => auth()->user()?->can('create', AssetStatus::class) ?? false)
-                    ->url(fn (): string => static::getUrl('create')),
-            ])
-            ->recordActions([
-                ViewAction::make()
-                    ->authorize(fn (AssetStatus $record): bool => auth()->user()?->can('view', $record) ?? false)
-                    ->visible(fn (AssetStatus $record): bool => auth()->user()?->can('view', $record) ?? false)
-                    ->url(fn (AssetStatus $record): string => static::getUrl('view', ['record' => $record])),
-                EditAction::make()
-                    ->authorize(fn (AssetStatus $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->visible(fn (AssetStatus $record): bool => auth()->user()?->can('update', $record) ?? false)
-                    ->schema(fn (Schema $schema): Schema => static::form($schema)),
-                DeleteAction::make()
-                    ->authorize(fn (AssetStatus $record): bool => auth()->user()?->can('delete', $record) ?? false)
-                    ->visible(fn (AssetStatus $record): bool => auth()->user()?->can('delete', $record) ?? false),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorize(fn (): bool => auth()->user()?->can('deleteAny', AssetStatus::class) ?? false)
-                        ->authorizeIndividualRecords('delete'),
-                ]),
             ]);
     }
 

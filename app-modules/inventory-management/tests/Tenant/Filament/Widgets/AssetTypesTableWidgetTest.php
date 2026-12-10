@@ -34,8 +34,9 @@
 </COPYRIGHT>
 */
 
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetTypesTableWidget;
 use AidingApp\InventoryManagement\Models\AssetType;
-use App\Filament\Pages\ManageAssetManagement\Tables\AssetTypesTable;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -43,66 +44,29 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 
-it('only shows the types bulk delete action to a user with the `assets.*.delete` permission', function (): void {
-    AssetType::factory(3)->create();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
-
-    actingAs($user);
-
-    Livewire::test(AssetTypesTable::class)
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
-
-    $user->givePermissionTo('assets.*.delete');
-
-    Livewire::test(AssetTypesTable::class)
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
-
-it('hides types edit and delete actions for a view-only user', function (): void {
-    $type = AssetType::factory()->create();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
-
-    actingAs($user);
-
-    Livewire::test(AssetTypesTable::class)
-        ->assertActionHidden(TestAction::make('edit')->table($type))
-        ->assertActionHidden(TestAction::make('delete')->table($type));
-});
-
-it('shows types create, view, edit, and delete actions for a user with matching permissions', function (): void {
-    $type = AssetType::factory()->create();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
-
-    actingAs($user);
-
-    Livewire::test(AssetTypesTable::class)
-        ->assertActionVisible(TestAction::make('create')->table())
-        ->assertActionVisible(TestAction::make('view')->table($type))
-        ->assertActionVisible(TestAction::make('edit')->table($type))
-        ->assertActionVisible(TestAction::make('delete')->table($type))
-        ->assertActionVisible(TestAction::make('delete')->table()->bulk());
-});
-
-it('hides types view, create, edit, and delete actions when their permissions are missing', function (): void {
-    $type = AssetType::factory()->create();
-
+it('can list asset types', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('assets.view-any');
 
     actingAs($user);
 
-    Livewire::test(AssetTypesTable::class)
-        ->assertActionHidden(TestAction::make('view')->table($type))
-        ->assertActionHidden(TestAction::make('create')->table())
-        ->assertActionHidden(TestAction::make('edit')->table($type))
-        ->assertActionHidden(TestAction::make('delete')->table($type))
-        ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+    $records = AssetType::factory()->count(3)->create();
+
+    Livewire::test(AssetTypesTableWidget::class)
+        ->assertSuccessful()
+        ->assertCanSeeTableRecords($records);
+});
+
+it('links each asset type to its view page', function (): void {
+    $assetType = AssetType::factory()->create();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+    actingAs($user);
+
+    expect(Livewire::test(AssetTypesTableWidget::class)->instance()->getTable()->getRecordUrl($assetType))
+        ->toBe(AssetTypeResource::getUrl('view', ['record' => $assetType]));
 });
 
 describe('edit action', function (): void {
@@ -111,7 +75,7 @@ describe('edit action', function (): void {
 
         $assetType = AssetType::factory()->create(['name' => 'Laptop']);
 
-        Livewire::test(AssetTypesTable::class)
+        Livewire::test(AssetTypesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetType), ['name' => 'Projector'])
             ->assertHasNoActionErrors();
 
@@ -124,7 +88,7 @@ describe('edit action', function (): void {
         AssetType::factory()->create(['name' => 'Laptop']);
         $assetType = AssetType::factory()->create();
 
-        Livewire::test(AssetTypesTable::class)
+        Livewire::test(AssetTypesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetType), $data)
             ->assertHasActionErrors($errors);
     })->with([
@@ -139,7 +103,7 @@ describe('edit action', function (): void {
 
         $assetType = AssetType::factory()->create(['name' => 'Laptop']);
 
-        Livewire::test(AssetTypesTable::class)
+        Livewire::test(AssetTypesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetType), ['name' => 'LAPTOP'])
             ->assertHasNoActionErrors();
 
@@ -152,10 +116,81 @@ describe('edit action', function (): void {
         AssetType::factory()->create(['name' => 'Laptop'])->delete();
         $assetType = AssetType::factory()->create(['name' => 'Projector']);
 
-        Livewire::test(AssetTypesTable::class)
+        Livewire::test(AssetTypesTableWidget::class)
             ->callAction(TestAction::make('edit')->table($assetType), ['name' => 'Laptop'])
             ->assertHasNoActionErrors();
 
         expect($assetType->refresh()->name)->toBe('Laptop');
+    });
+});
+
+describe('authorization', function (): void {
+    it('denies access to the widget without the `assets.view-any` permission', function (): void {
+        actingAs(User::factory()->create());
+
+        Livewire::test(AssetTypesTableWidget::class)
+            ->assertForbidden();
+    });
+
+    it('only shows the types bulk delete action to a user with the `assets.*.delete` permission', function (): void {
+        AssetType::factory(3)->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+        actingAs($user);
+
+        Livewire::test(AssetTypesTableWidget::class)
+            ->assertActionHidden(TestAction::make('delete')->table()->bulk());
+
+        $user->givePermissionTo('assets.*.delete');
+
+        Livewire::test(AssetTypesTableWidget::class)
+            ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+    });
+
+    it('hides types edit and delete actions for a view-only user', function (): void {
+        $type = AssetType::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['assets.view-any', 'assets.*.view']);
+
+        actingAs($user);
+
+        Livewire::test(AssetTypesTableWidget::class)
+            ->assertActionHidden(TestAction::make('edit')->table($type))
+            ->assertActionHidden(TestAction::make('delete')->table($type));
+    });
+
+    it('shows types create, view, edit, and delete actions for a user with matching permissions', function (): void {
+        $type = AssetType::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['assets.view-any', 'assets.*.view', 'assets.create', 'assets.*.update', 'assets.*.delete']);
+
+        actingAs($user);
+
+        Livewire::test(AssetTypesTableWidget::class)
+            ->assertActionVisible(TestAction::make('create')->table())
+            ->assertActionVisible(TestAction::make('view')->table($type))
+            ->assertActionVisible(TestAction::make('edit')->table($type))
+            ->assertActionVisible(TestAction::make('delete')->table($type))
+            ->assertActionVisible(TestAction::make('delete')->table()->bulk());
+    });
+
+    it('hides types view, create, edit, and delete actions when their permissions are missing', function (): void {
+        $type = AssetType::factory()->create();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('assets.view-any');
+
+        actingAs($user);
+
+        Livewire::test(AssetTypesTableWidget::class)
+            ->assertActionHidden(TestAction::make('view')->table($type))
+            ->assertActionHidden(TestAction::make('create')->table())
+            ->assertActionHidden(TestAction::make('edit')->table($type))
+            ->assertActionHidden(TestAction::make('delete')->table($type))
+            ->assertActionHidden(TestAction::make('delete')->table()->bulk());
     });
 });

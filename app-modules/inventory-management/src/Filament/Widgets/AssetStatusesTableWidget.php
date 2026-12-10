@@ -34,22 +34,23 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Pages\ManageAssetManagement\Tables;
+namespace AidingApp\InventoryManagement\Filament\Widgets;
 
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
-use AidingApp\InventoryManagement\Models\AssetStatus;
+use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Tables\AssetStatusesTable;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
-class AssetStatusesTable extends TableWidget
+class AssetStatusesTableWidget extends TableWidget
 {
-    protected static ?string $heading = null;
-
-    protected int | string | array $columnSpan = 'full';
+    public static function canView(): bool
+    {
+        return AssetStatusResource::canViewAny();
+    }
 
     public function table(Table $table): Table
     {
-        return AssetStatusResource::table($table)
-            ->query(AssetStatus::query());
+        return AssetStatusesTable::configure($table)
+            ->heading(null);
     }
 }

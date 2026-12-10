@@ -34,14 +34,18 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Pages;
+namespace AidingApp\InventoryManagement\Filament\Pages;
 
-use App\Enums\AssetManagementTab;
+use AidingApp\InventoryManagement\Enums\AssetManagementTab;
+use AidingApp\InventoryManagement\Filament\Resources\AssetLocations\AssetLocationResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\AssetStatusResource;
+use AidingApp\InventoryManagement\Filament\Resources\AssetTypes\AssetTypeResource;
+use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\MaintenanceProviderResource;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetLocationsTableWidget;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetStatusesTableWidget;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetTypesTableWidget;
+use AidingApp\InventoryManagement\Filament\Widgets\MaintenanceProvidersTableWidget;
 use App\Enums\NavigationGroup;
-use App\Filament\Pages\ManageAssetManagement\Tables\AssetLocationsTable;
-use App\Filament\Pages\ManageAssetManagement\Tables\AssetStatusesTable;
-use App\Filament\Pages\ManageAssetManagement\Tables\AssetTypesTable;
-use App\Filament\Pages\ManageAssetManagement\Tables\MaintenanceProvidersTable;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Tabs;
@@ -65,6 +69,20 @@ class ManageAssetManagement extends Page
     #[Url(as: 'tab')]
     public ?string $activeTab = null;
 
+    /**
+     * @return string | array<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): string | array
+    {
+        return [
+            static::getRouteName(),
+            AssetLocationResource::getRouteBaseName() . '.*',
+            AssetStatusResource::getRouteBaseName() . '.*',
+            AssetTypeResource::getRouteBaseName() . '.*',
+            MaintenanceProviderResource::getRouteBaseName() . '.*',
+        ];
+    }
+
     public static function canAccess(): bool
     {
         return collect(AssetManagementTab::cases())
@@ -86,27 +104,29 @@ class ManageAssetManagement extends Page
                 Tabs::make()
                     ->livewireProperty('activeTab')
                     ->tabs([
-                        AssetManagementTab::Locations->value => Tab::make(AssetManagementTab::Locations->getLabel())
-                            ->visible(fn (): bool => AssetManagementTab::Locations->canView())
+                        AssetManagementTab::Locations->value => $this->makeTab(AssetManagementTab::Locations)
                             ->schema([
-                                Livewire::make(AssetLocationsTable::class),
+                                Livewire::make(AssetLocationsTableWidget::class),
                             ]),
-                        AssetManagementTab::Statuses->value => Tab::make(AssetManagementTab::Statuses->getLabel())
-                            ->visible(fn (): bool => AssetManagementTab::Statuses->canView())
+                        AssetManagementTab::Statuses->value => $this->makeTab(AssetManagementTab::Statuses)
                             ->schema([
-                                Livewire::make(AssetStatusesTable::class),
+                                Livewire::make(AssetStatusesTableWidget::class),
                             ]),
-                        AssetManagementTab::Types->value => Tab::make(AssetManagementTab::Types->getLabel())
-                            ->visible(fn (): bool => AssetManagementTab::Types->canView())
+                        AssetManagementTab::Types->value => $this->makeTab(AssetManagementTab::Types)
                             ->schema([
-                                Livewire::make(AssetTypesTable::class),
+                                Livewire::make(AssetTypesTableWidget::class),
                             ]),
-                        AssetManagementTab::MaintenanceProviders->value => Tab::make(AssetManagementTab::MaintenanceProviders->getLabel())
-                            ->visible(fn (): bool => AssetManagementTab::MaintenanceProviders->canView())
+                        AssetManagementTab::MaintenanceProviders->value => $this->makeTab(AssetManagementTab::MaintenanceProviders)
                             ->schema([
-                                Livewire::make(MaintenanceProvidersTable::class),
+                                Livewire::make(MaintenanceProvidersTableWidget::class),
                             ]),
                     ]),
             ]);
+    }
+
+    protected function makeTab(AssetManagementTab $tab): Tab
+    {
+        return Tab::make($tab->getLabel())
+            ->visible(fn (): bool => $tab->canView());
     }
 }
