@@ -37,7 +37,9 @@
 namespace AidingApp\Department\Policies;
 
 use AidingApp\Department\Models\Department;
+use AidingApp\ServiceManagement\Models\Advisory;
 use App\Models\Authenticatable;
+use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class DepartmentPolicy
@@ -76,6 +78,10 @@ class DepartmentPolicy
 
     public function delete(Authenticatable $authenticatable, Department $department): Response
     {
+        if ($this->isInUse($department)) {
+            return Response::deny('The department cannot be deleted because it is associated with users or advisories.');
+        }
+
         return $authenticatable->canOrElse(
             abilities: 'department.*.delete',
             denyResponse: 'You do not have permission to delete this department.'
@@ -108,6 +114,10 @@ class DepartmentPolicy
 
     public function forceDelete(Authenticatable $authenticatable, Department $department): Response
     {
+        if ($this->isInUse($department)) {
+            return Response::deny('The department cannot be deleted because it is associated with users or advisories.');
+        }
+
         return $authenticatable->canOrElse(
             abilities: 'department.*.force-delete',
             denyResponse: 'You do not have permission to permanently delete this department.'
@@ -120,5 +130,22 @@ class DepartmentPolicy
             abilities: 'department.*.force-delete',
             denyResponse: 'You do not have permission to permanently delete any department.'
         );
+    }
+
+    protected function isInUse(Department $department): bool
+    {
+        $attributes = $department->getAttributes();
+
+        $hasUsers = array_key_exists('has_users', $attributes)
+            ? (bool) $department->getAttribute('has_users')
+            : User::query()->withTrashed()->whereBelongsTo($department, 'department')->exists();
+
+        if ($hasUsers) {
+            return true;
+        }
+
+        return array_key_exists('has_assigned_advisories', $attributes)
+            ? (bool) $department->getAttribute('has_assigned_advisories')
+            : Advisory::query()->withTrashed()->whereBelongsTo($department, 'assignedDepartment')->exists();
     }
 }

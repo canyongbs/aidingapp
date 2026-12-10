@@ -40,6 +40,7 @@ use AidingApp\Department\Database\Factories\DepartmentFactory;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectAuditorDepartment;
 use AidingApp\Project\Models\ProjectManagerDepartment;
+use AidingApp\ServiceManagement\Models\Advisory;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringTarget;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringTargetDepartment;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
@@ -80,6 +81,14 @@ class Department extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'department_id');
+    }
+
+    /**
+     * @return HasMany<Advisory, $this>
+     */
+    public function assignedAdvisories(): HasMany
+    {
+        return $this->hasMany(Advisory::class, 'assigned_department_id');
     }
 
     /**

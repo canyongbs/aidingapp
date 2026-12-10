@@ -47,6 +47,8 @@ use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ListDepartments extends ListRecords
 {
@@ -55,6 +57,10 @@ class ListDepartments extends ListRecords
     public function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withExists([
+                'users as has_users' => fn (Builder $query): Builder => $query->withoutGlobalScope(SoftDeletingScope::class),
+                'assignedAdvisories as has_assigned_advisories' => fn (Builder $query): Builder => $query->withoutGlobalScope(SoftDeletingScope::class),
+            ]))
             ->columns([
                 IdColumn::make(),
                 TextColumn::make('name')
