@@ -37,6 +37,7 @@
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
 use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
+use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\ServiceManagement\Actions\ResolveServiceRequestSecretEncrypter;
 use AidingApp\ServiceManagement\Enums\ServiceRequestFileUploadType;
@@ -48,7 +49,10 @@ use AidingApp\ServiceManagement\Models\ServiceRequestFormStep;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use App\Models\Media;
+use Illuminate\Bus\PendingBatch;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -299,7 +303,103 @@ it('records files submitted through upload fields as request submissions uploade
 
     expect(ServiceRequestFileUploadType::fromMedia($media))->toBe(ServiceRequestFileUploadType::RequestSubmission)
         ->and($media->createdBy->is($contact))->toBeTrue();
+
+    Storage::disk('s3')->assertMissing($path);
 });
+
+it('rejects upload entries that are not temporary uploads', function (string $path) use ($postAssistantServiceRequest): void {
+    Storage::fake('s3');
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create();
+    $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+    $step->submissible()->associate($form);
+    $step->save();
+    $field = new ServiceRequestFormField([
+        'label' => 'Screenshot',
+        'type' => UploadFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $field->submissible()->associate($form);
+    $field->step()->associate($step);
+    $field->save();
+    $contact = Contact::factory()->create();
+    Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant upload test',
+        'description' => 'Only temporary uploads are accepted.',
+        'custom_fields' => [
+            $field->getKey() => [
+                ['path' => $path, 'originalFileName' => 'screenshot.png'],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors("{$field->getKey()}.0.path");
+
+    Storage::disk('s3')->assertExists($path);
+
+    expect(ServiceRequest::query()->exists())->toBeFalse()
+        ->and(Media::query()->exists())->toBeFalse();
+})->with([
+    'other stored file' => fn (): string => 'uploads/' . Str::uuid() . '.png',
+    'uppercase temporary directory' => fn (): string => 'TMP/' . Str::uuid() . '.pdf',
+]);
+
+it('accepts temporary attachment entries', function (string $path) use ($postAssistantServiceRequest): void {
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $contact = Contact::factory()->create();
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant attachment test',
+        'description' => 'Temporary uploads are accepted.',
+        'attachments' => [
+            ['path' => $path, 'original_file_name' => 'document.pdf'],
+        ],
+    ])->assertOk();
+
+    expect(ServiceRequest::query()->exists())->toBeTrue();
+
+    Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->jobs->count() === 1
+        && $batch->jobs->first() instanceof PersistServiceRequestUpload);
+})->with([
+    'lowercase hex' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
+    'uppercase hex' => 'tmp/0B0F8F4E-6F3E-4A8B-9C1D-2E3F4A5B6C7D.pdf',
+]);
+
+it('rejects attachment entries that are not temporary uploads', function (string $path) use ($postAssistantServiceRequest): void {
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $contact = Contact::factory()->create();
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant attachment test',
+        'description' => 'Only temporary uploads are accepted.',
+        'attachments' => [
+            ['path' => $path, 'original_file_name' => 'document.pdf'],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('attachments.0.path');
+
+    expect(ServiceRequest::query()->exists())->toBeFalse();
+
+    Bus::assertNothingBatched();
+})->with([
+    'other stored file' => 'uploads/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
+    'uppercase temporary directory' => 'TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
+]);
 
 it('rejects a boolean answer for a checkboxes field that was not migrated', function () use ($postAssistantServiceRequest): void {
     $type = ServiceRequestType::factory()->create();

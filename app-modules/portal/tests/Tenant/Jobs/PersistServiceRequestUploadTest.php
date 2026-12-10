@@ -58,3 +58,20 @@ it('records the file as a request submission uploaded by the respondent', functi
         ->and($media->createdBy->is($serviceRequest->respondent))->toBeTrue()
         ->and(Storage::disk('s3')->exists($path))->toBeFalse();
 });
+
+it('does not accept a path that is not a temporary upload', function (string $storedPath, string $path): void {
+    Storage::fake('s3');
+
+    $serviceRequest = ServiceRequest::factory()->create();
+    Storage::disk('s3')->put($storedPath, UploadedFile::fake()->create('document.pdf', 10, 'application/pdf')->getContent());
+
+    expect(fn () => (new PersistServiceRequestUpload($serviceRequest, $path, 'document.pdf', 'uploads'))->handle())
+        ->toThrow(InvalidArgumentException::class);
+
+    expect($serviceRequest->fresh()->getMedia('uploads'))->toBeEmpty();
+
+    Storage::disk('s3')->assertExists($storedPath);
+})->with([
+    'uppercase temporary directory' => ['TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', 'TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf'],
+    'trailing newline' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', "tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf\n"],
+]);

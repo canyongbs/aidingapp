@@ -39,6 +39,7 @@ namespace AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Form\Actions\GenerateSubmissibleValidation;
 use AidingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\Portal\Actions\GenerateServiceRequestForm;
 use AidingApp\Portal\Actions\ProcessServiceRequestSubmissionField;
 use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
@@ -172,7 +173,7 @@ class StoreServiceRequestController extends Controller
             'Main.upload-file.*.path' => [
                 'required_with:Main.upload-file',
                 'string',
-                'regex:/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+$/i',
+                'regex:' . UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN,
             ],
             'Main.upload-file.*.originalFileName' => ['required_with:Main.upload-file', 'string', 'max:255'],
         ];

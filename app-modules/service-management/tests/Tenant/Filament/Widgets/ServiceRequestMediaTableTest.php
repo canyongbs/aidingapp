@@ -553,6 +553,32 @@ describe('ServiceRequest', function (): void {
         expect($serviceRequest->fresh()->getMedia('uploads'))->toHaveCount(0);
     });
 
+    test('uploadFile action only accepts files from its own temporary upload', function (): void {
+        asSuperAdmin();
+
+        Storage::fake('s3');
+
+        $serviceRequest = ServiceRequest::factory()->create([
+            'status_id' => ServiceRequestStatus::factory()->open(),
+        ]);
+
+        $path = 'uploads/report.pdf';
+        Storage::disk('s3')->put($path, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf')->getContent());
+
+        Livewire::test(ServiceRequestMediaTable::class, [
+            'record' => $serviceRequest,
+            'collectionName' => 'uploads',
+        ])
+            ->callTableAction('uploadFile', data: [
+                'file' => [$path],
+            ])
+            ->assertHasTableActionErrors(['file']);
+
+        Storage::disk('s3')->assertExists($path);
+
+        expect($serviceRequest->fresh()->getMedia('uploads'))->toHaveCount(0);
+    });
+
     test('uploadFile action is disabled once the collection has reached its 6 file limit', function (): void {
         asSuperAdmin();
 
