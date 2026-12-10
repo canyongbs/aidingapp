@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource;
@@ -41,7 +42,6 @@ use AidingApp\Contact\Livewire\ContactTypesTable;
 use AidingApp\Contact\Livewire\OrganizationIndustriesTable;
 use AidingApp\Contact\Livewire\OrganizationTypesTable;
 use AidingApp\Contact\Models\ContactType;
-use App\Filament\Pages\ManageContactManagement;
 use App\Models\User;
 use Dom\HTMLDocument;
 use Dom\Node;
@@ -92,15 +92,21 @@ it('opens the requested tab', function (string $tab): void {
     'organization-industries',
 ]);
 
-it('renders only the selected tab', function (): void {
+it('renders the table of the requested tab', function (string $tab, string $table): void {
     asSuperAdmin();
 
-    Livewire::withQueryParams(['tab' => 'organization-types'])
+    $component = Livewire::withQueryParams(['tab' => $tab])
         ->test(ManageContactManagement::class)
-        ->assertSeeLivewire(OrganizationTypesTable::class)
-        ->assertDontSeeLivewire(ContactTypesTable::class)
-        ->assertDontSeeLivewire(OrganizationIndustriesTable::class);
-});
+        ->assertSeeLivewire($table);
+
+    collect([ContactTypesTable::class, OrganizationTypesTable::class, OrganizationIndustriesTable::class])
+        ->reject(fn (string $other): bool => $other === $table)
+        ->each(fn (string $other) => $component->assertDontSeeLivewire($other));
+})->with([
+    'types' => ['types', ContactTypesTable::class],
+    'organization types' => ['organization-types', OrganizationTypesTable::class],
+    'organization industries' => ['organization-industries', OrganizationIndustriesTable::class],
+]);
 
 it('keeps the navigation item active on the create and edit pages of every tab', function (): void {
     $patterns = (array) ManageContactManagement::getNavigationItemActiveRoutePattern();
@@ -168,26 +174,7 @@ describe('authorization', function (): void {
         Livewire::test(ManageContactManagement::class)->assertForbidden();
     });
 
-    it('allows access to the contact management page with the `settings.view-any` permission', function (): void {
-        $user = User::factory()->create();
-        $user->givePermissionTo('settings.view-any');
-
-        actingAs($user);
-
-        Livewire::test(ManageContactManagement::class)->assertOk();
-    });
-
-    it('allows a super admin to access the contact management page', function (): void {
-        asSuperAdmin();
-
-        Livewire::test(ManageContactManagement::class)->assertOk();
-    });
-
-    it('serves the contact management page over HTTP only to users who can view it', function (): void {
-        actingAs(User::factory()->create());
-
-        get(ManageContactManagement::getUrl())->assertForbidden();
-
+    it('allows access to the contact management page over HTTP with the `settings.view-any` permission', function (): void {
         $user = User::factory()->create();
         $user->givePermissionTo('settings.view-any');
 

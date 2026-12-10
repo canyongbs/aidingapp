@@ -34,7 +34,7 @@
 </COPYRIGHT>
 */
 
-namespace App\Enums;
+namespace AidingApp\Contact\Enums;
 
 use AidingApp\Contact\Filament\Resources\ContactTypeResource;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource;

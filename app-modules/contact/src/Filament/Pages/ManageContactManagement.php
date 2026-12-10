@@ -34,15 +34,15 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Pages;
+namespace AidingApp\Contact\Filament\Pages;
 
+use AidingApp\Contact\Enums\ContactManagementTab;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource;
 use AidingApp\Contact\Livewire\ContactTypesTable;
 use AidingApp\Contact\Livewire\OrganizationIndustriesTable;
 use AidingApp\Contact\Livewire\OrganizationTypesTable;
-use App\Enums\ContactManagementTab;
 use App\Enums\NavigationGroup;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Livewire;

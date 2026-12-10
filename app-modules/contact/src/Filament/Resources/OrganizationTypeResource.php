@@ -36,12 +36,12 @@
 
 namespace AidingApp\Contact\Filament\Resources;
 
+use AidingApp\Contact\Enums\ContactManagementTab;
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\CreateOrganizationType;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\EditOrganizationType;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\ViewOrganizationType;
 use AidingApp\Contact\Models\OrganizationType;
-use App\Enums\ContactManagementTab;
-use App\Filament\Pages\ManageContactManagement;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
 

@@ -36,12 +36,12 @@
 
 namespace AidingApp\Contact\Filament\Resources;
 
+use AidingApp\Contact\Enums\ContactManagementTab;
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\CreateContactType;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\EditContactType;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\ViewContactType;
 use AidingApp\Contact\Models\ContactType;
-use App\Enums\ContactManagementTab;
-use App\Filament\Pages\ManageContactManagement;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
 

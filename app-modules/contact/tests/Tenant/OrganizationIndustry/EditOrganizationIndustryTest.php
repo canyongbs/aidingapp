@@ -34,13 +34,13 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\EditOrganizationIndustry;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Tests\Tenant\OrganizationIndustry\RequestFactories\EditOrganizationIndustryRequestFactory;
 use App\Features\OrganizationTypeAndIndustryNameUniquenessFeature;
-use App\Filament\Pages\ManageContactManagement;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Illuminate\Database\UniqueConstraintViolationException;

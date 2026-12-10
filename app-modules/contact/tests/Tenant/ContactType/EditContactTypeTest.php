@@ -34,12 +34,12 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\EditContactType;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Tests\Tenant\ContactType\RequestFactories\EditContactTypeRequestFactory;
-use App\Filament\Pages\ManageContactManagement;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Illuminate\Validation\Rules\Enum;
