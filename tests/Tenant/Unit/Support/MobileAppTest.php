@@ -34,33 +34,14 @@
 </COPYRIGHT>
 */
 
-namespace Tests\PHPStan;
+use App\Support\MobileApp;
 
-use Livewire\LivewireManager;
-use PhpParser\Node\Expr\MethodCall;
-use PHPStan\Analyser\Scope;
-use PHPStan\Reflection\MethodReflection;
-use PHPStan\Type\DynamicMethodReturnTypeExtension;
-use PHPStan\Type\Type;
+it('detects whether the current request comes from the mobile app', function (string $userAgent, bool $isMobileApp): void {
+    request()->headers->set('User-Agent', $userAgent);
 
-/**
- * Does the same as `LivewireTestReturnTypeExtension` for `test()` calls on the manager, such as
- * `Livewire::withQueryParams([...])->test(Counter::class)`.
- */
-class LivewireManagerTestReturnTypeExtension implements DynamicMethodReturnTypeExtension
-{
-    public function getClass(): string
-    {
-        return LivewireManager::class;
-    }
-
-    public function isMethodSupported(MethodReflection $methodReflection): bool
-    {
-        return $methodReflection->getName() === 'test';
-    }
-
-    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): ?Type
-    {
-        return LivewireTestReturnTypeExtension::resolveTestableType($methodCall->getArgs(), $scope);
-    }
-}
+    expect(MobileApp::isCurrentRequest())->toBe($isMobileApp);
+})->with([
+    'mobile app' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 AidingAppMobile/1.0', true],
+    'browser' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', false],
+    'no user agent' => ['', false],
+]);

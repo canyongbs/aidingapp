@@ -35,11 +35,13 @@
 */
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Portal\Models\PortalAuthentication;
 use AidingApp\Portal\Notifications\AuthenticatePortalNotification;
 use AidingApp\Portal\Settings\PortalSettings;
 use App\Support\AuthenticationCodeRateLimiter;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -250,4 +252,170 @@ test('it invalidates a contact\'s prior authentication when a new code is reques
 
     expect($authentications)->toHaveCount(1)
         ->and($authentications->first()->id)->not->toBe($firstAuthentication?->id);
+});
+
+it('rejects an unsigned request', function (): void {
+    postJson(route('api.portal.request-authentication', absolute: false), ['email' => 'contact@example.com'])
+        ->assertForbidden();
+
+    expect(PortalAuthentication::query()->count())->toBe(0);
+});
+
+it('throttles the requests made from one client', function (): void {
+    $url = URL::signedRoute(name: 'api.portal.request-authentication', absolute: false);
+
+    foreach (range(1, 10) as $attempt) {
+        postJson($url, [])->assertUnprocessable();
+    }
+
+    postJson($url, [])->assertTooManyRequests();
+});
+
+it('validates the inputs', function (array $payload, string $errorKey): void {
+    $url = URL::signedRoute(name: 'api.portal.request-authentication', absolute: false);
+
+    postJson($url, $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([$errorKey]);
+
+    expect(PortalAuthentication::query()->count())->toBe(0);
+})->with([
+    'email required' => [[], 'email'],
+    'email email' => [['email' => 'not-an-email'], 'email'],
+    'isSpa boolean' => [['email' => 'contact@example.com', 'isSpa' => 'maybe'], 'isSpa'],
+]);
+
+it('does not offer registration when the organization cannot generate contacts', function (Factory $organization, string $email): void {
+    Notification::fake();
+
+    $organization->create(['domains' => [['domain' => 'example.com']]]);
+
+    $url = URL::signedRoute(name: 'api.portal.request-authentication', absolute: false);
+
+    postJson($url, ['email' => $email])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'email' => 'A contact with that email address could not be found. Please contact your system administrator.',
+        ]);
+
+    expect(PortalAuthentication::query()->count())->toBe(0);
+
+    Notification::assertNothingSent();
+})->with([
+    'contact generation disabled' => fn (): array => [
+        Organization::factory()->state(['is_contact_generation_enabled' => false]),
+        'new.user@example.com',
+    ],
+    'archived organization' => fn (): array => [
+        Organization::factory()->archived()->state(['is_contact_generation_enabled' => true]),
+        'new.user@example.com',
+    ],
+]);
+
+it('limits how often a registration code is sent to one address', function (string $secondEmail, bool $blocked): void {
+    Notification::fake();
+
+    Organization::factory()->create([
+        'is_contact_generation_enabled' => true,
+        'domains' => [['domain' => 'example.com']],
+    ]);
+
+    $url = URL::signedRoute(name: 'api.portal.request-authentication', absolute: false);
+
+    postJson($url, ['email' => 'new.user@example.com'])
+        ->assertNotFound()
+        ->assertJsonPath('registrationAllowed', true);
+
+    $response = postJson($url, ['email' => $secondEmail]);
+
+    if ($blocked) {
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email']);
+    } else {
+        $response->assertNotFound()->assertJsonPath('registrationAllowed', true);
+    }
+
+    expect(PortalAuthentication::query()->count())->toBe($blocked ? 1 : 2);
+
+    Notification::assertSentOnDemandTimes(AuthenticatePortalNotification::class, $blocked ? 1 : 2);
+})->with([
+    'the same address' => ['new.user@example.com', true],
+    'the same address in a different case' => ['New.User@Example.com', true],
+    'a different address' => ['another.user@example.com', false],
+]);
+
+describe('completing the flow with the emailed code', function (): void {
+    it('signs an existing contact in', function (bool $isSpa): void {
+        Notification::fake();
+
+        $contact = Contact::factory()->create(['email' => 'contact@example.com']);
+
+        $response = postJson(
+            URL::signedRoute(name: 'api.portal.request-authentication', absolute: false),
+            ['email' => 'contact@example.com', 'isSpa' => $isSpa],
+        )->assertOk();
+
+        $code = null;
+
+        Notification::assertSentOnDemand(AuthenticatePortalNotification::class, function (AuthenticatePortalNotification $notification) use (&$code): bool {
+            $code = $notification->code;
+
+            return true;
+        });
+
+        expect(auth('contact')->check())->toBeFalse();
+
+        postJson($response->json('authentication_url'), ['code' => $code])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('user.id', $contact->getKey());
+
+        expect(auth('contact')->id())->toBe($contact->getKey());
+    })->with([
+        'embedded' => [false],
+        'spa' => [true],
+    ]);
+
+    it('registers a new contact', function (bool $isSpa): void {
+        Notification::fake();
+
+        ContactType::factory()->create(['is_default' => true]);
+
+        $organization = Organization::factory()->create([
+            'is_contact_generation_enabled' => true,
+            'domains' => [['domain' => 'example.com']],
+        ]);
+
+        $response = postJson(
+            URL::signedRoute(name: 'api.portal.request-authentication', absolute: false),
+            ['email' => 'new.user@example.com', 'isSpa' => $isSpa],
+        )->assertNotFound();
+
+        $code = null;
+
+        Notification::assertSentOnDemand(AuthenticatePortalNotification::class, function (AuthenticatePortalNotification $notification) use (&$code): bool {
+            $code = $notification->code;
+
+            return true;
+        });
+
+        expect(Contact::query()->where('email', 'new.user@example.com')->exists())->toBeFalse();
+
+        postJson($response->json('authentication_url'), [
+            'email' => 'new.user@example.com',
+            'first_name' => 'New',
+            'last_name' => 'User',
+            'mobile' => '+15550001111',
+            'code' => $code,
+        ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $contact = Contact::query()->where('email', 'new.user@example.com')->sole();
+
+        expect($contact->organization_id)->toBe($organization->getKey())
+            ->and(auth('contact')->id())->toBe($contact->getKey());
+    })->with([
+        'embedded' => [false],
+        'spa' => [true],
+    ]);
 });

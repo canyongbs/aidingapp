@@ -31,14 +31,23 @@
     
     </COPYRIGHT>
 --}}
+@php
+    use App\Support\MobileApp;
+
+    $isMobileApp = MobileApp::isCurrentRequest();
+@endphp
+
 <!DOCTYPE html>
 <html
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-    @class(['fi min-h-screen', 'dark' => filament()->hasDarkModeForced()])
+    @class(['fi min-h-screen', 'dark' => filament()->hasDarkModeForced(), 'mobile-app' => $isMobileApp])
 >
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1{{ $isMobileApp ? ', viewport-fit=cover' : '' }}"
+        />
 
         @if ($favicon = filament()->getFavicon())
             <link href="{{ $favicon }}" rel="icon" />
@@ -79,7 +88,7 @@
     </head>
 
     <body
-        class="fi-body min-h-screen bg-gray-50 font-normal text-gray-950 antialiased dark:bg-gray-950 dark:text-white"
+        class="fi-body safe-area-container min-h-screen bg-gray-50 font-normal text-gray-950 antialiased dark:bg-gray-950 dark:text-white"
     >
         {{ $slot }}
     </body>
