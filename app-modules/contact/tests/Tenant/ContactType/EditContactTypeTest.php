@@ -34,17 +34,20 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\EditContactType;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\ContactType;
 use AidingApp\Contact\Tests\Tenant\ContactType\RequestFactories\EditContactTypeRequestFactory;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
 use Illuminate\Validation\Rules\Enum;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertSoftDeleted;
 use function PHPUnit\Framework\assertEquals;
 use function Tests\asSuperAdmin;
 
@@ -192,4 +195,18 @@ test('EditContactType is gated with proper access control', function (): void {
 
     assertEquals($request['name'], $contactType->fresh()->name);
     assertEquals($request['color'], $contactType->fresh()->color);
+});
+
+it('returns to the types tab after deleting a contact type', function (): void {
+    asSuperAdmin();
+
+    $contactType = ContactType::factory()->create();
+
+    Livewire::test(EditContactType::class, [
+        'record' => $contactType->getRouteKey(),
+    ])
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ManageContactManagement::getUrl(['tab' => 'types']));
+
+    assertSoftDeleted($contactType);
 });

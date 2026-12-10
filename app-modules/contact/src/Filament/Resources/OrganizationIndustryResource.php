@@ -36,31 +36,35 @@
 
 namespace AidingApp\Contact\Filament\Resources;
 
+use AidingApp\Contact\Enums\ContactManagementTab;
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\CreateOrganizationIndustry;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\EditOrganizationIndustry;
-use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\ListOrganizationIndustries;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\ViewOrganizationIndustry;
 use AidingApp\Contact\Models\OrganizationIndustry;
-use App\Filament\Clusters\ContactManagement;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class OrganizationIndustryResource extends Resource
 {
     protected static ?string $model = OrganizationIndustry::class;
 
-    protected static ?string $navigationLabel = 'Org Industries';
-
-    protected static ?int $navigationSort = 4;
-
-    protected static ?string $cluster = ContactManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListOrganizationIndustries::route('/'),
             'create' => CreateOrganizationIndustry::route('/create'),
             'view' => ViewOrganizationIndustry::route('/{record}'),
             'edit' => EditOrganizationIndustry::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * @param array<mixed> $parameters
+     */
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageContactManagement::getUrl([...$parameters, 'tab' => ContactManagementTab::OrganizationIndustries->value], $isAbsolute, $panel, $tenant);
     }
 }
