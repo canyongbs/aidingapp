@@ -34,6 +34,8 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Models\Contact;
+use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\ServiceManagement\Models\Secret;
 use App\Models\User;
 use App\Settings\LicenseSettings;
@@ -100,4 +102,31 @@ it('rate limits staff secret storage per user', function (): void {
     postJson(route('service-request.store-secret'), [
         'value' => 'rate-limited-password',
     ])->assertStatus(Response::HTTP_TOO_MANY_REQUESTS);
+});
+
+it('does not share the staff secret storage rate limit with the user\'s portal contact', function (): void {
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = true;
+    $portalSettings->knowledge_management_portal_service_management = true;
+    $portalSettings->save();
+
+    $user = User::factory()->create();
+    $contact = Contact::factory()->create(['user_id' => $user->getKey()]);
+    asSuperAdmin($user)
+        ->actingAs($contact, 'contact')
+        ->actingAs($user, 'web');
+
+    foreach (range(1, 30) as $attempt) {
+        postJson(route('service-request.store-secret'), [
+            'value' => "service-request-password-{$attempt}",
+        ])->assertOk();
+    }
+
+    postJson(route('service-request.store-secret'), [
+        'value' => 'rate-limited-password',
+    ])->assertStatus(Response::HTTP_TOO_MANY_REQUESTS);
+
+    postJson(route('api.portal.service-request.store-secret'), [
+        'value' => 'portal-password',
+    ])->assertSuccessful();
 });
