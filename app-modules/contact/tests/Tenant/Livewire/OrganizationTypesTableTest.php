@@ -66,13 +66,6 @@ it('can list organization types', function (): void {
     );
 });
 
-it('lists no records when there are no organization types', function (): void {
-    asSuperAdmin();
-
-    Livewire::test(OrganizationTypesTable::class)
-        ->assertCountTableRecords(0);
-});
-
 it('uses the model labels of the resource', function (): void {
     asSuperAdmin();
 

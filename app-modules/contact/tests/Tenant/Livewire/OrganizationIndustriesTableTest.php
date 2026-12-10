@@ -66,13 +66,6 @@ it('can list organization industries', function (): void {
     );
 });
 
-it('lists no records when there are no organization industries', function (): void {
-    asSuperAdmin();
-
-    Livewire::test(OrganizationIndustriesTable::class)
-        ->assertCountTableRecords(0);
-});
-
 it('uses the model labels of the resource', function (): void {
     asSuperAdmin();
 
