@@ -72,7 +72,7 @@ class DeliverEngagements implements ShouldQueue
                         return;
                     }
 
-                    $engagement->recipient->notify(new EngagementNotification($engagement)->afterCommit());
+                    $engagement->recipient->notify(new EngagementNotification($engagement));
                 }),
                 250,
             );
