@@ -36,6 +36,10 @@
 
 namespace App\Enums;
 
+use AidingApp\Report\Filament\Exports\AssetsExporter;
+use AidingApp\Report\Filament\Exports\KnowledgeBaseArticlesExporter;
+use AidingApp\Report\Filament\Exports\ServiceMonitoringTargetExporter;
+use AidingApp\Report\Filament\Exports\ServiceRequestsExporter;
 use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Gate;
 
@@ -79,5 +83,29 @@ enum Feature: string
     public function getGateName(): string
     {
         return "feature-{$this->value}";
+    }
+
+    /**
+     * @return array<class-string, Feature>
+     */
+    public static function getImporterAndExporterClasses(): array
+    {
+        return [
+            ServiceRequestsExporter::class => self::ServiceManagement,
+            AssetsExporter::class => self::AssetManagement,
+            KnowledgeBaseArticlesExporter::class => self::KnowledgeManagement,
+            ServiceMonitoringTargetExporter::class => self::ServiceMonitoring,
+        ];
+    }
+
+    /**
+     * @return array<class-string>
+     */
+    public static function getDisabledImporterAndExporterClasses(): array
+    {
+        return array_keys(array_filter(
+            self::getImporterAndExporterClasses(),
+            fn (Feature $feature): bool => ! Gate::check($feature->getGateName())
+        ));
     }
 }

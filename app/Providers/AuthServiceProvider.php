@@ -38,6 +38,10 @@ namespace App\Providers;
 
 use App\Enums\Feature;
 use App\Models\Authenticatable;
+use App\Models\Export;
+use App\Models\Import;
+use App\Policies\ExportPolicy;
+use App\Policies\ImportPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Guard;
@@ -50,7 +54,10 @@ class AuthServiceProvider extends ServiceProvider
      *
      * @var array<class-string, class-string>
      */
-    protected $policies = [];
+    protected $policies = [
+        Import::class => ImportPolicy::class,
+        Export::class => ExportPolicy::class,
+    ];
 
     /**
      * Register any authentication / authorization services.
