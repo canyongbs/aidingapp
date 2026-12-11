@@ -1,0 +1,11 @@
+info:
+  name: Groups
+  type: folder
+  seq: 7
+
+request:
+  auth: inherit
+
+docs:
+  content: Group endpoints. **Create Group** sets `groupId` / `groupName` for the other requests, and **Delete Group** removes the group it created.
+  type: text/markdown
