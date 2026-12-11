@@ -39,12 +39,12 @@ namespace App\Notifications;
 use AidingApp\Notification\Notifications\Attributes\SystemNotification;
 use AidingApp\Notification\Notifications\Messages\MailMessage;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 
 #[SystemNotification]
-class SetPasswordNotification extends Notification implements ShouldQueue
+class SetPasswordNotification extends Notification implements ShouldQueueAfterCommit
 {
     use Queueable;
 

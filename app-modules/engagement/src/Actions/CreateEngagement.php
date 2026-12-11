@@ -65,7 +65,7 @@ class CreateEngagement
             }
 
             if (! $engagement->scheduled_at) {
-                $engagement->recipient->notify(new EngagementNotification($engagement)->afterCommit());
+                $engagement->recipient->notify(new EngagementNotification($engagement));
             }
         });
 

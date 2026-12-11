@@ -45,11 +45,11 @@ use AidingApp\ServiceManagement\Models\ServiceRequestTypeEmailTemplate;
 use AidingApp\ServiceManagement\Notifications\Concerns\BuildsServiceRequestDatabaseNotificationContent;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Notification as BaseNotification;
 use InvalidArgumentException;
 
-class ServiceRequestAssigned extends BaseNotification implements ShouldQueue
+class ServiceRequestAssigned extends BaseNotification implements ShouldQueueAfterCommit
 {
     use BuildsServiceRequestDatabaseNotificationContent;
     use Queueable;

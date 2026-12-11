@@ -50,12 +50,12 @@ use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use AidingApp\ServiceManagement\Notifications\Concerns\BuildsServiceRequestDatabaseNotificationContent;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification as BaseNotification;
 use InvalidArgumentException;
 
-class ServiceRequestUpdated extends BaseNotification implements ShouldQueue, HasBeforeSendHook
+class ServiceRequestUpdated extends BaseNotification implements ShouldQueueAfterCommit, HasBeforeSendHook
 {
     use BuildsServiceRequestDatabaseNotificationContent;
     use Queueable;

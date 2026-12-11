@@ -48,13 +48,13 @@ use AidingApp\Notification\Notifications\Contracts\HasBeforeSendHook;
 use AidingApp\Notification\Notifications\Messages\MailMessage;
 use App\Models\Tenant;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
-class EngagementNotification extends Notification implements ShouldQueue, HasBeforeSendHook, HasAfterSendHook
+class EngagementNotification extends Notification implements ShouldQueueAfterCommit, HasBeforeSendHook, HasAfterSendHook
 {
     use Queueable;
 
