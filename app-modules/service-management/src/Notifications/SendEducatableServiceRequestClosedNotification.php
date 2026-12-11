@@ -51,12 +51,12 @@ use AidingApp\ServiceManagement\Models\ServiceRequestTypeEmailTemplate;
 use AidingApp\ServiceManagement\Notifications\Concerns\SetsServiceRequestEmailHeaders;
 use App\Models\Tenant;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-class SendEducatableServiceRequestClosedNotification extends Notification implements ShouldQueueAfterCommit, HasBeforeSendHook, HasAfterSendHook, HasOutboundMailCustomization
+class SendEducatableServiceRequestClosedNotification extends Notification implements ShouldQueue, HasBeforeSendHook, HasAfterSendHook, HasOutboundMailCustomization
 {
     use Queueable;
     use SetsServiceRequestEmailHeaders;
@@ -66,6 +66,7 @@ class SendEducatableServiceRequestClosedNotification extends Notification implem
         public ?ServiceRequestTypeEmailTemplate $emailTemplate,
     ) {
         $this->delay = 60;
+        $this->afterCommit = true;
     }
 
     /**

@@ -38,12 +38,12 @@ namespace AidingApp\ServiceManagement\Jobs;
 
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class CreateServiceRequestHistory implements ShouldQueueAfterCommit
+class CreateServiceRequestHistory implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;

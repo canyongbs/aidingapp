@@ -44,11 +44,11 @@ use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeEmailTemplate;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification as BaseNotification;
 use InvalidArgumentException;
 
-class ServiceRequestClosed extends BaseNotification implements ShouldQueueAfterCommit
+class ServiceRequestClosed extends BaseNotification implements ShouldQueue
 {
     use Queueable;
 
@@ -59,7 +59,9 @@ class ServiceRequestClosed extends BaseNotification implements ShouldQueueAfterC
         public ServiceRequest $serviceRequest,
         public ?ServiceRequestTypeEmailTemplate $emailTemplate,
         public string $channel,
-    ) {}
+    ) {
+        $this->afterCommit = true;
+    }
 
     /**
      * @return array<int, string>

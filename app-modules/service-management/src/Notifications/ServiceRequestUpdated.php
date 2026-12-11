@@ -50,12 +50,12 @@ use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use AidingApp\ServiceManagement\Notifications\Concerns\BuildsServiceRequestDatabaseNotificationContent;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification as BaseNotification;
 use InvalidArgumentException;
 
-class ServiceRequestUpdated extends BaseNotification implements ShouldQueueAfterCommit, HasBeforeSendHook
+class ServiceRequestUpdated extends BaseNotification implements ShouldQueue, HasBeforeSendHook
 {
     use BuildsServiceRequestDatabaseNotificationContent;
     use Queueable;
@@ -72,6 +72,7 @@ class ServiceRequestUpdated extends BaseNotification implements ShouldQueueAfter
         public string $channel,
     ) {
         $this->serviceRequest = $serviceRequestUpdate->serviceRequest;
+        $this->afterCommit = true;
     }
 
     /**

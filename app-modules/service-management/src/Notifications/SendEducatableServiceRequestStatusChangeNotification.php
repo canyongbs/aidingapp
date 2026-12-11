@@ -50,11 +50,11 @@ use AidingApp\ServiceManagement\Models\ServiceRequestTypeEmailTemplate;
 use AidingApp\ServiceManagement\Notifications\Concerns\SetsServiceRequestEmailHeaders;
 use App\Models\Tenant;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 
-class SendEducatableServiceRequestStatusChangeNotification extends Notification implements ShouldQueueAfterCommit, HasBeforeSendHook, HasAfterSendHook, HasOutboundMailCustomization
+class SendEducatableServiceRequestStatusChangeNotification extends Notification implements ShouldQueue, HasBeforeSendHook, HasAfterSendHook, HasOutboundMailCustomization
 {
     use Queueable;
     use SetsServiceRequestEmailHeaders;
