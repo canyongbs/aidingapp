@@ -52,7 +52,7 @@ enum NavigationGroup implements HasLabel, HasIcon, Collapsible
 
     case Purchasing;
 
-    case Analytics;
+    case DataAndAnalytics;
 
     case EngagementFeatures;
 
@@ -72,7 +72,7 @@ enum NavigationGroup implements HasLabel, HasIcon, Collapsible
             self::Projects => 'Projects',
             self::ServiceDesk => 'Service Desk',
             self::Purchasing => 'Purchasing',
-            self::Analytics => 'Analytics',
+            self::DataAndAnalytics => 'Data and Analytics',
             self::EngagementFeatures => 'Engagement Features',
             self::PremiumFeatures => 'Premium Features',
             self::Users => 'Users',
@@ -89,7 +89,7 @@ enum NavigationGroup implements HasLabel, HasIcon, Collapsible
             self::Projects => 'heroicon-o-folder',
             self::ServiceDesk => 'heroicon-o-lifebuoy',
             self::Purchasing => 'heroicon-o-document-text',
-            self::Analytics => 'heroicon-o-chart-bar-square',
+            self::DataAndAnalytics => 'heroicon-o-circle-stack',
             self::EngagementFeatures => 'heroicon-o-signal',
             self::PremiumFeatures => 'heroicon-o-rocket-launch',
             self::Users => 'heroicon-o-user-group',
