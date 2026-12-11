@@ -32,18 +32,25 @@
 </COPYRIGHT>
 -->
 <script setup>
+    import BaseButton from '@common/BaseButton.vue';
+    import BaseCallout from '@common/BaseCallout.vue';
     import Breadcrumbs from '@common/portal/Breadcrumbs.vue';
     import HeroSearch from '@common/portal/HeroSearch.vue';
     import HelpCenter from '@common/portal/home/HelpCenter.vue';
     import Page from '@common/portal/Page.vue';
     import SearchResults from '@common/portal/SearchResults.vue';
+    import { ArrowRightIcon } from '@heroicons/vue/16/solid';
     import { computed } from 'vue';
+    import { describeActiveAdvisoryCount } from '../Components/Advisories/advisoryPresentation.js';
+    import { useActiveAdvisoryCount } from '../Composables/useActiveAdvisoryCount.js';
     import { useKnowledgeManagementSearch } from '../Composables/useKnowledgeManagementSearch.js';
     import { categoryRoute } from '../Services/KnowledgeBaseRoutes.js';
     import { useCategoriesData, useTagsData } from './loaders.js';
 
     const { data: categories } = useCategoriesData();
     const { data: tags } = useTagsData();
+
+    const activeAdvisoryCount = useActiveAdvisoryCount();
 
     const categoriesWithRoutes = computed(() =>
         Object.values(categories.value ?? {}).map((category) => ({
@@ -95,6 +102,27 @@
                 @toggle-tag="toggleTag"
             />
         </template>
+
+        <BaseCallout
+            v-if="activeAdvisoryCount > 0"
+            tone="warning"
+            title="Active advisories"
+            :description="describeActiveAdvisoryCount(activeAdvisoryCount)"
+            class="mb-2"
+        >
+            <template #actions>
+                <BaseButton
+                    tag="router-link"
+                    :to="{ name: 'advisories' }"
+                    color="gray"
+                    size="md"
+                    :icon="ArrowRightIcon"
+                    icon-position="after"
+                >
+                    View advisories
+                </BaseButton>
+            </template>
+        </BaseCallout>
 
         <SearchResults
             v-if="isSearchActive"

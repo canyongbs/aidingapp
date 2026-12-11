@@ -44,7 +44,11 @@
     import { ClipboardDocumentCheckIcon, MagnifyingGlassIcon } from '@heroicons/vue/24/outline';
     import { computed, ref, watch } from 'vue';
     import AdvisoriesTable from '../Components/Advisories/AdvisoriesTable.vue';
-    import { DEFAULT_SORT, SORT_OPTIONS } from '../Components/Advisories/advisoryPresentation.js';
+    import {
+        DEFAULT_SORT,
+        SORT_OPTIONS,
+        describeActiveAdvisoryCount,
+    } from '../Components/Advisories/advisoryPresentation.js';
     import LoadFailedState from '../Components/LoadFailedState.vue';
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
@@ -146,7 +150,7 @@
                 v-if="counts.open > 0"
                 tone="warning"
                 title="Active advisories"
-                :description="`There ${counts.open === 1 ? 'is' : 'are'} currently ${counts.open} active ${counts.open === 1 ? 'advisory' : 'advisories'}.`"
+                :description="describeActiveAdvisoryCount(counts.open)"
             />
             <BaseCallout
                 v-else

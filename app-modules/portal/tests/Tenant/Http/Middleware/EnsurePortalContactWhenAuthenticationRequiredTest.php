@@ -51,6 +51,7 @@ beforeEach(function (): void {
 
 dataset('advisory routes', [
     'index' => fn (): string => route('api.portal.advisories'),
+    'active count' => fn (): string => route('api.portal.advisories.active-count'),
     'show' => fn (): string => route('api.portal.advisories.show', ['advisory' => Advisory::factory()->create()]),
 ]);
 

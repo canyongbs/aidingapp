@@ -50,6 +50,7 @@
     import { useIsDataLoading } from 'vue-router/experimental';
     import BootScreen from './Components/BootScreen.vue';
     import NavigationProgress from './Components/NavigationProgress.vue';
+    import { useActiveAdvisoryCount } from './Composables/useActiveAdvisoryCount.js';
     import { usePortalAuth } from './Composables/usePortalAuth.js';
     import { usePortalTheme } from './Composables/usePortalTheme.js';
     import Login from './Pages/Login.vue';
@@ -125,6 +126,8 @@
 
     const { themeStyles } = usePortalTheme();
 
+    const activeAdvisoryCount = useActiveAdvisoryCount();
+
     const { authentication, authenticate, resumeRequestedAuthentication, logout } = usePortalAuth();
 
     const isNavigating = useIsDataLoading();
@@ -160,6 +163,7 @@
                 icon: ShieldExclamationIcon,
                 visible: isAdvisoryEnabled.value,
                 activeRoutes: ['advisories', 'view-advisory'],
+                badge: activeAdvisoryCount.value > 0 ? activeAdvisoryCount.value : null,
             },
             {
                 label: 'Assets',
