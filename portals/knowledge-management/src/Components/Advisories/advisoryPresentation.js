@@ -45,3 +45,10 @@ export const DEFAULT_SORT = SORT_OPTIONS[0].value;
 export function getStatusColor(status) {
     return status?.classification === 'resolved' ? 'success' : 'info';
 }
+
+/**
+ * Describes how many advisories are currently active, for the active advisories banners.
+ */
+export function describeActiveAdvisoryCount(count) {
+    return `There ${count === 1 ? 'is' : 'are'} currently ${count} active ${count === 1 ? 'advisory' : 'advisories'}.`;
+}
