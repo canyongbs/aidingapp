@@ -145,3 +145,32 @@ it('omits archived organization domains from the domain set', function (): void 
     expect($lookup->domainSet())->toBe(['active.example' => true])
         ->and($lookup->domainSet($archivedOrganization))->toBe([]);
 });
+
+it('lists a held domain that differs only by case, www, scheme, port or path', function (string $domain): void {
+    $organization = Organization::factory()->create(['name' => 'Shared College', 'domains' => [['domain' => 'HTTPS://WWW.Shared.edu:8443/path']]]);
+
+    expect(app(OrganizationEmailDomainLookup::class)->heldDomains([$domain])->all())->toBe([[
+        'domain' => 'HTTPS://WWW.Shared.edu:8443/path',
+        'organization_id' => $organization->getKey(),
+        'organization_name' => 'Shared College',
+        'is_archived' => false,
+    ]]);
+})->with([
+    'same case' => 'shared.edu',
+    'upper case' => 'SHARED.EDU',
+    'www prefix' => 'www.shared.edu',
+]);
+
+it('lists the held domains of archived organizations', function (): void {
+    Organization::factory()->archived()->create(['domains' => [['domain' => 'shared.edu']]]);
+
+    expect(app(OrganizationEmailDomainLookup::class)->heldDomains(['shared.edu'])->pluck('is_archived')->all())->toBe([true]);
+});
+
+it('does not list unheld domains, the ignored organization or soft deleted organizations', function (): void {
+    $ignored = Organization::factory()->create(['domains' => [['domain' => 'ignored.edu']]]);
+    Organization::factory()->create(['domains' => [['domain' => 'deleted.edu']]])->delete();
+    Organization::factory()->create(['domains' => [['domain' => 'other.edu']]]);
+
+    expect(app(OrganizationEmailDomainLookup::class)->heldDomains(['ignored.edu', 'deleted.edu', 'unheld.edu'], $ignored))->toBeEmpty();
+});
