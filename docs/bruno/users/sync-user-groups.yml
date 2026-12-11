@@ -1,0 +1,36 @@
+info:
+  name: Sync User Groups
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/v1/users/:user/groups"
+  params:
+    - name: user
+      value: "{{userId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "groups": ["{{groupName}}"]
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Replaces the user's groups with the provided `groups` (an empty array removes all of the user's groups). Each entry may be a group name (matched case-insensitively) or a group id. Returns the updated user resource.
+
+  Uses the `userId` runtime variable set by **Create User**, and the `groupName` runtime variable set by **Groups > Create Group** (run that request first). You can also replace either with any existing user or group.

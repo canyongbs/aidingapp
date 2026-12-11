@@ -45,6 +45,8 @@ use Illuminate\Support\Facades\Gate;
 class ViewUserController
 {
     /**
+     * Show a user.
+     *
      * @response UserResource
      */
     #[Group('Users')]
@@ -57,7 +59,7 @@ class ViewUserController
             abort(404);
         }
 
-        $user->loadMissing(['roles', 'department', 'permissionsFromRoles']);
+        $user->loadMissing(['roles', 'department', 'permissionsFromRoles', 'groups']);
 
         return $user->toResource(UserResource::class);
     }

@@ -1,0 +1,11 @@
+info:
+  name: Users
+  type: folder
+  seq: 8
+
+request:
+  auth: inherit
+
+docs:
+  content: User endpoints. **Create User** sets `userId` / `userEmail` for the other requests, and **Delete User** removes the user it created. Running **Groups > Create Group** beforehand lets **Sync User Groups** associate the example user with that group.
+  type: text/markdown

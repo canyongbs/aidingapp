@@ -48,6 +48,8 @@ use Illuminate\Support\Facades\Gate;
 class CreateUserController
 {
     /**
+     * Create a user.
+     *
      * @response UserResource
      */
     #[Group('Users')]
@@ -57,15 +59,19 @@ class CreateUserController
 
         $validated = $request->validated();
 
-        $data = collect($validated)->except(['department'])->toArray();
+        $data = collect($validated)->except(['department', 'groups'])->toArray();
 
         if ($department = $request->getResolvedDepartment()) {
             $data['department_id'] = $department->id;
         }
 
+        if ($groups = $request->getResolvedGroups()) {
+            $data['group_ids'] = $groups->pluck('id')->all();
+        }
+
         $user = $createUserAction->execute(CreateUserDataObject::fromData($data));
 
-        $user->load(['roles', 'department', 'permissionsFromRoles']);
+        $user->load(['roles', 'department', 'permissionsFromRoles', 'groups']);
 
         return $user->toResource(UserResource::class)
             ->response()
