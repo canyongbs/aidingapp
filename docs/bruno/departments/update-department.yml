@@ -1,0 +1,36 @@
+info:
+  name: Update Department
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/departments/:department"
+  params:
+    - name: department
+      value: "{{departmentId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "description": "Updated by Bruno request"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Partially updates a department: only the attributes sent are changed.
+
+  Uses the `departmentId` runtime variable set by **Create Department** or **List Departments**.

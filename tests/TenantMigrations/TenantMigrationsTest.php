@@ -344,3 +344,33 @@ describe('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', func
         });
     });
 });
+
+// TODO: Cleanup Task - Department API Permission Allowlist Alignment - Remove the describe() above and the test within.
+describe('2026_12_10_103504_seed_permissions_add_api_department_permissions', function (): void {
+    $migrationPath = 'app-modules/department/database/migrations/2026_12_10_103504_seed_permissions_add_api_department_permissions.php';
+
+    $departmentApiPermissions = [
+        'department.view-any',
+        'department.create',
+        'department.*.view',
+        'department.*.update',
+        'department.*.delete',
+    ];
+
+    it('re-adds the department api permissions without affecting web permissions', function () use ($migrationPath, $departmentApiPermissions): void {
+        isolatedMigration('2026_12_10_103504_seed_permissions_add_api_department_permissions', function () use ($migrationPath, $departmentApiPermissions): void {
+            foreach ($departmentApiPermissions as $permission) {
+                assertDatabaseMissing('permissions', ['name' => $permission, 'guard_name' => 'api']);
+            }
+
+            assertDatabaseHas('permissions', ['name' => 'department.view-any', 'guard_name' => 'web']);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            foreach ($departmentApiPermissions as $permission) {
+                assertDatabaseHas('permissions', ['name' => $permission, 'guard_name' => 'api']);
+                assertDatabaseHas('permissions', ['name' => $permission, 'guard_name' => 'web']);
+            }
+        });
+    });
+});
