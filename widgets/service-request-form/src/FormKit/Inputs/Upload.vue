@@ -34,7 +34,7 @@
 <script setup>
     import { createMessage } from '@formkit/core';
     import axios from 'axios';
-    import { computed, nextTick, ref } from 'vue';
+    import { computed, inject, nextTick, ref } from 'vue';
     import { consumer } from '../../../../../portals/knowledge-management/src/Services/Consumer.js';
 
     import vueFilePond from 'vue-filepond';
@@ -52,6 +52,7 @@
     const field = ref(null);
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
+    const isPreview = inject('isPreview', false);
 
     const serverOptions = computed(() => ({
         process: async (fieldName, file, metadata, load, error, progress, abort) => {
@@ -67,6 +68,20 @@
                 load();
                 return;
             }
+
+            // Previews have no signed-in contact to request an upload URL, so the file is kept in the browser.
+            if (isPreview) {
+                uploadedFiles.value.push({
+                    originalFileName: file.name,
+                    path: file.name,
+                });
+                Promise.all(uploadedFiles.value).then((files) => {
+                    props.context.node.input(files);
+                });
+                load(file.name);
+                return;
+            }
+
             const index = fileIndexCounter.value++;
             const { get } = consumer();
             try {
