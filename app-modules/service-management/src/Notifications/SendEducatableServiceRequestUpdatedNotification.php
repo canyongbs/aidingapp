@@ -62,7 +62,9 @@ class SendEducatableServiceRequestUpdatedNotification extends Notification imple
     public function __construct(
         protected ServiceRequest $serviceRequest,
         public ?ServiceRequestTypeEmailTemplate $emailTemplate,
-    ) {}
+    ) {
+        $this->afterCommit = true;
+    }
 
     /**
      * @return array<int, string>

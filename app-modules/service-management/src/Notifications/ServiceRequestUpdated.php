@@ -72,6 +72,7 @@ class ServiceRequestUpdated extends BaseNotification implements ShouldQueue, Has
         public string $channel,
     ) {
         $this->serviceRequest = $serviceRequestUpdate->serviceRequest;
+        $this->afterCommit = true;
     }
 
     /**

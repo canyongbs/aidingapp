@@ -66,6 +66,7 @@ class SendEducatableServiceRequestClosedNotification extends Notification implem
         public ?ServiceRequestTypeEmailTemplate $emailTemplate,
     ) {
         $this->delay = 60;
+        $this->afterCommit = true;
     }
 
     /**
