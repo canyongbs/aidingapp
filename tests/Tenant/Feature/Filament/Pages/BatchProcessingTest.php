@@ -77,5 +77,5 @@ it('allows access when amazon sftp is enabled and user can view settings', funct
     actingAs($user);
 
     $response = get(BatchProcessing::getUrl())
-      ->assertOk();
+        ->assertOk();
 });
