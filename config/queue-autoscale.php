@@ -337,7 +337,7 @@ return [
          * makes an over-provisioned fleet stay that way for longer; it does
          * not slow how fast the fleet responds to load.
          */
-        'cooldown_seconds' => 60,
+        'cooldown_seconds' => 300,
     ],
 
     /*
