@@ -57,8 +57,8 @@ class ManageAmazonSftpSettings extends SettingsPage
 
     public static function canAccess(): bool
     {
-        /** @var User $user */
         $user = auth()->user();
+        assert($user instanceof User);
 
         return $user->isSuperAdmin() && parent::canAccess();
     }
