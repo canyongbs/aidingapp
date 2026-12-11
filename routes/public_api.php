@@ -37,6 +37,7 @@
 use App\Http\Controllers\Api\V1\Users\CreateUserController;
 use App\Http\Controllers\Api\V1\Users\DeleteUserController;
 use App\Http\Controllers\Api\V1\Users\ListUsersController;
+use App\Http\Controllers\Api\V1\Users\UpdateUserController;
 use App\Http\Controllers\Api\V1\Users\ViewUserController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,7 @@ Route::api(majorVersion: 1, routes: function () {
             Route::get('/', ListUsersController::class)->name('index');
             Route::post('/', CreateUserController::class)->name('store');
             Route::get('/{user}', ViewUserController::class)->name('show');
+            Route::patch('/{user}', UpdateUserController::class)->name('update');
             Route::delete('/{user}', DeleteUserController::class)->name('delete');
         });
 });

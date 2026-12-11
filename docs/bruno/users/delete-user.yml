@@ -1,0 +1,34 @@
+info:
+  name: Delete User
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/users/:user"
+  params:
+    - name: user
+      value: "{{userId}}"
+      type: path
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 204) {
+          // Prevent stale IDs being reused in this run.
+          bru.setVar('userId', null);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Soft-deletes a user.
+
+  Uses the `userId` runtime variable set by **Create User** or **List Users**.
