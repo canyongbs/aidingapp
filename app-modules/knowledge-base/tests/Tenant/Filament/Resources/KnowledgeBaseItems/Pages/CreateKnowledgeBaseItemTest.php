@@ -38,6 +38,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\CreateKn
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\ListKnowledgeBaseItems;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseItems\RequestFactories\CreateKnowledgeBaseItemRequestFactory;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -56,6 +57,8 @@ use function Pest\Laravel\assertDatabaseHas;
 // Permission Tests
 
 test('CreateKnowledgeBaseItem is gated with proper access control', function (): void {
+    KnowledgeBaseItemNotesFeature::deactivate();
+
     $user = User::factory()->create();
 
     actingAs($user);
@@ -81,6 +84,8 @@ test('CreateKnowledgeBaseItem is gated with proper access control', function ():
 });
 
 test('CreateKnowledgeBaseItem is gated with proper feature access control', function (): void {
+    KnowledgeBaseItemNotesFeature::deactivate();
+
     $settings = app(LicenseSettings::class);
 
     $settings->data->addons->knowledgeManagement = false;
@@ -159,3 +164,22 @@ test('manager_ids UserSelect shows all users when filter_admins_from_selection c
             return ! empty($field->getSearchResults($adminUser->full_name));
         });
 });
+
+it('shows the legacy notes field on CreateKnowledgeBaseItem only while the notes feature is inactive', function (bool $isFeatureActive): void {
+    $isFeatureActive ? KnowledgeBaseItemNotesFeature::activate() : KnowledgeBaseItemNotesFeature::deactivate();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('knowledge_base_item.view-any');
+    $user->givePermissionTo('knowledge_base_item.create');
+
+    actingAs($user);
+
+    $component = Livewire::test(CreateKnowledgeBaseItem::class)->assertSuccessful();
+
+    $isFeatureActive
+        ? $component->assertFormFieldHidden('notes')
+        : $component->assertFormFieldVisible('notes');
+})->with([
+    'feature active' => true,
+    'feature inactive' => false,
+]);

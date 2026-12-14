@@ -118,7 +118,8 @@ class ViewKnowledgeBaseItem extends ViewRecord
                                     ]),
                                 TextEntry::make('notes')
                                     ->label('Notes')
-                                    ->columnSpanFull(),
+                                    ->columnSpanFull()
+                                    ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                                 TextEntry::make('tags')
                                     ->getStateUsing(fn (KnowledgeBaseItem $record) => $record->tags->pluck('name'))
                                     ->badge()

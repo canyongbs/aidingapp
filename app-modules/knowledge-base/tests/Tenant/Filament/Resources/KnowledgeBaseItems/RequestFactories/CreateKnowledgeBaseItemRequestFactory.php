@@ -47,6 +47,7 @@ class CreateKnowledgeBaseItemRequestFactory extends RequestFactory
         return [
             'title' => fake()->words(5, true),
             'public' => fake()->boolean(),
+            // TODO: Cleanup Task (knowledge-base-item-notes): Remove 'notes' once the notes column has been dropped.
             'notes' => fake()->paragraph(),
             'status_id' => KnowledgeBaseStatus::factory()->create()->id,
             'category_id' => KnowledgeBaseCategory::factory()->create()->id,

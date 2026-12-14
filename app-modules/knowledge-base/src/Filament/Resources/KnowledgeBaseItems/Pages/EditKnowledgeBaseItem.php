@@ -41,6 +41,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseI
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Filament\Pages\Concerns\BreadcrumbCharacterLimit;
 use App\Models\Scopes\TagsForClass;
@@ -192,7 +193,8 @@ class EditKnowledgeBaseItem extends EditRecord
                                 Textarea::make('notes')
                                     ->label('Notes')
                                     ->columnSpanFull()
-                                    ->extraInputAttributes(['style' => 'min-height: 12rem;']),
+                                    ->extraInputAttributes(['style' => 'min-height: 12rem;'])
+                                    ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                                 Select::make('tags')
                                     ->relationship(
                                         'tags',

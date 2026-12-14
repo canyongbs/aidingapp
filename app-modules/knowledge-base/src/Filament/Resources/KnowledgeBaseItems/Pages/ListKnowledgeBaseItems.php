@@ -41,6 +41,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseI
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Scopes\TagsForClass;
 use App\Models\Tag;
@@ -240,7 +241,8 @@ class ListKnowledgeBaseItems extends ListRecords
                                     ->offColor('gray'),
                                 Textarea::make('notes')
                                     ->label('Notes')
-                                    ->string(),
+                                    ->string()
+                                    ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                                 Select::make('tags')
                                     ->options(
                                         fn () => Tag::query()->tap(new TagsForClass(new KnowledgeBaseItem()))->limit(50)->pluck('name', 'id')
@@ -295,7 +297,16 @@ class ListKnowledgeBaseItems extends ListRecords
 
                         $replica->save();
                     })
-                    ->excludeAttributes(['public_id', 'views_count', 'upvotes_count', 'my_upvotes_count', 'search_vector', 'votes_count', 'helpful_votes_count'])
+                    ->excludeAttributes(fn (): array => [
+                        'public_id',
+                        'views_count',
+                        'upvotes_count',
+                        'my_upvotes_count',
+                        'search_vector',
+                        'votes_count',
+                        'helpful_votes_count',
+                        ...(KnowledgeBaseItemNotesFeature::active() ? ['notes'] : []),
+                    ])
                     ->successNotificationTitle('Article duplicated successfully!'),
             ])
             ->toolbarActions([

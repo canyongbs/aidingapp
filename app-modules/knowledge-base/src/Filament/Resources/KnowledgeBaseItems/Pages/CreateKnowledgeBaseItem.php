@@ -40,6 +40,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseI
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Scopes\TagsForClass;
 use CodeWithDennis\FilamentSelectTree\SelectTree;
@@ -82,7 +83,8 @@ class CreateKnowledgeBaseItem extends CreateRecord
                             ]),
                         Textarea::make('notes')
                             ->label('Notes')
-                            ->string(),
+                            ->string()
+                            ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                         Select::make('tags')
                             ->relationship(
                                 'tags',

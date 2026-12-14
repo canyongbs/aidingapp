@@ -1,7 +1,7 @@
 ---
 title: Knowledge Base Item Notes Feature
 created: 2026-12-14
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -10,7 +10,12 @@ ready: false
 
 ## Temporary Migrations
 
+- app-modules/knowledge-base/database/migrations/2026_12_14_111102_tmp_backfill_knowledge_base_item_notes.php
+
 ## Additional Cleanup
+
+- Add a migration that drops `knowledge_base_articles.notes`, with a `down()` that re-adds it as a nullable `longText`. Do this only after the backfill has run in every environment.
+- Search for `TODO: Cleanup Task (knowledge-base-item-notes)` and follow the instructions at each site.
 
 <!--
 Only list cleanup that has no home in code. Do NOT restate obvious feature-flag
