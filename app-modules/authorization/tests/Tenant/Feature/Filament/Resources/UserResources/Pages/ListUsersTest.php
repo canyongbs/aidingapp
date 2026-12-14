@@ -39,20 +39,27 @@ use AidingApp\Group\Models\Group;
 use AidingApp\ServiceManagement\Models\Scopes\AuditedServiceRequestTypes;
 use AidingApp\ServiceManagement\Models\Scopes\ManagedServiceRequestTypes;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use App\Filament\Imports\UserImporter;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Authenticatable;
+use App\Models\Import;
 use App\Models\User;
+use Filament\Actions\ImportAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Filament\Support\Enums\VerticalAlignment;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
+use function Pest\Laravel\get;
 
 use STS\FilamentImpersonate\Actions\Impersonate;
 use STS\FilamentImpersonate\Facades\Impersonation;
@@ -210,6 +217,57 @@ it('hides the import and export header actions from a user without the user.impo
     Livewire::test(ListUsers::class)
         ->assertActionHidden('import')
         ->assertActionHidden('export');
+});
+
+it('archives uploaded import bytes under the import id and serves them from the signed download route', function (): void {
+    Storage::fake('s3');
+
+    $user = User::factory()
+        ->create()
+        ->givePermissionTo('user.view-any', 'user.*.view', 'user.import', 'import_export.import');
+    actingAs($user);
+
+    $uploadedCsv = "First Name,Last Name,Email address,Job title\nJohn,Doe,john@example.com,Advisor\n";
+
+    $uploads = ImportAction::fake();
+    $import = null;
+
+    Livewire::test(ListUsers::class)
+        ->mountAction('import')
+        ->fillForm([
+            'file' => UploadedFile::fake()->createWithContent('users.csv', $uploadedCsv),
+        ])
+        ->fillForm([
+            'columnMap' => [
+                'first_name' => 'First Name',
+                'last_name' => 'Last Name',
+                'email' => 'Email address',
+                'job_title' => 'Job title',
+            ],
+        ])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    $uploads->assertDispatched(UserImporter::class, function (Import $submittedImport) use (&$import, $user): bool {
+        if (! $submittedImport->user->is($user)) {
+            return false;
+        }
+
+        $import = $submittedImport;
+
+        return true;
+    });
+
+    assert($import instanceof Import);
+
+    $storedPath = "imports/{$import->getKey()}.csv";
+
+    Storage::disk('s3')->assertExists($storedPath);
+    expect(Storage::disk('s3')->get($storedPath))->toBe($uploadedCsv);
+
+    get(URL::signedRoute('imports.download', ['import' => $import]))
+        ->assertSuccessful()
+        ->assertDownload('users.csv');
 });
 
 it('only shows the bulk delete action to a user with the user.delete permission', function (): void {
