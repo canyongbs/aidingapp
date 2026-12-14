@@ -42,7 +42,7 @@ use UnitEnum;
 
 class ReportLibrary extends Cluster
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Analytics;
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::DataAndAnalytics;
 
     protected static ?int $navigationSort = 1;
 }
