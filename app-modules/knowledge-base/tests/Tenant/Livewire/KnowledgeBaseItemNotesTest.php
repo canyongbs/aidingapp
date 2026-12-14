@@ -244,6 +244,41 @@ it('does not act on notes that belong to another article', function (): void {
 });
 
 describe('authorization', function (): void {
+    it('stops returning notes on later requests once view access is revoked', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('knowledge_base_item.*.view');
+
+        actingAs($user);
+
+        $article = KnowledgeBaseItem::factory()->create();
+        KnowledgeBaseItemNote::factory()->count(2)->for($article, 'knowledgeBaseItem')->create();
+
+        $component = Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => $article])
+            ->assertSuccessful();
+
+        $user->revokePermissionTo('knowledge_base_item.*.view');
+
+        $component->call('loadEarlierNotes')->assertForbidden();
+    });
+
+    it('stops returning notes on later requests once the knowledge management add-on is disabled', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('knowledge_base_item.*.view');
+
+        actingAs($user);
+
+        $article = KnowledgeBaseItem::factory()->create();
+
+        $component = Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => $article])
+            ->assertSuccessful();
+
+        $settings = app(LicenseSettings::class);
+        $settings->data->addons->knowledgeManagement = false;
+        $settings->save();
+
+        $component->call('loadEarlierNotes')->assertForbidden();
+    });
+
     it('cannot be mounted without the `knowledge_base_item.*.view` permission', function (): void {
         actingAs(User::factory()->create());
 
@@ -328,4 +363,31 @@ describe('authorization', function (): void {
         Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => $article])
             ->assertViewHas('canCreateNotes', true);
     });
+});
+
+it('loads the feed with a fixed number of queries regardless of how many notes and authors it shows', function (): void {
+    asSuperAdmin();
+
+    $article = KnowledgeBaseItem::factory()->create();
+
+    $queryCount = function (int $notes) use ($article): int {
+        $article->itemNotes()->forceDelete();
+
+        KnowledgeBaseItemNote::factory()->count($notes)->for($article, 'knowledgeBaseItem')->create();
+
+        $connection = (new KnowledgeBaseItemNote())->getConnection();
+        $connection->enableQueryLog();
+        $connection->flushQueryLog();
+
+        Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => $article->fresh()]);
+
+        $count = count($connection->getQueryLog());
+        $connection->disableQueryLog();
+
+        return $count;
+    };
+
+    $queryCount(1);
+
+    expect($queryCount(8))->toBe($queryCount(2));
 });

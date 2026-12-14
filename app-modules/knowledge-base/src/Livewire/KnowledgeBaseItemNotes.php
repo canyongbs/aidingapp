@@ -53,6 +53,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -74,11 +75,19 @@ class KnowledgeBaseItemNotes extends Component implements HasActions, HasSchemas
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /** @var Collection<string, KnowledgeBaseItemNote>|null */
+    protected ?Collection $renderedNotes = null;
+
     public function mount(): void
     {
         Gate::authorize('view', $this->knowledgeBaseItem);
 
         $this->form->fill();
+    }
+
+    public function hydrate(): void
+    {
+        Gate::authorize('view', $this->knowledgeBaseItem);
     }
 
     public function form(Schema $schema): Schema
@@ -177,12 +186,15 @@ class KnowledgeBaseItemNotes extends Component implements HasActions, HasSchemas
 
         $notes = $this->knowledgeBaseItem
             ->itemNotes()
-            ->with(['createdBy', 'lastUpdatedBy'])
+            ->with(['createdBy.media', 'lastUpdatedBy'])
             ->latest()
             ->orderByDesc('id')
             ->limit($this->visibleNotesLimit)
             ->get()
+            ->each(fn (KnowledgeBaseItemNote $note) => $note->setRelation('knowledgeBaseItem', $this->knowledgeBaseItem))
             ->reverse();
+
+        $this->renderedNotes = $notes->keyBy(fn (KnowledgeBaseItemNote $note): string => (string) $note->getKey());
 
         return view('knowledge-base::livewire.knowledge-base-item-notes', [
             'canCreateNotes' => $this->canCreateNotes(),
@@ -201,7 +213,11 @@ class KnowledgeBaseItemNotes extends Component implements HasActions, HasSchemas
             return null;
         }
 
-        return $this->knowledgeBaseItem->itemNotes()->find($noteId);
+        if ($this->renderedNotes?->has($noteId)) {
+            return $this->renderedNotes->get($noteId);
+        }
+
+        return $this->knowledgeBaseItem->itemNotes()->find($noteId)?->setRelation('knowledgeBaseItem', $this->knowledgeBaseItem);
     }
 
     protected function canCreateNotes(): bool
