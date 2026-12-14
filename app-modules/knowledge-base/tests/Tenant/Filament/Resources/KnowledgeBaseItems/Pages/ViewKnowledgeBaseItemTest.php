@@ -38,9 +38,11 @@ use AidingApp\Contact\Models\Contact;
 use AidingApp\KnowledgeBase\Enums\ConcernStatus;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\ViewKnowledgeBaseItem;
+use AidingApp\KnowledgeBase\Livewire\KnowledgeBaseItemNotes;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemConcern;
 use AidingApp\Portal\Models\KnowledgeBaseArticleVote;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Livewire\Livewire;
@@ -334,4 +336,28 @@ test('Health tab no_broken_images shows correct state', function (): void {
 
     Livewire::test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
         ->assertSchemaComponentStateSet('health.no_broken_images', true, 'infolist');
+});
+
+it('shows the notes tab when the notes feature is active', function (): void {
+    asSuperAdmin();
+
+    KnowledgeBaseItemNotesFeature::activate();
+
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
+
+    Livewire::withQueryParams(['tab' => 'notes'])
+        ->test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+        ->assertSeeLivewire(KnowledgeBaseItemNotes::class);
+});
+
+it('does not show the notes tab when the notes feature is inactive', function (): void {
+    asSuperAdmin();
+
+    KnowledgeBaseItemNotesFeature::deactivate();
+
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
+
+    Livewire::withQueryParams(['tab' => 'notes'])
+        ->test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+        ->assertDontSeeLivewire(KnowledgeBaseItemNotes::class);
 });
