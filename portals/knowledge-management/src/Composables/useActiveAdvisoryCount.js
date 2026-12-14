@@ -34,6 +34,7 @@
 import { useQuery, useQueryCache } from '@pinia/colada';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { apiGet } from '../Services/api.js';
 import { useAuthStore } from '../Stores/auth.js';
 import { useFeatureStore } from '../Stores/feature.js';
@@ -41,9 +42,9 @@ import { useFeatureStore } from '../Stores/feature.js';
 const REFRESH_INTERVAL = 1000 * 60;
 
 /**
- * The number of active advisories the visitor can see, refreshed every minute and when the window regains focus so it
- * follows advisories as they become active or are resolved. A change invalidates the cached advisory lists so the
- * Advisories page agrees with it.
+ * The number of active advisories the visitor can see, refreshed every minute, on navigation and when the window regains
+ * focus so it follows advisories as they become active or are resolved. A change invalidates the cached advisory lists
+ * so the Advisories page agrees with it.
  */
 export function useActiveAdvisoryCount() {
     const { isAdvisoryEnabled } = storeToRefs(useFeatureStore());
@@ -65,6 +66,17 @@ export function useActiveAdvisoryCount() {
         (count, previousCount) => {
             if (previousCount !== undefined && count !== previousCount) {
                 queryCache.invalidateQueries({ key: ['knowledge-management', 'advisories'] });
+            }
+        },
+    );
+
+    const route = useRoute();
+
+    watch(
+        () => route.path,
+        () => {
+            if (isAvailable()) {
+                countQuery.refresh();
             }
         },
     );
