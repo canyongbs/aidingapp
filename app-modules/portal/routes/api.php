@@ -35,6 +35,7 @@
 */
 
 use AidingApp\KnowledgeBase\Http\Controllers\KnowledgeBaseArticleMediaDownloadController;
+use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ActiveAdvisoryCountController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\AdvisoryController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\AssetManagementPortalController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\EvaluateServiceRequestAiResolutionController;
@@ -186,6 +187,9 @@ Route::prefix('api')
                 Route::get('/advisories', AdvisoryController::class)
                     ->middleware([EnsurePortalContactWhenAuthenticationRequired::class])
                     ->name('advisories');
+                Route::get('/advisories/active-count', ActiveAdvisoryCountController::class)
+                    ->middleware([EnsurePortalContactWhenAuthenticationRequired::class])
+                    ->name('advisories.active-count');
                 Route::get('/advisories/{advisory}', ShowAdvisoryController::class)
                     ->middleware([EnsurePortalContactWhenAuthenticationRequired::class])
                     ->whereUuid('advisory')
