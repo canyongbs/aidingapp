@@ -42,9 +42,10 @@ use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Filament\Imports\UserImporter;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Authenticatable;
-use App\Models\Import;
+use App\Models\Import as AppImport;
 use App\Models\User;
 use Filament\Actions\ImportAction;
+use Filament\Actions\Imports\Models\Import;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Filament\Support\Enums\VerticalAlignment;
@@ -248,7 +249,11 @@ it('archives uploaded import bytes under the import id and serves them from the 
         ->callMountedAction()
         ->assertHasNoFormErrors();
 
-    $uploads->assertDispatched(UserImporter::class, function (Import $submittedImport) use (&$import, $user): bool {
+    $uploads->assertDispatched(UserImporter::class, function (Import $submittedImport, array $columnMap, array $options) use (&$import, $user): bool {
+        if (! $submittedImport instanceof AppImport) {
+            return false;
+        }
+
         if (! $submittedImport->user->is($user)) {
             return false;
         }
@@ -258,7 +263,7 @@ it('archives uploaded import bytes under the import id and serves them from the 
         return true;
     });
 
-    assert($import instanceof Import);
+    assert($import instanceof AppImport);
 
     $storedPath = "imports/{$import->getKey()}.csv";
 
