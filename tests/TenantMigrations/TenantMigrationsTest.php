@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Audit\Models\Audit;
 use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\Contact\Models\Contact;
@@ -42,6 +43,7 @@ use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
 use App\Features\KnowledgeBaseItemNotesFeature;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 
@@ -311,7 +313,8 @@ describe('2026_12_14_111102_tmp_backfill_knowledge_base_item_notes', function ()
 
             $filled->refresh();
 
-            expect($filled->notes)->toBe('Filled notes.');
+            expect($filled->notes)->toBe('Filled notes.')
+                ->and(Audit::query()->where('auditable_type', (new KnowledgeBaseItemNote())->getMorphClass())->exists())->toBeFalse();
         });
     });
 
@@ -344,9 +347,17 @@ describe('2026_12_14_111102_tmp_backfill_knowledge_base_item_notes', function ()
 
             $userNote = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Written by a user.']);
 
+            $removedUser = User::factory()->create();
+            $removedUserNote = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create([
+                'content' => 'Written by a user who was later deleted.',
+                'created_by_id' => $removedUser->getKey(),
+            ]);
+            $removedUser->forceDelete();
+
             expect(Artisan::call('migrate:rollback', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
-            expect(KnowledgeBaseItemNote::query()->pluck('id')->all())->toBe([$userNote->getKey()]);
+            expect(KnowledgeBaseItemNote::query()->pluck('id')->sort()->values()->all())
+                ->toBe(collect([$userNote->getKey(), $removedUserNote->getKey()])->sort()->values()->all());
         });
     });
 });

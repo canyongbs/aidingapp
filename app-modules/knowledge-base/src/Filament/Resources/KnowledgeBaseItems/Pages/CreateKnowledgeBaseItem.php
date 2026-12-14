@@ -81,6 +81,7 @@ class CreateKnowledgeBaseItem extends CreateRecord
                                     ->onColor('success')
                                     ->offColor('gray'),
                             ]),
+                        // TODO: Cleanup Task (knowledge-base-item-notes): Delete this field entirely; the notes column is dropped when the flag is removed.
                         Textarea::make('notes')
                             ->label('Notes')
                             ->string()

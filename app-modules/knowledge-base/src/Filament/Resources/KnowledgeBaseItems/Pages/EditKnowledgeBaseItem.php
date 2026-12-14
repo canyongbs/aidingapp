@@ -190,6 +190,7 @@ class EditKnowledgeBaseItem extends EditRecord
                                     ->previewable(false)
                                     ->columnSpanFull()
                                     ->helperText('Note: Uploaded file attachments are not evaluated or used by the AI Support Assistant at this time.'),
+                                // TODO: Cleanup Task (knowledge-base-item-notes): Delete this field entirely; the notes column is dropped when the flag is removed.
                                 Textarea::make('notes')
                                     ->label('Notes')
                                     ->columnSpanFull()

@@ -38,6 +38,7 @@ use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use App\Features\KnowledgeBaseItemNotesFeature;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 return new class () extends Migration {
@@ -83,6 +84,14 @@ return new class () extends Migration {
             KnowledgeBaseItemNote::query()
                 ->withTrashed()
                 ->whereNull('created_by_id')
+                ->whereNull('last_updated_by_id')
+                ->whereExists(
+                    fn (Builder $query): Builder => $query
+                        ->select(DB::raw(1))
+                        ->from('knowledge_base_articles')
+                        ->whereColumn('knowledge_base_articles.id', 'knowledge_base_item_notes.knowledge_base_item_id')
+                        ->whereColumn('knowledge_base_articles.notes', 'knowledge_base_item_notes.content'),
+                )
                 ->forceDelete();
         });
     }

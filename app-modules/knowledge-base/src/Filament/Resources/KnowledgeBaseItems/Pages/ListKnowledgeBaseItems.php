@@ -239,6 +239,7 @@ class ListKnowledgeBaseItems extends ListRecords
                                     ->default(false)
                                     ->onColor('success')
                                     ->offColor('gray'),
+                                // TODO: Cleanup Task (knowledge-base-item-notes): Delete this field entirely; the notes column is dropped when the flag is removed.
                                 Textarea::make('notes')
                                     ->label('Notes')
                                     ->string()
@@ -305,6 +306,7 @@ class ListKnowledgeBaseItems extends ListRecords
                         'search_vector',
                         'votes_count',
                         'helpful_votes_count',
+                        // TODO: Cleanup Task (knowledge-base-item-notes): Remove the notes exclusion; the notes column is dropped when the flag is removed.
                         ...(KnowledgeBaseItemNotesFeature::active() ? ['notes'] : []),
                     ])
                     ->successNotificationTitle('Article duplicated successfully!'),
