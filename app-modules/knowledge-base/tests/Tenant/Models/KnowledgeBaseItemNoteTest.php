@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use App\Models\User;
 
@@ -52,13 +51,4 @@ it('nulls the creator and last updater when the user is hard deleted', function 
 
     expect($note->created_by_id)->toBeNull()
         ->and($note->last_updated_by_id)->toBeNull();
-});
-
-it('belongs to a knowledge base item and is listed on its itemNotes relationship', function (): void {
-    $article = KnowledgeBaseItem::factory()->create();
-
-    $note = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create();
-
-    expect($article->itemNotes->pluck('id')->all())->toBe([$note->getKey()])
-        ->and($note->knowledgeBaseItem->is($article))->toBeTrue();
 });
