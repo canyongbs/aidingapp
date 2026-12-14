@@ -128,6 +128,15 @@ it('renders the export table', function (): void {
         ->assertSuccessful();
 });
 
+it('forbids export table requests without the import_export.view-any permission', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user);
+
+    Livewire::test(ExportsTable::class)
+        ->assertForbidden();
+});
+
 it('displays import records in the import table', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('import_export.view-any');

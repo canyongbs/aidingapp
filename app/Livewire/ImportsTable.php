@@ -63,6 +63,11 @@ class ImportsTable extends Component implements HasActions, HasForms, HasTable
      */
     protected array $importFileExistsCache = [];
 
+    public function boot(): void
+    {
+        abort_unless(auth()->user()?->can('import_export.view-any'), 403);
+    }
+
     public function table(Table $table): Table
     {
         $canDownload = auth()->user()->can('import_export.import');
@@ -73,7 +78,7 @@ class ImportsTable extends Component implements HasActions, HasForms, HasTable
             ->columns([
                 TextColumn::make('requestor')
                     ->getStateUsing(function (Import $record): ?string {
-                        return $record->user->name ?? null;
+                        return $record->user->full_name ?? null;
                     }),
                 TextColumn::make('importer')
                     ->label('Import Name')

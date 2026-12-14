@@ -57,6 +57,11 @@ class ExportsTable extends Component implements HasActions, HasForms, HasTable
     use InteractsWithForms;
     use InteractsWithTable;
 
+    public function boot(): void
+    {
+      abort_unless(auth()->user()?->can('import_export.view-any'), 403);
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -65,7 +70,7 @@ class ExportsTable extends Component implements HasActions, HasForms, HasTable
             ->columns([
                 TextColumn::make('requestor')
                     ->getStateUsing(function (Export $record): ?string {
-                        return $record->user->name ?? null;
+                    return $record->user->full_name ?? null;
                     }),
                 TextColumn::make('exporter')
                     ->label('Export Name')
