@@ -50,7 +50,7 @@ use UnitEnum;
 
 class ImportExport extends Page
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Analytics;
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::DataAndAnalytics;
 
     protected static ?string $navigationLabel = 'Import/Export';
 
