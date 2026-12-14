@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4d4fd51d7fc9891c14dbeef51ee0454e",
+    "content-hash": "524c427422176d53285389bf78229599",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -23166,5 +23166,5 @@
         "ext-pdo": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
