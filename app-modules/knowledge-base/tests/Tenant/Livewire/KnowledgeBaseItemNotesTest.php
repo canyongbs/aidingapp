@@ -38,12 +38,12 @@ use AidingApp\KnowledgeBase\Livewire\KnowledgeBaseItemNotes;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use App\Models\User;
+use App\Settings\LicenseSettings;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
-use function Pest\Laravel\assertDatabaseMissing;
 use function Pest\Laravel\assertSoftDeleted;
 use function Tests\asSuperAdmin;
 use function Tests\htmlText;
@@ -240,25 +240,37 @@ it('does not act on notes that belong to another article', function (): void {
         ->assertActionHidden(TestAction::make('deleteNote')->arguments(['note' => $otherNote->getKey()]))
         ->assertActionHidden(TestAction::make('editNote')->arguments(['note' => $otherNote->getKey()]));
 
-    assertDatabaseMissing(KnowledgeBaseItemNote::class, ['deleted_at' => now()]);
+    expect($otherNote->refresh()->trashed())->toBeFalse();
 });
 
-describe('with only view access to the article', function (): void {
-    beforeEach(function (): void {
-        $user = User::factory()->create();
-        $user->givePermissionTo('knowledge_base_item.*.view');
-
-        actingAs($user);
-    });
-
-    it('cannot be mounted without view access', function (): void {
+describe('authorization', function (): void {
+    it('cannot be mounted without the `knowledge_base_item.*.view` permission', function (): void {
         actingAs(User::factory()->create());
 
         Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => KnowledgeBaseItem::factory()->create()])
             ->assertForbidden();
     });
 
-    it('lists notes but does not offer the new note form', function (): void {
+    it('cannot be mounted when the knowledge management add-on is disabled', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo(['knowledge_base_item.*.view', 'knowledge_base_item.*.update']);
+
+        actingAs($user);
+
+        $settings = app(LicenseSettings::class);
+        $settings->data->addons->knowledgeManagement = false;
+        $settings->save();
+
+        Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => KnowledgeBaseItem::factory()->create()])
+            ->assertForbidden();
+    });
+
+    it('lists notes but does not offer the new note form with only the `knowledge_base_item.*.view` permission', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('knowledge_base_item.*.view');
+
+        actingAs($user);
+
         $article = KnowledgeBaseItem::factory()->create();
         KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Readable note.']);
 
@@ -269,7 +281,12 @@ describe('with only view access to the article', function (): void {
         expect(htmlText($component->html(), '//form'))->toBe('');
     });
 
-    it('cannot add, edit, or delete notes', function (): void {
+    it('cannot add, edit, or delete notes with only the `knowledge_base_item.*.view` permission', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('knowledge_base_item.*.view');
+
+        actingAs($user);
+
         $article = KnowledgeBaseItem::factory()->create();
         $note = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Original content.']);
 
@@ -285,10 +302,8 @@ describe('with only view access to the article', function (): void {
         expect($article->itemNotes()->count())->toBe(1)
             ->and($note->refresh()->content)->toBe('Original content.');
     });
-});
 
-describe('with update access to the article', function (): void {
-    it('can add notes', function (): void {
+    it('can add notes with the `knowledge_base_item.*.update` permission', function (): void {
         $user = User::factory()->create();
         $user->givePermissionTo(['knowledge_base_item.*.view', 'knowledge_base_item.*.update']);
 
@@ -303,5 +318,14 @@ describe('with update access to the article', function (): void {
             ->assertHasNoFormErrors();
 
         assertDatabaseHas(KnowledgeBaseItemNote::class, ['content' => 'Allowed note.', 'created_by_id' => $user->getKey()]);
+    });
+
+    it('allows a super admin to add notes', function (): void {
+        asSuperAdmin();
+
+        $article = KnowledgeBaseItem::factory()->create();
+
+        Livewire::test(KnowledgeBaseItemNotes::class, ['knowledgeBaseItem' => $article])
+            ->assertViewHas('canCreateNotes', true);
     });
 });
