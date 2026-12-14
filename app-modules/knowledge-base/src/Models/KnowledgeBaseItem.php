@@ -175,6 +175,14 @@ class KnowledgeBaseItem extends Model implements AiFile, Auditable, HasMedia, Ha
     }
 
     /**
+     * @return HasMany<KnowledgeBaseItemNote, $this>
+     */
+    public function itemNotes(): HasMany
+    {
+        return $this->hasMany(KnowledgeBaseItemNote::class);
+    }
+
+    /**
      * @return BelongsToMany<User, $this, ManagerKnowledgeBaseItem>
      */
     public function managers(): BelongsToMany
