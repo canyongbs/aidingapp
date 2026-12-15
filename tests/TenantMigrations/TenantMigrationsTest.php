@@ -349,15 +349,34 @@ describe('2026_12_14_111102_tmp_backfill_knowledge_base_item_notes', function ()
 
             $removedUser = User::factory()->create();
             $removedUserNote = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create([
-                'content' => 'Written by a user who was later deleted.',
+                'content' => $article->notes,
                 'created_by_id' => $removedUser->getKey(),
             ]);
             $removedUser->forceDelete();
+
+            expect($removedUserNote->refresh()->created_by_id)->toBeNull()
+                ->and($removedUserNote->content)->toBe($article->notes);
 
             expect(Artisan::call('migrate:rollback', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
             expect(KnowledgeBaseItemNote::query()->pluck('id')->sort()->values()->all())
                 ->toBe(collect([$userNote->getKey(), $removedUserNote->getKey()])->sort()->values()->all());
+        });
+    });
+
+    it('does not overwrite a backfilled note that a user has since edited when run again', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $article = KnowledgeBaseItem::factory()->create(['notes' => 'Filled notes.']);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            $note = KnowledgeBaseItemNote::query()->where('knowledge_base_item_id', $article->getKey())->sole();
+            $note->update(['content' => 'Edited by a user.']);
+
+            $migration = require base_path($migrationPath);
+            $migration->up();
+
+            expect(KnowledgeBaseItemNote::query()->where('knowledge_base_item_id', $article->getKey())->sole()->content)->toBe('Edited by a user.');
         });
     });
 });

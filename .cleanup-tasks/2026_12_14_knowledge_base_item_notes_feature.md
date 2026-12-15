@@ -14,7 +14,7 @@ ready: true
 
 ## Additional Cleanup
 
-- Add a migration that drops `knowledge_base_articles.notes`, with a `down()` that re-adds it as a nullable `longText`. Do this only after the backfill has run in every environment.
+- Add a migration that drops `knowledge_base_articles.notes`, with a `down()` that re-adds it as a nullable `longText`. Do this only after the backfill has run in every environment, and after checking that no article has non-blank `notes` text without a matching note (an article saved while the backfill was running can hold text the backfill missed). Copy any such text into a note first.
 - Search for `TODO: Cleanup Task (knowledge-base-item-notes)` and follow the instructions at each site.
 
 <!--

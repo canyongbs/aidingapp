@@ -38,8 +38,9 @@ use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use App\Features\KnowledgeBaseItemNotesFeature;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Ramsey\Uuid\Uuid;
 
 return new class () extends Migration {
     public function up(): void
@@ -50,25 +51,23 @@ return new class () extends Migration {
                     ->withTrashed()
                     ->whereNotNull('notes')
                     ->whereRaw("notes ~ '\\S'")
-                    ->lazyById()
-                    ->each(function (KnowledgeBaseItem $article): void {
-                        $alreadyMigrated = KnowledgeBaseItemNote::query()
-                            ->withTrashed()
-                            ->where('knowledge_base_item_id', $article->getKey())
-                            ->whereNull('created_by_id')
-                            ->where('content', $article->notes)
-                            ->exists();
+                    ->lockForUpdate()
+                    ->chunkById(200, function (Collection $articles): void {
+                        foreach ($articles as $article) {
+                            $noteId = $this->backfilledNoteId($article->getKey());
 
-                        if ($alreadyMigrated) {
-                            return;
+                            if (KnowledgeBaseItemNote::query()->withTrashed()->whereKey($noteId)->exists()) {
+                                continue;
+                            }
+
+                            $note = new KnowledgeBaseItemNote();
+                            $note->id = $noteId;
+                            $note->content = $article->notes;
+                            $note->created_at = $article->updated_at;
+                            $note->updated_at = $article->updated_at;
+                            $note->knowledgeBaseItem()->associate($article);
+                            $note->save();
                         }
-
-                        $note = new KnowledgeBaseItemNote();
-                        $note->content = $article->notes;
-                        $note->created_at = $article->updated_at;
-                        $note->updated_at = $article->updated_at;
-                        $note->knowledgeBaseItem()->associate($article);
-                        $note->save();
                     });
             });
 
@@ -81,18 +80,22 @@ return new class () extends Migration {
         DB::transaction(function (): void {
             KnowledgeBaseItemNotesFeature::deactivate();
 
-            KnowledgeBaseItemNote::query()
+            KnowledgeBaseItem::query()
                 ->withTrashed()
-                ->whereNull('created_by_id')
-                ->whereNull('last_updated_by_id')
-                ->whereExists(
-                    fn (Builder $query): Builder => $query
-                        ->select(DB::raw(1))
-                        ->from('knowledge_base_articles')
-                        ->whereColumn('knowledge_base_articles.id', 'knowledge_base_item_notes.knowledge_base_item_id')
-                        ->whereColumn('knowledge_base_articles.notes', 'knowledge_base_item_notes.content'),
-                )
-                ->forceDelete();
+                ->select('id')
+                ->chunkById(200, function (Collection $articles): void {
+                    KnowledgeBaseItemNote::query()
+                        ->withTrashed()
+                        ->whereKey($articles->map(fn (KnowledgeBaseItem $article): string => $this->backfilledNoteId($article->getKey()))->all())
+                        ->whereNull('created_by_id')
+                        ->whereNull('last_updated_by_id')
+                        ->forceDelete();
+                });
         });
+    }
+
+    private function backfilledNoteId(mixed $articleId): string
+    {
+        return Uuid::uuid5(Uuid::NAMESPACE_URL, "knowledge-base-item-notes-backfill:{$articleId}")->toString();
     }
 };
