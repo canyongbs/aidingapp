@@ -42,10 +42,22 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 
 class ViewKnowledgeBaseStatus extends ViewRecord
 {
     protected static string $resource = KnowledgeBaseStatusResource::class;
+
+    public function boot(): void
+    {
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER,
+            fn (): View => view('knowledge-base::filament.pages.knowledge-base-status-lock-icon'),
+            scopes: static::class,
+        );
+    }
 
     public function infolist(Schema $schema): Schema
     {
