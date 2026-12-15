@@ -46,11 +46,22 @@ it('links the article and shows the expiration date in the manager\'s timezone',
         'expires_at' => '2026-12-15 15:30:00',
     ]);
 
-    $title = (new KnowledgeBaseArticleExpired($article))->toDatabase($manager)['title'];
+    $title = (new KnowledgeBaseArticleExpired($article, $article->expires_at))->toDatabase($manager)['title'];
 
     $url = e(KnowledgeBaseItemResource::getUrl('view', ['record' => $article]));
 
     expect($title)->toBe(
         "You’re the manager of <a href=\"{$url}\" target=\"_blank\" class=\"underline\">Reset &lt;your&gt; password</a>, which was set to expire on Dec 15, 2026 10:30 am. Its status is now Expired, and it has been removed from Public view and made Internal for review. To reactivate it, edit the article, select an active status, and update its view restriction from Internal to Public if needed."
     );
+});
+
+it('shows the expiration date the article expired with, even if it changes before delivery', function (): void {
+    $manager = User::factory()->create(['timezone' => 'UTC']);
+    $article = KnowledgeBaseItem::factory()->create(['expires_at' => '2026-12-15 15:30:00']);
+
+    $notification = new KnowledgeBaseArticleExpired($article, $article->expires_at);
+
+    $article->update(['expires_at' => null]);
+
+    expect($notification->toDatabase($manager)['title'])->toContain('which was set to expire on Dec 15, 2026 3:30 pm.');
 });

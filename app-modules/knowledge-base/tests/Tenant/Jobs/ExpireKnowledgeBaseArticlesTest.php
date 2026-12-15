@@ -41,6 +41,7 @@ use AidingApp\KnowledgeBase\Notifications\KnowledgeBaseArticleExpired;
 use AidingApp\KnowledgeBase\Support\ExpiredKnowledgeBaseStatus;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Models\User;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 
 it('expires an article whose expiration date has passed and notifies its managers', function (): void {
@@ -68,7 +69,8 @@ it('expires an article whose expiration date has passed and notifies its manager
     Notification::assertSentTo(
         $managers,
         KnowledgeBaseArticleExpired::class,
-        fn (KnowledgeBaseArticleExpired $notification): bool => $notification->knowledgeBaseItem->is($article),
+        fn (KnowledgeBaseArticleExpired $notification): bool => $notification->knowledgeBaseItem->is($article)
+            && $notification->expiresAt->equalTo($expiresAt),
     );
 });
 
@@ -144,7 +146,6 @@ it('does not notify again for an article that is already expired and internal', 
 it('expires an article again when it is reactivated without changing its past expiration date', function (): void {
     $manager = User::factory()->create();
     $article = KnowledgeBaseItem::factory()
-        ->for(KnowledgeBaseStatus::factory(), 'status')
         ->hasAttached($manager, relationship: 'managers')
         ->create(['public' => true, 'expires_at' => now()->subDay()]);
 
@@ -155,7 +156,73 @@ it('expires an article again when it is reactivated without changing its past ex
     expect($article->refresh()->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey())
         ->and($article->public)->toBeFalse();
 
+    $article->status()->associate(KnowledgeBaseStatus::factory()->create());
+    $article->public = true;
+    $article->save();
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    expect($article->refresh()->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey())
+        ->and($article->public)->toBeFalse();
+
+    Notification::assertSentToTimes($manager, KnowledgeBaseArticleExpired::class, 2);
+});
+
+it('expires an article that has no status', function (): void {
+    $manager = User::factory()->create();
+    $article = KnowledgeBaseItem::factory()
+        ->hasAttached($manager, relationship: 'managers')
+        ->create(['status_id' => null, 'public' => true, 'expires_at' => now()->subMinute()]);
+
+    Notification::fake();
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    expect($article->refresh()->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey())
+        ->and($article->public)->toBeFalse();
+
     Notification::assertSentToTimes($manager, KnowledgeBaseArticleExpired::class, 1);
+});
+
+it('makes an article internal when it already has the expired status but is still public', function (): void {
+    $manager = User::factory()->create();
+    $article = KnowledgeBaseItem::factory()
+        ->for(ExpiredKnowledgeBaseStatus::get(), 'status')
+        ->hasAttached($manager, relationship: 'managers')
+        ->create(['public' => true, 'expires_at' => now()->subMinute()]);
+
+    Notification::fake();
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    expect($article->refresh()->public)->toBeFalse()
+        ->and($article->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey());
+
+    Notification::assertSentToTimes($manager, KnowledgeBaseArticleExpired::class, 1);
+});
+
+it('reports a failure for one article and still expires the others', function (): void {
+    $failingArticle = KnowledgeBaseItem::factory()->create(['public' => true, 'expires_at' => now()->subMinutes(2)]);
+    $article = KnowledgeBaseItem::factory()->create(['public' => true, 'expires_at' => now()->subMinute()]);
+
+    $exception = new RuntimeException('Unable to expire the article.');
+
+    KnowledgeBaseItem::saving(function (KnowledgeBaseItem $savingArticle) use ($failingArticle, $exception): void {
+        if ($savingArticle->is($failingArticle)) {
+            throw $exception;
+        }
+    });
+
+    Exceptions::fake();
+    Notification::fake();
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    Exceptions::assertReported(fn (RuntimeException $reported): bool => $reported === $exception);
+
+    expect($failingArticle->refresh()->public)->toBeTrue()
+        ->and($article->refresh()->public)->toBeFalse()
+        ->and($article->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey());
 });
 
 it('does nothing while the feature is inactive', function (): void {
