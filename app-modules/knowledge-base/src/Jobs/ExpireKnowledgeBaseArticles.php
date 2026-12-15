@@ -84,7 +84,7 @@ class ExpireKnowledgeBaseArticles implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [(new WithoutOverlapping(Tenant::current()->id))->dontRelease()->expireAfter(180)];
+        return [(new WithoutOverlapping(Tenant::current()->id))->dontRelease()->expireAfter($this->timeout)];
     }
 
     protected function expire(KnowledgeBaseItem $article, KnowledgeBaseStatus $expiredStatus): void
@@ -111,7 +111,7 @@ class ExpireKnowledgeBaseArticles implements ShouldQueue
             return;
         }
 
-        Notification::send($expiredArticle->managers, new KnowledgeBaseArticleExpired($expiredArticle));
+        Notification::send($expiredArticle->managers, new KnowledgeBaseArticleExpired($expiredArticle, $expiredArticle->expires_at));
     }
 
     protected function whereDueToExpire(Builder $query, KnowledgeBaseStatus $expiredStatus): void

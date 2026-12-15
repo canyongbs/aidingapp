@@ -39,6 +39,7 @@ namespace AidingApp\KnowledgeBase\Notifications;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -48,7 +49,10 @@ class KnowledgeBaseArticleExpired extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public KnowledgeBaseItem $knowledgeBaseItem) {}
+    public function __construct(
+        public KnowledgeBaseItem $knowledgeBaseItem,
+        public CarbonInterface $expiresAt,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -65,7 +69,7 @@ class KnowledgeBaseArticleExpired extends Notification implements ShouldQueue
     {
         $url = e(KnowledgeBaseItemResource::getUrl('view', ['record' => $this->knowledgeBaseItem]));
         $title = e($this->knowledgeBaseItem->title);
-        $expiresAt = e($this->knowledgeBaseItem->expires_at?->copy()->setTimezone($notifiable->getTimezone())->format('M j, Y g:i a'));
+        $expiresAt = e($this->expiresAt->copy()->setTimezone($notifiable->getTimezone())->format('M j, Y g:i a'));
 
         return FilamentNotification::make()
             ->warning()
