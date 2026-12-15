@@ -342,10 +342,26 @@ describe('expiration date', function (): void {
         expect($knowledgeBaseItem->refresh()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
     });
 
-    it('allows saving other changes when the expiration date has already passed', function (): void {
+    it('does not allow changing a past expiration date to another past date', function (): void {
         KnowledgeBaseArticleExpirationFeature::activate();
 
         asSuperAdmin();
+
+        $expiresAt = now()->subDay()->startOfMinute();
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);
+
+        Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->fillForm(['expires_at' => now()->subHour()->startOfMinute()->toDateTimeString()])
+            ->call('save')
+            ->assertHasFormErrors(['expires_at' => 'after_or_equal']);
+
+        expect($knowledgeBaseItem->refresh()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
+    });
+
+    it('allows saving other changes when the expiration date has already passed', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin(User::factory()->create(['timezone' => 'America/New_York']));
 
         $expiresAt = now()->subDay()->startOfMinute();
         $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);

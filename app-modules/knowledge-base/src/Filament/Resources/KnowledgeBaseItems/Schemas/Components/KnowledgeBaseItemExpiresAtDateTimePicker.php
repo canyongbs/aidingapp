@@ -38,6 +38,7 @@ namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Schemas\
 
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\DateTimePicker;
 
@@ -48,8 +49,16 @@ class KnowledgeBaseItemExpiresAtDateTimePicker
         return DateTimePicker::make('expires_at')
             ->label('Expiration Date')
             ->seconds(false)
-            // An expiration date that has already passed is left valid, so other changes to the article can still be saved.
-            ->minDate(fn (?KnowledgeBaseItem $record): ?CarbonInterface => $record?->expires_at?->isPast() ? null : now())
+            ->minDate(function (?KnowledgeBaseItem $record, mixed $state): ?CarbonInterface {
+                $savedExpiresAt = $record?->expires_at;
+
+                // A saved expiration date that has already passed stays valid while unchanged, so other edits can still be saved.
+                if ($savedExpiresAt?->isPast() && is_string($state) && filled($state) && Carbon::parse($state, config('app.timezone'))->equalTo($savedExpiresAt)) {
+                    return null;
+                }
+
+                return now();
+            })
             ->visible(fn (): bool => KnowledgeBaseArticleExpirationFeature::active());
     }
 }
