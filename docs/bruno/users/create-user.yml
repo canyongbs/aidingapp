@@ -56,5 +56,5 @@ docs: |-
   Creates a user and stores its `id` in the `userId` runtime variable.
 
   - Requires `first_name`, `last_name`, `email`, and `is_external`.
-  - `department` resolves by department name (case-insensitive partial match).
+  - `department` resolves by exact department name (case-insensitive).
   - `email` must be unique and cannot belong to an archived user.

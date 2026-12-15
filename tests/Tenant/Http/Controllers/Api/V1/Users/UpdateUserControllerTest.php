@@ -155,6 +155,7 @@ it('validates the request', function (array $payload, array $errors): void {
     'first name required' => [['first_name' => null], ['first_name']],
     'email format' => [['email' => 'not-an-email'], ['email']],
     'is external boolean' => [['is_external' => 'yes'], ['is_external']],
+    'department not a string' => [['department' => ['Engineering']], ['department']],
     'department missing' => [['department' => 'does-not-exist'], ['department']],
 ]);
 

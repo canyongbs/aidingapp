@@ -39,20 +39,14 @@ namespace App\Http\Requests\Api\V1\Users;
 use AidingApp\Department\Models\Department;
 use App\Models\User;
 use App\Rules\EmailNotInUseOrSoftDeleted;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
 class UpdateUserRequest extends FormRequest
 {
     protected ?Department $resolvedDepartment = null;
 
-    /**
-     * Authorization runs before validation so unauthorized callers cannot probe
-     * the data through validation messages.
-     */
     public function authorize(): bool
     {
         $user = $this->route('user');
@@ -132,7 +126,7 @@ class UpdateUserRequest extends FormRequest
         }
 
         $this->resolvedDepartment = Department::query()
-            ->where(new Expression('lower(name)'), Str::lower((string) $departmentName))
+            ->where('name', $departmentName)
             ->first();
 
         if (! $this->resolvedDepartment) {
