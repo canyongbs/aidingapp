@@ -38,6 +38,7 @@ namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages;
 
 use AidingApp\KnowledgeBase\Filament\Resources\Actions\DraftKnowledgeBaseItemWithAiAction;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Schemas\Components\KnowledgeBaseItemExpiresAtDateTimePicker;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
@@ -160,6 +161,7 @@ class EditKnowledgeBaseItem extends EditRecord
                                             ->multiple()
                                             ->exists('users', 'id'),
                                     ]),
+                                KnowledgeBaseItemExpiresAtDateTimePicker::make(),
                                 Grid::make(3)
                                     ->schema([
                                         Toggle::make('public')

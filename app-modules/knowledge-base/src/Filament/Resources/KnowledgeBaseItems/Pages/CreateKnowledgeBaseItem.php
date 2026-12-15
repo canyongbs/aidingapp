@@ -37,6 +37,7 @@
 namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages;
 
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Schemas\Components\KnowledgeBaseItemExpiresAtDateTimePicker;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
@@ -123,6 +124,7 @@ class CreateKnowledgeBaseItem extends CreateRecord
                             ->relationship('managers')
                             ->multiple()
                             ->exists('users', 'id'),
+                        KnowledgeBaseItemExpiresAtDateTimePicker::make(),
                     ]),
             ]);
     }

@@ -37,6 +37,7 @@
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\EditKnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
@@ -292,4 +293,71 @@ it('leaves the legacy notes column untouched when saving while the notes feature
         ->assertHasNoFormErrors();
 
     expect($knowledgeBaseItem->refresh()->notes)->toBe('Legacy notes.');
+});
+
+describe('expiration date', function (): void {
+    it('hides the expiration date field while the feature is inactive', function (): void {
+        KnowledgeBaseArticleExpirationFeature::deactivate();
+
+        asSuperAdmin();
+
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
+
+        Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->assertFormFieldHidden('properties.expires_at');
+    });
+
+    it('can update the expiration date', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
+        $expiresAt = now()->addWeek()->startOfMinute();
+
+        expect($knowledgeBaseItem->expires_at)->toBeNull();
+
+        Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->assertFormFieldVisible('properties.expires_at')
+            ->fillForm(['expires_at' => $expiresAt->toDateTimeString()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($knowledgeBaseItem->refresh()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
+    });
+
+    it('does not allow changing the expiration date to the past', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $expiresAt = now()->addWeek()->startOfMinute();
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);
+
+        Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->fillForm(['expires_at' => now()->subHour()->startOfMinute()->toDateTimeString()])
+            ->call('save')
+            ->assertHasFormErrors(['expires_at' => 'after_or_equal']);
+
+        expect($knowledgeBaseItem->refresh()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
+    });
+
+    it('allows saving other changes when the expiration date has already passed', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $expiresAt = now()->subDay()->startOfMinute();
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);
+
+        Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->fillForm(['notes' => 'Updated notes'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $knowledgeBaseItem->refresh();
+
+        expect($knowledgeBaseItem->notes)->toBe('Updated notes')
+            ->and($knowledgeBaseItem->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
+    });
 });

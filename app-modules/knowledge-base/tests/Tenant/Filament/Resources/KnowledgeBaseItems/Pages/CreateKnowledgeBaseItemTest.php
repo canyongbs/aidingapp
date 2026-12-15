@@ -38,6 +38,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\CreateKn
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\ListKnowledgeBaseItems;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseItems\RequestFactories\CreateKnowledgeBaseItemRequestFactory;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
@@ -182,3 +183,47 @@ it('shows the legacy notes field on CreateKnowledgeBaseItem only while the notes
     'feature active' => true,
     'feature inactive' => false,
 ]);
+
+describe('expiration date', function (): void {
+    it('hides the expiration date field while the feature is inactive', function (): void {
+        KnowledgeBaseArticleExpirationFeature::deactivate();
+
+        asSuperAdmin();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->assertFormFieldHidden('expires_at');
+    });
+
+    it('can create an article with an expiration date', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $expiresAt = now()->addWeek()->startOfMinute();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->assertFormFieldVisible('expires_at')
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => $expiresAt->toDateTimeString(),
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        expect(KnowledgeBaseItem::query()->sole()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
+    });
+
+    it('does not allow an expiration date in the past', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => now()->subHour()->startOfMinute()->toDateTimeString(),
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['expires_at' => 'after_or_equal']);
+
+        expect(KnowledgeBaseItem::query()->count())->toBe(0);
+    });
+});
