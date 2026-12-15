@@ -60,6 +60,6 @@ class ContractTypeResource extends Resource
 
     public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
     {
-      return ManageContractManagement::getUrl(['tab' => ContractManagementTab::ContractTypes->value], $isAbsolute, $panel, $tenant);
+        return ManageContractManagement::getUrl(['tab' => ContractManagementTab::ContractTypes->value], $isAbsolute, $panel, $tenant);
     }
 }
