@@ -58,13 +58,13 @@ class UpdateUserController
 
         $data = collect($validated)->except(['department'])->toArray();
 
-      $user->getConnection()->transaction(function () use ($request, $user, $data): void {
-        if ($request->hasDepartmentInput()) {
-          $user->department()->associate($request->getResolvedDepartment());
-        }
+        $user->getConnection()->transaction(function () use ($request, $user, $data): void {
+            if ($request->hasDepartmentInput()) {
+                $user->department()->associate($request->getResolvedDepartment());
+            }
 
-        $user->update($data);
-      });
+            $user->update($data);
+        });
 
         $user->load(['roles', 'department', 'permissionsFromRoles']);
 
