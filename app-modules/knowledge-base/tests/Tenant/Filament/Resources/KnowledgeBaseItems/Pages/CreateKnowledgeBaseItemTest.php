@@ -38,6 +38,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\CreateKn
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\ListKnowledgeBaseItems;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseItems\RequestFactories\CreateKnowledgeBaseItemRequestFactory;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -47,6 +48,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
+use function Tests\asSuperAdmin;
 
 // TODO: Write CreateKnowledgeBaseItem tests
 //test('A successful action on the CreateKnowledgeBaseItem page', function () {});
@@ -158,4 +160,48 @@ test('manager_ids UserSelect shows all users when filter_admins_from_selection c
         ->assertFormFieldExists('manager_ids', function (UserSelect $field) use ($adminUser): bool {
             return ! empty($field->getSearchResults($adminUser->full_name));
         });
+});
+
+describe('expiration date', function (): void {
+    it('hides the expiration date field while the feature is inactive', function (): void {
+        KnowledgeBaseArticleExpirationFeature::deactivate();
+
+        asSuperAdmin();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->assertFormFieldHidden('expires_at');
+    });
+
+    it('can create an article with an expiration date', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $expiresAt = now()->addWeek()->startOfMinute();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->assertFormFieldVisible('expires_at')
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => $expiresAt->toDateTimeString(),
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        expect(KnowledgeBaseItem::query()->sole()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
+    });
+
+    it('does not allow an expiration date in the past', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => now()->subHour()->startOfMinute()->toDateTimeString(),
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['expires_at' => 'after_or_equal']);
+
+        expect(KnowledgeBaseItem::query()->count())->toBe(0);
+    });
 });

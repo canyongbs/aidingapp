@@ -295,7 +295,7 @@ class ListKnowledgeBaseItems extends ListRecords
 
                         $replica->save();
                     })
-                    ->excludeAttributes(['public_id', 'views_count', 'upvotes_count', 'my_upvotes_count', 'search_vector', 'votes_count', 'helpful_votes_count'])
+                    ->excludeAttributes(['public_id', 'views_count', 'upvotes_count', 'my_upvotes_count', 'search_vector', 'votes_count', 'helpful_votes_count', 'expires_at'])
                     ->successNotificationTitle('Article duplicated successfully!'),
             ])
             ->toolbarActions([
