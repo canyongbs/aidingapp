@@ -545,6 +545,8 @@ describe('email health', function (): void {
             ->getSchema('infolist')
             ->getComponent('email-health-callout');
 
+        assert($callout instanceof Callout);
+
         expect($callout)->toBeInstanceOf(Callout::class)
             ->and($callout->getDescription())->toBe('The email provider has reported that the email address for this contact is invalid. Future emails will not be sent to this contact.');
 

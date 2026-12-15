@@ -91,8 +91,6 @@ it('loads one page of records at a time and flags that more remain', function ()
 
     $instance = $component->instance();
 
-    assert($instance instanceof TimelineList);
-
     expect($instance->timelineRecords)->toHaveCount(5)
         ->and($instance->hasMorePages)->toBeTrue();
 

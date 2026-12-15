@@ -132,6 +132,16 @@ abstract class FormFieldBlock extends RichContentCustomBlock
     }
 
     /**
+     * Rules for keys nested under the field, keyed relative to the field (e.g. `*.path`).
+     *
+     * @return array<string, array<int, string|Closure>>
+     */
+    public static function getNestedValidationRules(SubmissibleField $field): array
+    {
+        return [];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function getSubmissionState(mixed $response): array

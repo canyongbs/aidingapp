@@ -31,14 +31,23 @@
     
     </COPYRIGHT>
 --}}
+@php
+    use App\Support\MobileApp;
+
+    $isMobileApp = MobileApp::isCurrentRequest();
+@endphp
+
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['mobile-app' => $isMobileApp])>
     <head>
         <meta charset="utf-8" />
 
         <meta name="application-name" content="{{ config('app.name') }}" />
         <meta name="csrf-token" content="{{ csrf_token() }}" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1{{ $isMobileApp ? ', viewport-fit=cover' : '' }}"
+        />
 
         <title>{{ $title ? $title . ' - ' . config('app.name') : config('app.name') }}</title>
 
@@ -52,7 +61,7 @@
         @vite('resources/css/app.css')
     </head>
 
-    <body class="antialiased">
+    <body class="safe-area-container antialiased">
         {{ $slot }}
 
         @include('cookie-consent::index')

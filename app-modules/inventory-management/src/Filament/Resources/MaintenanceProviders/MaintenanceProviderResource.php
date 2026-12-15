@@ -36,34 +36,32 @@
 
 namespace AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders;
 
+use AidingApp\InventoryManagement\Enums\AssetManagementTab;
+use AidingApp\InventoryManagement\Filament\Pages\ManageAssetManagement;
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages\CreateMaintenanceProvider;
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages\EditMaintenanceProvider;
-use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages\ListMaintenanceProviders;
 use AidingApp\InventoryManagement\Filament\Resources\MaintenanceProviders\Pages\ViewMaintenanceProvider;
 use AidingApp\InventoryManagement\Models\MaintenanceProvider;
-use App\Filament\Clusters\AssetManagement;
-use BackedEnum;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class MaintenanceProviderResource extends Resource
 {
     protected static ?string $model = MaintenanceProvider::class;
 
-    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
-
-    protected static ?string $navigationLabel = 'Maintenance Providers';
-
-    protected static ?int $navigationSort = 40;
-
-    protected static ?string $cluster = AssetManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListMaintenanceProviders::route('/'),
             'create' => CreateMaintenanceProvider::route('/create'),
             'view' => ViewMaintenanceProvider::route('/{record}/view'),
             'edit' => EditMaintenanceProvider::route('/{record}/edit'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageAssetManagement::getUrl(['tab' => AssetManagementTab::MaintenanceProviders->value], $isAbsolute, $panel, $tenant);
     }
 }

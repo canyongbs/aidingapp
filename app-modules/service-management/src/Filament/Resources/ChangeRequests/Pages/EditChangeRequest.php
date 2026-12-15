@@ -82,8 +82,9 @@ class EditChangeRequest extends EditRecord
                             ->disabled(fn (ChangeRequest $record): bool => $record->isNotNew()),
                         Select::make('change_request_type_id')
                             ->relationship('type', 'name', fn (ChangeRequest $record, Builder $query) => $query->withTrashed()
-                                ->whereKey($record->change_request_type_id)
-                                ->orWhereNull('deleted_at'))
+                                ->where(fn (Builder $query) => $query
+                                    ->whereKey($record->change_request_type_id)
+                                    ->orWhereNull('deleted_at')))
                             ->preload()
                             ->required()
                             ->columnSpan(1)
@@ -91,8 +92,9 @@ class EditChangeRequest extends EditRecord
                             ->disableOptionWhen(fn (string $value) => $disabledTypes->contains($value)),
                         Select::make('change_request_status_id')
                             ->relationship('status', 'name', fn (ChangeRequest $record, Builder $query) => $query->withTrashed()
-                                ->whereKey($record->change_request_status_id)
-                                ->orWhereNull('deleted_at'))
+                                ->where(fn (Builder $query) => $query
+                                    ->whereKey($record->change_request_status_id)
+                                    ->orWhereNull('deleted_at')))
                             ->searchable()
                             ->preload()
                             ->required()

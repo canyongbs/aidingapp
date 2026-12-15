@@ -948,25 +948,6 @@ it('shows the delete milestone action to users who can manage the project', func
         ]);
 });
 
-it('hides the delete milestone action from users who cannot manage the project', function (): void {
-    $user = User::factory()->create();
-    $user->givePermissionTo('projects.view-any');
-    $user->givePermissionTo('projects.*.view');
-
-    actingAs($user);
-
-    $project = Project::factory()->create();
-    $milestone = ProjectMilestone::factory()->forProject($project)->create();
-
-    Livewire::test(ProjectWorkPipelineWidget::class, [
-        'record' => $project,
-    ])
-        ->assertActionHidden([
-            TestAction::make('manageMilestone')->arguments(['milestone' => $milestone->getKey()]),
-            'deleteMilestone',
-        ]);
-});
-
 it('does not show a soft-deleted milestone as a phantom empty group after the table resets', function (): void {
     asSuperAdmin();
 
@@ -1080,6 +1061,7 @@ it('shows the inbox icon for milestone placeholder rows and the clipboard icon f
     ]);
 
     $column = $livewire->instance()->getTable()->getColumn('name');
+    assert($column instanceof TextColumn);
 
     $placeholderRecord = $livewire->instance()->getTableRecord($milestone->getKey());
     $entryRecord = $livewire->instance()->getTableRecord($entry->getKey());

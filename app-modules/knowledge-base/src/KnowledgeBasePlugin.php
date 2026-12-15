@@ -58,6 +58,10 @@ class KnowledgeBasePlugin implements Plugin
                 in: __DIR__ . '/Filament/Pages',
                 for: 'AidingApp\\KnowledgeBase\\Filament\\Pages'
             )
+            ->discoverLivewireComponents(
+                in: __DIR__ . '/Livewire',
+                for: 'AidingApp\\KnowledgeBase\\Livewire'
+            )
             ->livewireComponents([KnowledgeBaseItemConcernsTable::class]);
     }
 

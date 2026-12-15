@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource;
 use AidingApp\Contact\Filament\Resources\OrganizationTypeResource\Pages\EditOrganizationType;
 use AidingApp\Contact\Models\Contact;
@@ -41,10 +42,13 @@ use AidingApp\Contact\Models\OrganizationType;
 use AidingApp\Contact\Tests\Tenant\OrganizationType\RequestFactories\EditOrganizationTypeRequestFactory;
 use App\Features\OrganizationTypeAndIndustryNameUniquenessFeature;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertSoftDeleted;
+use function Tests\asSuperAdmin;
 
 test('Edit Organization Type is gated with proper access control', function (): void {
     $user = User::factory()->create();
@@ -156,4 +160,18 @@ test('does not apply the unique form rule when the feature is disabled', functio
         ->fillForm(['name' => 'Vendor'])
         ->call('save'))
         ->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('returns to the organization types tab after deleting an organization type', function (): void {
+    asSuperAdmin();
+
+    $organizationType = OrganizationType::factory()->create();
+
+    Livewire::test(EditOrganizationType::class, [
+        'record' => $organizationType->getRouteKey(),
+    ])
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ManageContactManagement::getUrl(['tab' => 'organization-types']));
+
+    assertSoftDeleted($organizationType);
 });

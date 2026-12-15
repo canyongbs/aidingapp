@@ -73,6 +73,6 @@ class ProjectServiceProvider extends ServiceProvider
             'project_milestone' => ProjectMilestone::class,
         ]);
 
-        Livewire::component('project::livewire.pipeline-entry-kanban', PipelineEntryKanban::class);
+        Livewire::component(PipelineEntryKanban::class);
     }
 }

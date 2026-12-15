@@ -47,8 +47,10 @@ use AidingApp\Portal\Models\PortalAuthentication;
 use AidingApp\Portal\Settings\PortalSettings;
 use App\Http\Controllers\Controller;
 use App\Settings\LicenseSettings;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class KnowledgeManagementPortalRegisterController extends Controller
 {
@@ -95,7 +97,14 @@ class KnowledgeManagementPortalRegisterController extends Controller
             $contact->type()->associate($type);
         }
 
-        $contact->save();
+        try {
+            $contact->getConnection()->transaction(fn () => $contact->save());
+        } catch (UniqueConstraintViolationException) {
+            // Another contact took this email after the request was validated.
+            throw ValidationException::withMessages([
+                'email' => KnowledgeManagementPortalRegisterRequest::EMAIL_IN_USE_MESSAGE,
+            ]);
+        }
 
         if ($archivedContact) {
             $contact->unarchive();

@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource;
 use AidingApp\Contact\Filament\Resources\OrganizationIndustryResource\Pages\EditOrganizationIndustry;
 use AidingApp\Contact\Models\Contact;
@@ -41,10 +42,13 @@ use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Tests\Tenant\OrganizationIndustry\RequestFactories\EditOrganizationIndustryRequestFactory;
 use App\Features\OrganizationTypeAndIndustryNameUniquenessFeature;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertSoftDeleted;
+use function Tests\asSuperAdmin;
 
 test('Edit Organization Industry is gated with proper access control', function (): void {
     $user = User::factory()->create();
@@ -155,4 +159,18 @@ test('does not apply the unique form rule when the feature is disabled', functio
         ->fillForm(['name' => 'Technology'])
         ->call('save'))
         ->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('returns to the organization industries tab after deleting an organization industry', function (): void {
+    asSuperAdmin();
+
+    $organizationIndustry = OrganizationIndustry::factory()->create();
+
+    Livewire::test(EditOrganizationIndustry::class, [
+        'record' => $organizationIndustry->getRouteKey(),
+    ])
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ManageContactManagement::getUrl(['tab' => 'organization-industries']));
+
+    assertSoftDeleted($organizationIndustry);
 });

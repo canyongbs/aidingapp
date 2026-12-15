@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\CreateKnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
@@ -155,4 +156,13 @@ it('allows creating a knowledge base category whose name is freed up by a soft-d
         'name' => 'getting started',
         'deleted_at' => null,
     ]);
+});
+
+it('links back to the categories tab', function (): void {
+    asSuperAdmin();
+
+    $tabUrl = ManageKnowledgeBaseSettings::getUrl(['tab' => 'categories']);
+
+    expect(KnowledgeBaseCategoryResource::getUrl())->toBe($tabUrl)
+        ->and(array_key_first(Livewire::test(CreateKnowledgeBaseCategory::class)->instance()->getBreadcrumbs()))->toBe($tabUrl);
 });

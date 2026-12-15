@@ -11,6 +11,7 @@
     "enabledManagers": ["custom.regex", "docker-compose"],
     "reviewersFromCodeOwners": true,
     "prCreation": "not-pending",
+    "internalChecksAsSuccess": true,
     "vulnerabilityAlerts": {
         "enabled": true
     },
@@ -76,22 +77,14 @@
             "minimumReleaseAge": "7 days"
         },
         {
-            "description": "No cooldown for security-related Docker updates",
-            "matchDatasources": ["docker"],
-            "matchUpdateTypes": ["patch"],
-            "isVulnerabilityAlert": true,
-            "minimumReleaseAge": "0 days"
+            "description": "Digest updates have no release timestamp, so the stability check never passes (renovatebot/renovate#45236). The lookup still ages them by their tag.",
+            "matchUpdateTypes": ["digest"],
+            "minimumReleaseAgeBehaviour": "timestamp-optional"
         },
         {
             "description": "7-day cooldown for non-Docker dependency updates (supply-chain protection)",
             "matchDatasources": ["github-releases", "node-version", "npm"],
             "minimumReleaseAge": "7 days"
-        },
-        {
-            "description": "No cooldown for security-related non-Docker updates",
-            "matchDatasources": ["github-releases", "node-version", "npm"],
-            "isVulnerabilityAlert": true,
-            "minimumReleaseAge": "0 days"
         },
         {
             "description": "Group Docker digest updates into a single PR",
@@ -103,7 +96,8 @@
             "description": "GHCR provides no release timestamps; disable age gating so images aren't held indefinitely",
             "matchDatasources": ["docker"],
             "matchPackageNames": ["ghcr.io/**"],
-            "minimumReleaseAge": null
+            "minimumReleaseAge": null,
+            "prCreation": "immediate"
         },
         {
             "description": "Constrain PostgreSQL to 16.x",

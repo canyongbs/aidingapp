@@ -67,6 +67,7 @@ class SendClosedServiceFeedbackNotification extends Notification implements Shou
         public ?ServiceRequestTypeEmailTemplate $emailTemplate,
     ) {
         $this->delay = 120;
+        $this->afterCommit = true;
     }
 
     public function asReminder(): self

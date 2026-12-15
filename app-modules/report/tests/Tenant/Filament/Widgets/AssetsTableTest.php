@@ -45,6 +45,7 @@ use AidingApp\InventoryManagement\Models\MaintenanceActivity;
 use AidingApp\Report\Filament\Widgets\AssetsTable;
 use App\Models\User;
 use Filament\Actions\ExportAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -332,6 +333,8 @@ it('searches asset name filter options case insensitively', function (string $as
         ->getTable()
         ->getFilter('name')
         ->getFormField();
+
+    assert($select instanceof Select);
 
     expect($select->getSearchResults($search))->toBe([$assetName => $assetName])
         ->and($select->getSearchResults('No matching asset'))->toBe([]);

@@ -36,6 +36,10 @@
 
 namespace AidingApp\InventoryManagement;
 
+use AidingApp\InventoryManagement\Filament\Widgets\AssetLocationsTableWidget;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetStatusesTableWidget;
+use AidingApp\InventoryManagement\Filament\Widgets\AssetTypesTableWidget;
+use AidingApp\InventoryManagement\Filament\Widgets\MaintenanceProvidersTableWidget;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 
@@ -51,7 +55,17 @@ class InventoryManagementPlugin implements Plugin
         $panel->discoverResources(
             in: __DIR__ . '/Filament/Resources',
             for: 'AidingApp\\InventoryManagement\\Filament\\Resources'
-        );
+        )
+            ->discoverPages(
+                in: __DIR__ . '/Filament/Pages',
+                for: 'AidingApp\\InventoryManagement\\Filament\\Pages'
+            )
+            ->livewireComponents([
+                AssetLocationsTableWidget::class,
+                AssetStatusesTableWidget::class,
+                AssetTypesTableWidget::class,
+                MaintenanceProvidersTableWidget::class,
+            ]);
     }
 
     public function boot(Panel $panel): void {}

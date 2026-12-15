@@ -47,6 +47,7 @@ use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
 use App\Actions\ResolveEducatableFromEmail;
 use App\Models\User;
+use App\Support\MobileApp;
 use CanyonGBS\Common\Support\ClientIp;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
@@ -66,8 +67,6 @@ use SensitiveParameter;
 
 class EmailFirstLogin extends Login
 {
-    public const MOBILE_APP_USER_AGENT_TOKEN = 'AidingAppMobile';
-
     public const SWITCH_TENANT_URL = 'aidingappmobile://switch-tenant';
 
     public const GOOGLE_SSO_UNAVAILABLE_IN_MOBILE_APP_MESSAGE = "Google sign-in isn't available in the mobile app - please use another sign-in method.";
@@ -195,7 +194,7 @@ class EmailFirstLogin extends Login
 
     public function isMobileApp(): bool
     {
-        return str((string) request()->userAgent())->contains(self::MOBILE_APP_USER_AGENT_TOKEN);
+        return MobileApp::isCurrentRequest();
     }
 
     public function azureSsoAction(): Action

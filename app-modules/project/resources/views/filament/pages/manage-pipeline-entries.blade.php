@@ -31,6 +31,8 @@
     
     </COPYRIGHT>
 --}}
+@use('AidingApp\Project\Livewire\PipelineEntryKanban')
+
 <x-filament-panels::page
     @class([
         'fi-resource-manage-related-records-page',
@@ -51,7 +53,7 @@
     </div>
 
     @livewire(
-        'project::livewire.pipeline-entry-kanban',
+        PipelineEntryKanban::class,
         [
             'pipeline' => $this->getOwnerRecord(),
             'project' => $this->getParentRecord()?->getKey(),

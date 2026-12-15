@@ -478,8 +478,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Assignments->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Assignments->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(AssignedToRelationManager::class)
             ->assertSeeLivewire(AssignmentHistoryRelationManager::class)
@@ -491,8 +491,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Updates->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Updates->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(ServiceRequestUpdates::class);
     });
@@ -521,8 +521,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Chats->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Chats->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(ServiceRequestConversationsRelationManager::class);
     });
@@ -532,8 +532,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Timeline->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Timeline->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(TimelineList::class);
     });
@@ -595,7 +595,7 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $customerName = $customer->full_name;
         $agentName = $agent->full_name;
-        $renderedTimeline = Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])->set('tab', ServiceRequestTab::Timeline->value)->assertSuccessful()->assertSeeLivewire(TimelineList::class);
+        $renderedTimeline = Livewire::withQueryParams(['tab' => ServiceRequestTab::Timeline->value])->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])->assertSuccessful()->assertSeeLivewire(TimelineList::class);
         expect(\Tests\htmlText($renderedTimeline->html(), '//ol/li'))->toContain("{$customerName} (Customer) posted the following update on {$customerPostedAt}:");
         expect(\Tests\htmlText($renderedTimeline->html(), '//ol/li'))->toContain("{$agentName} (Agent) posted the following update on {$agentPostedAt}:");
         expect(\Tests\htmlText($renderedTimeline->html(), '//ol/li'))->toContain("Assistant (AI) posted the following update on {$aiPostedAt}:");
@@ -755,8 +755,8 @@ describe('tabs', function () use ($serviceRequestManagedBy): void {
 
         $serviceRequest = ServiceRequest::factory()->create();
 
-        Livewire::test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
-            ->set('tab', ServiceRequestTab::Files->value)
+        Livewire::withQueryParams(['tab' => ServiceRequestTab::Files->value])
+            ->test(ViewServiceRequest::class, ['record' => $serviceRequest->getRouteKey()])
             ->assertSuccessful()
             ->assertSeeLivewire(ServiceRequestMediaTable::class);
     });

@@ -207,3 +207,72 @@ it('updates last_activity_at for livewire requests with calls batched with updat
 
     expect($user->last_activity_at)->not->toBeNull();
 });
+
+it('does not update last_activity_at for livewire requests that just poll', function (): void {
+    $user = User::factory()->create(['last_activity_at' => null]);
+
+    actingAs($user);
+
+    $request = Request::create('/livewire/update', 'POST', [
+        'components' => [
+            [
+                'snapshot' => '{}',
+                'updates' => [],
+                'calls' => [
+                    [
+                        'method' => '$refresh',
+                        'params' => [],
+                        'metadata' => [],
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $request->headers->set('X-Livewire', 'true');
+    $request->setUserResolver(fn () => $user);
+
+    $middleware = new TrackPresence();
+    $middleware->handle($request, fn (): Response => new Response());
+
+    $user->refresh();
+
+    expect($user->last_activity_at)->toBeNull();
+});
+
+it('updates last_activity_at for livewire requests with calls batched with a poll', function (): void {
+    $user = User::factory()->create(['last_activity_at' => null]);
+
+    actingAs($user);
+
+    $request = Request::create('/livewire/update', 'POST', [
+        'components' => [
+            [
+                'snapshot' => '{}',
+                'updates' => [],
+                'calls' => [
+                    [
+                        'method' => '$refresh',
+                        'params' => [],
+                        'metadata' => [],
+                    ],
+                ],
+            ],
+            [
+                'snapshot' => '{}',
+                'updates' => [],
+                'calls' => [
+                    ['method' => 'save', 'params' => []],
+                ],
+            ],
+        ],
+    ]);
+    $request->headers->set('X-Livewire', 'true');
+    $request->setUserResolver(fn () => $user);
+
+    $middleware = new TrackPresence();
+    $middleware->handle($request, fn (): Response => new Response());
+
+    $user->refresh();
+
+    expect($user->last_activity_at)->not->toBeNull();
+});

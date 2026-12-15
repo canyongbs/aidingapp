@@ -67,10 +67,10 @@ Route::middleware(['web', 'auth'])
     ->get('/service-request/media/{media}/download', ServiceRequestMediaDownloadController::class)
     ->name('service-request.media.download');
 
-Route::middleware(['web', 'auth', EnsureServiceManagementFeatureIsActive::class, 'throttle:service-request-secrets'])
+Route::middleware(['web', 'auth', EnsureServiceManagementFeatureIsActive::class, 'throttle:staff-service-request-secrets'])
     ->post('/service-request/store-secret', StoreServiceRequestSecretController::class)
     ->name('service-request.store-secret');
 
-Route::middleware(['web', 'auth', EnsureServiceManagementFeatureIsActive::class, 'throttle:service-request-secrets'])
+Route::middleware(['web', 'auth', EnsureServiceManagementFeatureIsActive::class, 'throttle:staff-service-request-secrets'])
     ->post('/service-request/reveal-secret', RevealServiceRequestSecretController::class)
     ->name('service-request.reveal-secret');

@@ -36,29 +36,25 @@
 
 namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories;
 
+use AidingApp\KnowledgeBase\Enums\KnowledgeBaseSettingsTab;
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\CreateKnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\EditKnowledgeBaseCategory;
-use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\ListKnowledgeBaseCategories;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\ViewKnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\RelationManagers\SubCategoriesRelationManager;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
-use App\Filament\Clusters\KnowledgeManagement;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class KnowledgeBaseCategoryResource extends Resource
 {
     protected static ?string $model = KnowledgeBaseCategory::class;
 
-    protected static ?string $navigationLabel = 'Categories';
-
-    protected static ?int $navigationSort = 1;
-
-    protected static ?string $cluster = KnowledgeManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListKnowledgeBaseCategories::route('/'),
             'create' => CreateKnowledgeBaseCategory::route('/create'),
             'view' => ViewKnowledgeBaseCategory::route('/{record}'),
             'edit' => EditKnowledgeBaseCategory::route('/{record}/edit'),
@@ -70,5 +66,10 @@ class KnowledgeBaseCategoryResource extends Resource
         return [
             SubCategoriesRelationManager::class,
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageKnowledgeBaseSettings::getUrl(['tab' => KnowledgeBaseSettingsTab::Categories->value], $isAbsolute, $panel, $tenant);
     }
 }

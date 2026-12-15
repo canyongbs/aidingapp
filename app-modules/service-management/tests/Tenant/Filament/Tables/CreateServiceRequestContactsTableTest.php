@@ -49,6 +49,9 @@ use Livewire\Livewire;
 use function Tests\asSuperAdmin;
 
 if (! function_exists('liveCreateServiceRequestContactsTable')) {
+    /**
+     * @return Testable<TableSelectLivewireComponent>
+     */
     function liveCreateServiceRequestContactsTable(): Testable
     {
         return Livewire::test(TableSelectLivewireComponent::class, [

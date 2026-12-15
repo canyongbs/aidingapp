@@ -35,6 +35,7 @@
 */
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\ServiceManagement\Models\Secret;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
@@ -44,6 +45,8 @@ use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Settings\LicenseSettings;
+use Illuminate\Bus\PendingBatch;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 
 use function Pest\Laravel\actingAs;
@@ -126,6 +129,67 @@ it('assigns the configured default priority when no priority is submitted', func
 
     expect(ServiceRequest::query()->sole()->priority_id)->toBe($priority->getKey());
 });
+
+it('accepts temporary upload entries', function (string $path): void {
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $contact = Contact::factory()->create();
+
+    actingAs($contact, 'contact')->postJson(
+        route('api.portal.service-request.store', ['type' => $type]),
+        [
+            'Main' => [
+                'title' => 'Portal upload test',
+                'description' => 'Temporary uploads are accepted.',
+                'upload-file' => [
+                    ['path' => $path, 'originalFileName' => 'document.pdf'],
+                ],
+            ],
+        ],
+    )->assertSuccessful();
+
+    expect(ServiceRequest::query()->exists())->toBeTrue();
+
+    Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->jobs->count() === 1
+        && $batch->jobs->first() instanceof PersistServiceRequestUpload);
+})->with([
+    'lowercase hex' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
+    'uppercase hex' => 'tmp/0B0F8F4E-6F3E-4A8B-9C1D-2E3F4A5B6C7D.pdf',
+]);
+
+it('rejects upload entries that are not temporary uploads', function (string $path): void {
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $contact = Contact::factory()->create();
+
+    actingAs($contact, 'contact')->postJson(
+        route('api.portal.service-request.store', ['type' => $type]),
+        [
+            'Main' => [
+                'title' => 'Portal upload test',
+                'description' => 'Only temporary uploads are accepted.',
+                'upload-file' => [
+                    ['path' => $path, 'originalFileName' => 'document.pdf'],
+                ],
+            ],
+        ],
+    )
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('Main.upload-file.0.path');
+
+    expect(ServiceRequest::query()->exists())->toBeFalse();
+
+    Bus::assertNothingBatched();
+})->with([
+    'other stored file' => 'uploads/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
+    'uppercase temporary directory' => 'TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
+]);
 
 it('attaches submitted password secrets to the service request', function (): void {
     $type = ServiceRequestType::factory()->create();

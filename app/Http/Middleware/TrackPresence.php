@@ -84,7 +84,8 @@ class TrackPresence
                         return true;
                     }
 
-                    if (($call['method'] ?? null) !== 'updateChartData') {
+                    // Polling sends these without parameters: Filament's chart widgets call `updateChartData`, and a bare `wire:poll` calls `$refresh`.
+                    if (! in_array($call['method'] ?? null, ['updateChartData', '$refresh'], strict: true)) {
                         return true;
                     }
 

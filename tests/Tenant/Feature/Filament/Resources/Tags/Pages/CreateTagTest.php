@@ -34,8 +34,10 @@
 </COPYRIGHT>
 */
 
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use App\Filament\Resources\Tags\Pages\CreateTag;
+use App\Filament\Resources\Tags\TagResource;
 use App\Models\Tag;
 use Livewire\Livewire;
 
@@ -90,3 +92,12 @@ it('validates the inputs', function (CreateTagRequestFactory $data, array $error
     'name unique' => [CreateTagRequestFactory::new()->state(['name' => 'Billing']), ['name' => 'unique']],
     'name unique case insensitive' => [CreateTagRequestFactory::new()->state(['name' => 'BILLING']), ['name' => 'unique']],
 ]);
+
+it('links back to the tags tab', function (): void {
+    asSuperAdmin();
+
+    $tabUrl = ManageKnowledgeBaseSettings::getUrl(['tab' => 'tags']);
+
+    expect(TagResource::getUrl())->toBe($tabUrl)
+        ->and(array_key_first(Livewire::test(CreateTag::class)->instance()->getBreadcrumbs()))->toBe($tabUrl);
+});

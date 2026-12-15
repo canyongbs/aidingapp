@@ -58,6 +58,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 use Spatie\MediaLibrary\MediaCollections\MediaCollection;
@@ -66,6 +67,7 @@ class ServiceRequestMediaTable extends TableWidget
 {
     public Model&HasMedia $record;
 
+    #[Locked]
     public string $collectionName = 'uploads';
 
     protected static ?string $heading = 'Uploads';
@@ -178,6 +180,7 @@ class ServiceRequestMediaTable extends TableWidget
             ->directory(fn (): string => 'tmp/' . Str::uuid())
             ->visibility('private')
             ->preserveFilenames()
+            ->preventFilePathTampering()
             ->required();
 
         if ($collection instanceof UploadsMediaCollection) {
@@ -212,6 +215,15 @@ class ServiceRequestMediaTable extends TableWidget
 
                 $path = $data['file'];
 
+                if (! $this->isTemporaryUploadPath($path)) {
+                    Notification::make()
+                        ->title('That file could not be uploaded.')
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
                 try {
                     $fileAdder = $this->record
                         ->addMediaFromDisk($path, 's3')
@@ -244,6 +256,12 @@ class ServiceRequestMediaTable extends TableWidget
                     ->success()
                     ->send();
             });
+    }
+
+    protected function isTemporaryUploadPath(mixed $path): bool
+    {
+        return is_string($path)
+            && preg_match('/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/(?!\.{1,2}\z)[^\/\\\\]+\z/', $path) === 1;
     }
 
     protected function getMaxNumberOfFiles(?MediaCollection $collection): ?int

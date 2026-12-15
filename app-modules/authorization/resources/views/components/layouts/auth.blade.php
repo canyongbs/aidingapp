@@ -37,7 +37,7 @@
 @endphp
 
 <x-filament-panels::layout.base :livewire="$livewire">
-    <div class="flex min-h-screen w-full flex-col bg-gray-50 dark:bg-gray-950">
+    <div class="safe-area-container flex min-h-screen w-full flex-col bg-gray-50 dark:bg-gray-950">
         <div
             class="flex w-full flex-shrink-0 items-center justify-center border-b border-gray-200 p-4 dark:border-white/10"
         >

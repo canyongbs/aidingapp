@@ -35,6 +35,7 @@
 */
 
 use AidingApp\KnowledgeBase\Http\Controllers\KnowledgeBaseArticleMediaDownloadController;
+use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ActiveAdvisoryCountController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\AdvisoryController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\AssetManagementPortalController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\EvaluateServiceRequestAiResolutionController;
@@ -55,6 +56,7 @@ use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\KnowledgeManagem
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\KnowledgeManagementPortalSearchController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\LicenseManagementPortalController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceMonitorStatusController;
+use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceRequestMediaDownloadController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceRequestTypesController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowAdvisoryController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowPortalProjectController;
@@ -67,7 +69,6 @@ use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEmbeddable
 use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalIsEnabled;
 use AidingApp\Portal\Http\Middleware\EnsureKnowledgeManagementPortalServiceManagementIsEnabled;
 use AidingApp\Portal\Http\Middleware\EnsurePortalContactWhenAuthenticationRequired;
-use AidingApp\ServiceManagement\Http\Controllers\ServiceRequestMediaDownloadController;
 use App\Http\Middleware\TrackContactPresence;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
@@ -186,6 +187,9 @@ Route::prefix('api')
                 Route::get('/advisories', AdvisoryController::class)
                     ->middleware([EnsurePortalContactWhenAuthenticationRequired::class])
                     ->name('advisories');
+                Route::get('/advisories/active-count', ActiveAdvisoryCountController::class)
+                    ->middleware([EnsurePortalContactWhenAuthenticationRequired::class])
+                    ->name('advisories.active-count');
                 Route::get('/advisories/{advisory}', ShowAdvisoryController::class)
                     ->middleware([EnsurePortalContactWhenAuthenticationRequired::class])
                     ->whereUuid('advisory')

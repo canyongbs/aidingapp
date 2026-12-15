@@ -36,8 +36,11 @@
 
 namespace AidingApp\ServiceManagement\Http\Controllers;
 
+use AidingApp\Ai\Settings\AiClarificationSettings;
+use AidingApp\Portal\Actions\GeneratePortalServiceRequestFormKitSchema;
+use AidingApp\Portal\Actions\GenerateServiceRequestForm;
 use AidingApp\Portal\Settings\PortalSettings;
-use AidingApp\ServiceManagement\Actions\GenerateServiceRequestFormKitSchema;
+use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestForm;
 use App\Http\Controllers\Controller;
 use Filament\Support\Colors\Color;
@@ -72,8 +75,34 @@ class ServiceRequestFormWidgetController extends Controller
         );
     }
 
-    public function preview(GenerateServiceRequestFormKitSchema $generateSchema, ServiceRequestForm $serviceRequestForm): JsonResponse
+    public function preview(ServiceRequestForm $serviceRequestForm): JsonResponse
     {
+        $type = $serviceRequestForm->type;
+
+        $form = app(GenerateServiceRequestForm::class)->execute(
+            $type,
+            app(ResolveUploadsMediaCollectionForServiceRequest::class)(),
+            shouldCombineFirstStepIfEnabled: true,
+        );
+
+        // The portal generates clarifying questions live, so the preview shows a placeholder in that step.
+        if (app(AiClarificationSettings::class)->is_enabled && $type->is_ai_clarification_enabled) {
+            $form->steps->last()->content = [
+                'type' => 'doc',
+                'content' => [
+                    [
+                        'type' => 'paragraph',
+                        'content' => [
+                            [
+                                'type' => 'text',
+                                'text' => 'Clarifying questions will be generated here based on the details provided in the previous steps.',
+                            ],
+                        ],
+                    ],
+                ],
+            ];
+        }
+
         $portalSettings = app(PortalSettings::class);
 
         // Appearance is inherited from the portal settings. Those settings are nullable until
@@ -88,7 +117,7 @@ class ServiceRequestFormWidgetController extends Controller
                 // name, so it is not included in the preview.
                 'description' => $serviceRequestForm->description,
                 'is_authenticated' => false,
-                'schema' => $generateSchema($serviceRequestForm),
+                'schema' => app(GeneratePortalServiceRequestFormKitSchema::class)($form),
                 'primary_color' => collect(Color::all()[$primaryColor])
                     ->map(Color::convertToRgb(...))
                     ->map(fn (string $value): string => (string) str($value)->after('rgb(')->before(')'))

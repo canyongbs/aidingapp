@@ -50,6 +50,9 @@ use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use AidingApp\ServiceManagement\Notifications\SendEducatableServiceRequestUpdatedNotification;
 use AidingApp\ServiceManagement\Notifications\ServiceRequestUpdated;
 use App\Models\User;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 
 use function Tests\enablePreference;
@@ -597,5 +600,51 @@ describe('Deduplication', function (): void {
 
         expect($assignedManagerEmails)->toHaveCount(1);
         expect($assignedManagerEmails->first()->emailTemplate?->is($managerTemplate))->toBeTrue();
+    });
+});
+
+describe('Transactions', function (): void {
+    it('does not send update notifications until the transaction creating the update commits', function (): void {
+        $manager = User::factory()->create();
+        $type = ServiceRequestType::factory()->create();
+        $type->managerUsers()->attach($manager);
+
+        $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+        $serviceRequest = ServiceRequest::factory()->for($priority, 'priority')->create();
+
+        enablePreference($type, ServiceRequestEmailTemplateType::Update, ServiceRequestTypeEmailTemplateRole::Manager, ServiceRequestNotificationChannel::Notification);
+
+        DB::transaction(function () use ($manager, $serviceRequest): void {
+            ServiceRequestUpdate::factory()->for($serviceRequest, 'serviceRequest')->create(['internal' => false]);
+
+            expect($manager->notifications()->count())->toBe(0);
+        });
+
+        expect($manager->notifications()->count())->toBe(1);
+    });
+
+    it('does not send update notifications when the transaction creating the update rolls back', function (): void {
+        $manager = User::factory()->create();
+        $type = ServiceRequestType::factory()->create();
+        $type->managerUsers()->attach($manager);
+
+        $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+        $serviceRequest = ServiceRequest::factory()->for($priority, 'priority')->create();
+
+        enablePreference($type, ServiceRequestEmailTemplateType::Update, ServiceRequestTypeEmailTemplateRole::Manager, ServiceRequestNotificationChannel::Notification);
+
+        $sentNotifications = [];
+
+        Event::listen(NotificationSent::class, function (NotificationSent $event) use (&$sentNotifications): void {
+            $sentNotifications[] = $event->notification;
+        });
+
+        DB::beginTransaction();
+
+        ServiceRequestUpdate::factory()->for($serviceRequest, 'serviceRequest')->create(['internal' => false]);
+
+        DB::rollBack();
+
+        expect($sentNotifications)->toBeEmpty();
     });
 });

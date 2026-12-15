@@ -36,28 +36,22 @@
 
 namespace AidingApp\InventoryManagement\Filament\Resources\AssetStatuses;
 
+use AidingApp\InventoryManagement\Enums\AssetManagementTab;
+use AidingApp\InventoryManagement\Filament\Pages\ManageAssetManagement;
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages\CreateAssetStatus;
-use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages\ListAssetStatuses;
 use AidingApp\InventoryManagement\Filament\Resources\AssetStatuses\Pages\ViewAssetStatus;
 use AidingApp\InventoryManagement\Models\AssetStatus;
-use App\Filament\Clusters\AssetManagement;
-use BackedEnum;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 
 class AssetStatusResource extends Resource
 {
     protected static ?string $model = AssetStatus::class;
 
-    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-tag';
-
-    protected static ?string $navigationLabel = 'Statuses';
-
-    protected static ?int $navigationSort = 20;
-
-    protected static ?string $cluster = AssetManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Schema $schema): Schema
     {
@@ -75,9 +69,13 @@ class AssetStatusResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListAssetStatuses::route('/'),
             'create' => CreateAssetStatus::route('/create'),
             'view' => ViewAssetStatus::route('/{record}'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageAssetManagement::getUrl(['tab' => AssetManagementTab::Statuses->value], $isAbsolute, $panel, $tenant);
     }
 }

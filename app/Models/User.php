@@ -86,7 +86,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
-use Lab404\Impersonate\Models\Impersonate;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -112,7 +111,6 @@ class User extends Authenticatable implements HasLocalePreference, FilamentUser,
     use AuditableTrait;
     use HasManyEngagements;
     use HasManyEngagementBatches;
-    use Impersonate;
     use HasPresence;
 
     /** @use InteractsWithMedia<\App\Models\Media> */

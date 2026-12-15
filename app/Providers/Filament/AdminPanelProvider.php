@@ -48,6 +48,7 @@ use App\Models\HealthCheckResultHistoryItem;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Multitenancy\Http\Middleware\NeedsTenant;
+use App\Support\MobileApp;
 use CanyonGBS\Common\BrowserNotifications\Filament\BrowserNotificationsPlugin;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
@@ -79,7 +80,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use ShuvroRoy\FilamentSpatieLaravelHealth\FilamentSpatieLaravelHealthPlugin;
 use Spatie\Health\Enums\Status;
 use Spatie\Multitenancy\Http\Middleware\EnsureValidTenantSession;
@@ -149,7 +149,6 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 FilamentSpatieLaravelHealthPlugin::make()
                     ->usingPage(ProductHealth::class),
-                FilamentFullCalendarPlugin::make(),
                 BrowserNotificationsPlugin::make()
                     ->prompt(false),
             ])
@@ -200,6 +199,10 @@ class AdminPanelProvider extends PanelProvider
                             && filled($themeSettings->support_url);
                     }),
             ])
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): ?View => MobileApp::isCurrentRequest() ? view('filament.mobile-app-head') : null,
+            )
             ->renderHook(
                 PanelsRenderHook::TOPBAR_AFTER,
                 function (): ?Htmlable {

@@ -45,6 +45,7 @@ use AidingApp\Portal\Notifications\AuthenticatePortalNotification;
 use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
 use App\Models\User;
+use App\Support\MobileApp;
 use CanyonGBS\Common\Support\ClientIp;
 use Dom\HTMLDocument;
 use Filament\Facades\Filament;
@@ -83,7 +84,7 @@ $configureSso = function (bool $isAzureEnabled, bool $isGoogleEnabled): void {
 };
 
 $testInMobileApp = function (): Testable {
-    $userAgent = 'Mozilla/5.0 ' . EmailFirstLogin::MOBILE_APP_USER_AGENT_TOKEN . '/1.0';
+    $userAgent = 'Mozilla/5.0 ' . MobileApp::USER_AGENT_TOKEN . '/1.0';
 
     // Livewire only applies these headers to the initial render, so later calls need the request rebound.
     app()->rebinding('request', function (Application $app, Request $request) use ($userAgent): void {
@@ -727,7 +728,7 @@ describe('portal handoff', function () use ($enablePortal): void {
 describe('mobile app', function () use ($configureSso, $testInMobileApp): void {
     it('shows the switch tenant control on the login page in the mobile app', function (): void {
         $page = HTMLDocument::createFromString(
-            (string) get(route('filament.admin.auth.login'), ['User-Agent' => 'Mozilla/5.0 ' . EmailFirstLogin::MOBILE_APP_USER_AGENT_TOKEN . '/1.0'])
+            (string) get(route('filament.admin.auth.login'), ['User-Agent' => 'Mozilla/5.0 ' . MobileApp::USER_AGENT_TOKEN . '/1.0'])
                 ->assertSuccessful()
                 ->getContent(),
             LIBXML_NOERROR,

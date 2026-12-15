@@ -36,31 +36,35 @@
 
 namespace AidingApp\Contact\Filament\Resources;
 
+use AidingApp\Contact\Enums\ContactManagementTab;
+use AidingApp\Contact\Filament\Pages\ManageContactManagement;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\CreateContactType;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\EditContactType;
-use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\ListContactTypes;
 use AidingApp\Contact\Filament\Resources\ContactTypeResource\Pages\ViewContactType;
 use AidingApp\Contact\Models\ContactType;
-use App\Filament\Clusters\ContactManagement;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class ContactTypeResource extends Resource
 {
-    protected static ?string $navigationLabel = 'Types';
-
     protected static ?string $model = ContactType::class;
 
-    protected static ?int $navigationSort = 1;
-
-    protected static ?string $cluster = ContactManagement::class;
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getPages(): array
     {
         return [
-            'index' => ListContactTypes::route('/'),
             'create' => CreateContactType::route('/create'),
             'view' => ViewContactType::route('/{record}'),
             'edit' => EditContactType::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * @param array<mixed> $parameters
+     */
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ManageContactManagement::getUrl([...$parameters, 'tab' => ContactManagementTab::Types->value], $isAbsolute, $panel, $tenant);
     }
 }

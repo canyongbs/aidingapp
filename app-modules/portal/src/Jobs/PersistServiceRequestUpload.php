@@ -36,6 +36,7 @@
 
 namespace AidingApp\Portal\Jobs;
 
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\ServiceManagement\Enums\ServiceRequestFileUploadType;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use Illuminate\Bus\Batchable;
@@ -107,7 +108,7 @@ class PersistServiceRequestUpload implements ShouldQueue
             throw new InvalidArgumentException('Invalid path: must be within tmp/ directory');
         }
 
-        if (! preg_match('/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+$/i', $this->path)) {
+        if (! preg_match(UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN, $this->path)) {
             throw new InvalidArgumentException('Invalid path: does not match expected format');
         }
     }

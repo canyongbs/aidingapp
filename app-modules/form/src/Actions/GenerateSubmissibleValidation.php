@@ -36,6 +36,7 @@
 
 namespace AidingApp\Form\Actions;
 
+use AidingApp\Form\Filament\Blocks\FormFieldBlock;
 use AidingApp\Form\Models\Submissible;
 use AidingApp\Form\Models\SubmissibleField;
 use AidingApp\IntegrationGoogleRecaptcha\Rules\RecaptchaTokenValid;
@@ -86,10 +87,18 @@ class GenerateSubmissibleValidation
                     return [];
                 }
 
+                $block = $blocks[$field->type];
+
+                assert(is_a($block, FormFieldBlock::class, allow_string: true));
+
                 return [
                     $field->getKey() => $rules
-                        ->merge($blocks[$field->type]::getValidationRules($field))
+                        ->merge($block::getValidationRules($field))
                         ->all(),
+                    ...Arr::prependKeysWith(
+                        $block::getNestedValidationRules($field),
+                        prependWith: "{$field->getKey()}.",
+                    ),
                 ];
             })
             ->all();

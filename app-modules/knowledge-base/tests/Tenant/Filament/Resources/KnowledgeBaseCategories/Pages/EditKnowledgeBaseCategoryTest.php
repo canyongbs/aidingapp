@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\KnowledgeBaseCategoryResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\Pages\EditKnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseCategories\RelationManagers\SubCategoriesRelationManager;
@@ -43,11 +44,13 @@ use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertSoftDeleted;
 use function PHPUnit\Framework\assertEquals;
 use function Tests\asSuperAdmin;
 
@@ -289,4 +292,29 @@ it('allows updating a knowledge base category to a name freed up by a soft-delet
         ->assertHasNoFormErrors();
 
     expect($knowledgeBaseCategory->refresh()->name)->toBe('getting started');
+});
+
+it('returns to the categories tab after deleting a category', function (): void {
+    asSuperAdmin();
+
+    $knowledgeBaseCategory = KnowledgeBaseCategory::factory()->create();
+
+    Livewire::test(EditKnowledgeBaseCategory::class, [
+        'record' => $knowledgeBaseCategory->getRouteKey(),
+    ])
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ManageKnowledgeBaseSettings::getUrl(['tab' => 'categories']));
+
+    assertSoftDeleted($knowledgeBaseCategory);
+});
+
+it('links back to the categories tab', function (): void {
+    asSuperAdmin();
+
+    $category = KnowledgeBaseCategory::factory()->create();
+
+    $tabUrl = ManageKnowledgeBaseSettings::getUrl(['tab' => 'categories']);
+
+    expect(KnowledgeBaseCategoryResource::getUrl())->toBe($tabUrl)
+        ->and(array_key_first(Livewire::test(EditKnowledgeBaseCategory::class, ['record' => $category->getRouteKey()])->instance()->getBreadcrumbs()))->toBe($tabUrl);
 });

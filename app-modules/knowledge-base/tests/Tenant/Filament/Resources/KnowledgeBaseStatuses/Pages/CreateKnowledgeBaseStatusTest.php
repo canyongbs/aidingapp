@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AidingApp\KnowledgeBase\Filament\Pages\ManageKnowledgeBaseSettings;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\CreateKnowledgeBaseStatus;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
@@ -45,6 +46,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 use function PHPUnit\Framework\assertCount;
+use function Tests\asSuperAdmin;
 
 // TODO: Write CreateKnowledgeBaseStatus tests
 //test('A successful action on the CreateKnowledgeBaseStatus page', function () {});
@@ -157,4 +159,13 @@ test('CreateKnowledgeBaseStatus allows reusing the name of a soft deleted status
         ->assertHasNoFormErrors();
 
     expect(KnowledgeBaseStatus::query()->where('name', 'Published')->count())->toBe(1);
+});
+
+it('links back to the statuses tab', function (): void {
+    asSuperAdmin();
+
+    $tabUrl = ManageKnowledgeBaseSettings::getUrl(['tab' => 'statuses']);
+
+    expect(KnowledgeBaseStatusResource::getUrl())->toBe($tabUrl)
+        ->and(array_key_first(Livewire::test(CreateKnowledgeBaseStatus::class)->instance()->getBreadcrumbs()))->toBe($tabUrl);
 });

@@ -40,6 +40,7 @@ use AidingApp\ServiceManagement\Models\AdvisorySeverity;
 use App\Concerns\PerformsFeatureChecks;
 use App\Enums\Feature;
 use App\Models\Authenticatable;
+use Filament\Support\Authorization\DenyResponse;
 use Illuminate\Auth\Access\Response;
 
 class AdvisorySeverityPolicy
@@ -90,7 +91,24 @@ class AdvisorySeverityPolicy
     public function delete(Authenticatable $authenticatable, AdvisorySeverity $advisorySeverity): Response
     {
         if ($advisorySeverity->advisories()->exists()) {
-            return Response::deny('The advisory severity cannot be deleted because it is associated with an advisory.');
+            return DenyResponse::make(
+                'advisory_severity_has_advisories',
+                message: function (int $failureCount, int $totalCount): string {
+                    if ($failureCount === 1 && $totalCount === 1) {
+                        return 'This advisory severity cannot be deleted because it is associated with an advisory.';
+                    }
+
+                    if ($failureCount === $totalCount) {
+                        return 'All of the selected advisory severities cannot be deleted because they are associated with advisories.';
+                    }
+
+                    if ($failureCount === 1) {
+                        return 'One of the selected advisory severities cannot be deleted because it is associated with an advisory.';
+                    }
+
+                    return "{$failureCount} of the selected advisory severities cannot be deleted because they are associated with advisories.";
+                },
+            );
         }
 
         return $authenticatable->canOrElse(

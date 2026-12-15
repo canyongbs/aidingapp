@@ -135,6 +135,14 @@ class KnowledgeBaseCategoryPolicy
         );
     }
 
+    public function reorder(Authenticatable $authenticatable): Response
+    {
+        return $authenticatable->canOrElse(
+            abilities: 'settings.*.update',
+            denyResponse: 'You do not have permissions to reorder knowledge base categories.'
+        );
+    }
+
     protected function requiredFeatures(): array
     {
         return [Feature::KnowledgeManagement];
