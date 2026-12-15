@@ -41,6 +41,7 @@ use AidingApp\Engagement\Jobs\DispatchUnmatchedInboundCommunicationsForEachTenan
 use AidingApp\Engagement\Jobs\GatherAndDispatchSesS3InboundEmails;
 use AidingApp\InAppCommunication\Jobs\DispatchPruneEphemeralMessagesForEachTenant;
 use AidingApp\IntegrationAwsSesEventHandling\Jobs\ConsumeSesEventsFromSqs;
+use AidingApp\KnowledgeBase\Jobs\DispatchExpireKnowledgeBaseArticlesForEachTenant;
 use AidingApp\KnowledgeBase\Jobs\DispatchKnowledgeBaseArticleChecksForEachTenant;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringFrequency;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringReportFrequency;
@@ -77,6 +78,7 @@ describe('schedule', function (): void {
         Queue::assertPushed(DispatchEndServiceRequestConversationsForEachTenant::class);
         Queue::assertPushed(DispatchPruneEphemeralMessagesForEachTenant::class);
         Queue::assertPushed(DispatchHealthChecksForEachTenant::class);
+        Queue::assertPushed(DispatchExpireKnowledgeBaseArticlesForEachTenant::class);
         Queue::assertPushed(DispatchPrepareKnowledgeBaseVectorStoreForEachTenant::class);
         Queue::assertPushed(DispatchServiceMonitoringForEachTenant::class, 5);
         Queue::assertPushed(DispatchClosedServiceRequestFeedbackRemindersForEachTenant::class);
@@ -129,6 +131,7 @@ describe('schedule', function (): void {
         Queue::assertPushed(DispatchEndServiceRequestConversationsForEachTenant::class);
         Queue::assertPushed(DispatchPruneEphemeralMessagesForEachTenant::class);
         Queue::assertPushed(DispatchHealthChecksForEachTenant::class);
+        Queue::assertPushed(DispatchExpireKnowledgeBaseArticlesForEachTenant::class);
 
         Queue::assertNotPushed(DispatchServiceMonitoringForEachTenant::class);
         Queue::assertNotPushed(DispatchPrepareKnowledgeBaseVectorStoreForEachTenant::class);
