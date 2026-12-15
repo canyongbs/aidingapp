@@ -87,6 +87,14 @@ class ContractTypePolicy
         );
     }
 
+    public function reorder(Authenticatable $authenticatable, ContractType $contractType): Response
+    {
+        return $authenticatable->canOrElse(
+            abilities: 'settings.*.update',
+            denyResponse: 'You do not have permission to reorder contract types.'
+        );
+    }
+
     public function delete(Authenticatable $authenticatable, ContractType $contractType): Response
     {
         return $authenticatable->canOrElse(
