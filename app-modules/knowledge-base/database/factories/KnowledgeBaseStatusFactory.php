@@ -50,4 +50,9 @@ class KnowledgeBaseStatusFactory extends Factory
             'name' => $this->faker->unique()->word(),
         ];
     }
+
+    public function systemProtected(): self
+    {
+        return $this->state(fn (): array => ['is_system_protected' => true]);
+    }
 }

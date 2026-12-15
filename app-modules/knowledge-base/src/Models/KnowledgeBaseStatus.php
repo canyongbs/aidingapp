@@ -63,6 +63,10 @@ class KnowledgeBaseStatus extends Model implements Auditable
         'name',
     ];
 
+    protected $casts = [
+        'is_system_protected' => 'boolean',
+    ];
+
     /**
      * @return HasMany<KnowledgeBaseItem, $this>
      */
