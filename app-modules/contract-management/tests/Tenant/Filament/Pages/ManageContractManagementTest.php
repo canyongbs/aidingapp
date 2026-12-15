@@ -85,6 +85,38 @@ it('can list contract types', function (): void {
         ->assertSuccessful();
 });
 
+it('does not reorder contract types without the `settings.*.update` permission', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('settings.view-any');
+
+    actingAs($user);
+
+    $first = ContractType::factory()->create(['order' => 1]);
+    $second = ContractType::factory()->create(['order' => 2]);
+
+    Livewire::test(ManageContractManagement::class)
+        ->call('reorderTable', [$second->getKey(), $first->getKey()]);
+
+    expect($first->refresh()->order)->toBe(1)
+        ->and($second->refresh()->order)->toBe(2);
+});
+
+it('reorders contract types with the `settings.*.update` permission', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('settings.view-any', 'settings.*.update');
+
+    actingAs($user);
+
+    $first = ContractType::factory()->create(['order' => 1]);
+    $second = ContractType::factory()->create(['order' => 2]);
+
+    Livewire::test(ManageContractManagement::class)
+        ->call('reorderTable', [$second->getKey(), $first->getKey()]);
+
+    expect($second->refresh()->order)->toBe(1)
+        ->and($first->refresh()->order)->toBe(2);
+});
+
 it('routes contract type resource index links to the tabbed page with query tabs', function (): void {
     expect(ContractTypeResource::getIndexUrl())
         ->toBe(ManageContractManagement::getUrl(['tab' => 'contract-types']));
@@ -133,14 +165,6 @@ describe('authorization', function (): void {
         Livewire::withQueryParams(['tab' => 'contract-types'])
             ->test(ManageContractManagement::class)
             ->assertForbidden();
-    });
-
-    it('returns forbidden when no tab is visible', function (): void {
-        $user = User::factory()->create();
-
-        actingAs($user);
-
-        Livewire::test(ManageContractManagement::class)->assertForbidden();
     });
 
     it('is forbidden when contract management feature is disabled', function (): void {

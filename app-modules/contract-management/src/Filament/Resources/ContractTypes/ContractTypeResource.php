@@ -36,6 +36,7 @@
 
 namespace AidingApp\ContractManagement\Filament\Resources\ContractTypes;
 
+use AidingApp\ContractManagement\Enums\ContractManagementTab;
 use AidingApp\ContractManagement\Filament\Pages\ManageContractManagement;
 use AidingApp\ContractManagement\Filament\Resources\ContractTypes\Pages\CreateContractType;
 use AidingApp\ContractManagement\Filament\Resources\ContractTypes\Pages\EditContractType;
@@ -59,6 +60,6 @@ class ContractTypeResource extends Resource
 
     public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
     {
-        return ManageContractManagement::getUrl(['tab' => 'contract-types'], $isAbsolute, $panel, $tenant);
+      return ManageContractManagement::getUrl(['tab' => ContractManagementTab::ContractTypes->value], $isAbsolute, $panel, $tenant);
     }
 }

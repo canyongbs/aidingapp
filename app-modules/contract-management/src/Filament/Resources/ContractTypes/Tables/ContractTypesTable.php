@@ -78,6 +78,6 @@ class ContractTypesTable
                 ]),
             ])
             ->defaultSort('order', 'ASC')
-            ->reorderable('order', fn (): bool => Auth::user()?->can('update', new ContractType()) ?? false);
+            ->reorderable('order', fn (): bool => Auth::user()?->can('reorder', new ContractType()) ?? false);
     }
 }

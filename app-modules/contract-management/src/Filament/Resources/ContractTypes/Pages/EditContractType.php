@@ -104,10 +104,6 @@ class EditContractType extends EditRecord
             ...(filled($breadcrumb = $this->getBreadcrumb()) ? [$breadcrumb] : []),
         ];
 
-        if (filled($cluster = static::getCluster())) {
-            return $cluster::unshiftClusterBreadcrumbs($breadcrumbs);
-        }
-
         return $breadcrumbs;
     }
 
