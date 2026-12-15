@@ -53,6 +53,7 @@
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
     const isPreview = inject('isPreview', false);
+    const previewProcessedFiles = new WeakSet();
 
     const serverOptions = computed(() => ({
         process: async (fieldName, file, metadata, load, error, progress, abort) => {
@@ -71,6 +72,7 @@
 
             // Previews have no signed-in contact to request an upload URL, so the file is kept in the browser.
             if (isPreview) {
+                previewProcessedFiles.add(file);
                 uploadedFiles.value.push({
                     originalFileName: file.name,
                     path: file.name,
@@ -158,6 +160,11 @@
     const handleFileAdd = (error, file) => {
         if (error) {
             console.error('Error adding file:', error);
+            return;
+        }
+
+        // A preview processes the file before `addfile` fires, so it is already listed but is not a duplicate.
+        if (previewProcessedFiles.has(file.file)) {
             return;
         }
 
