@@ -40,6 +40,7 @@ use AidingApp\KnowledgeBase\KnowledgeBasePlugin;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemConcern;
+use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -65,6 +66,7 @@ class KnowledgeBaseServiceProvider extends ServiceProvider
             'knowledge_base_category' => KnowledgeBaseCategory::class,
             'knowledge_base_status' => KnowledgeBaseStatus::class,
             'knowledge_base_item_concern' => KnowledgeBaseItemConcern::class,
+            'knowledge_base_item_note' => KnowledgeBaseItemNote::class,
         ]);
     }
 }
