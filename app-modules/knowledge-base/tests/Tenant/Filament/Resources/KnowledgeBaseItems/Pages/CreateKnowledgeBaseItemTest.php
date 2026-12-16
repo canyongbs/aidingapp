@@ -212,18 +212,35 @@ describe('expiration date', function (): void {
         expect(KnowledgeBaseItem::query()->sole()->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
     });
 
-    it('does not allow an expiration date in the past', function (): void {
+    it('does not allow an expiration date in the past', function (string $timezone): void {
         KnowledgeBaseArticleExpirationFeature::activate();
 
-        asSuperAdmin();
+        asSuperAdmin(User::factory()->create(['timezone' => $timezone]));
 
         Livewire::test(CreateKnowledgeBaseItem::class)
             ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
-                'expires_at' => now()->subHour()->startOfMinute()->toDateTimeString(),
+                'expires_at' => now($timezone)->subHour()->format('Y-m-d H:i'),
             ]))
             ->call('create')
             ->assertHasFormErrors(['expires_at' => 'after_or_equal']);
 
         expect(KnowledgeBaseItem::query()->count())->toBe(0);
-    });
+    })->with(['UTC', 'Asia/Kolkata', 'America/New_York']);
+
+    it('allows an expiration date in the future in the user\'s timezone', function (string $timezone): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin(User::factory()->create(['timezone' => $timezone]));
+
+        $expiresAt = now($timezone)->addHour()->startOfMinute();
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => $expiresAt->format('Y-m-d H:i'),
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        expect(KnowledgeBaseItem::query()->sole()->expires_at->equalTo($expiresAt))->toBeTrue();
+    })->with(['Asia/Kolkata', 'America/New_York']);
 });
