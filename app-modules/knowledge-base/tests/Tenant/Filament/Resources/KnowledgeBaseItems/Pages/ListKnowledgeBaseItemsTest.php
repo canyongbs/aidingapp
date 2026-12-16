@@ -829,7 +829,7 @@ test('an authorised user can duplicate a knowledge base article', function (): v
 
     asSuperAdmin();
 
-    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => now()->addWeek()]);
     $tags = Tag::factory()->count(3)->forClass(new KnowledgeBaseItem())->create();
     $knowledgeBaseItem->tags()->attach($tags);
 
@@ -864,6 +864,7 @@ test('an authorised user can duplicate a knowledge base article', function (): v
     expect($replicatedKnowledgeBaseItem->status_id)->toBe($knowledgeBaseItem->status_id);
     expect($replicatedKnowledgeBaseItem->category_id)->toBe($knowledgeBaseItem->category_id);
     expect($replicatedKnowledgeBaseItem->tags->pluck('id'))->toEqual($knowledgeBaseItem->tags->pluck('id'));
+    expect($replicatedKnowledgeBaseItem->expires_at)->toBeNull();
 });
 
 test('duplicating a knowledge base article is gated by the knowledge_base_item.create ability', function (): void {

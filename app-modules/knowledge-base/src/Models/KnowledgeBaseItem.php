@@ -96,6 +96,7 @@ class KnowledgeBaseItem extends Model implements AiFile, Auditable, HasMedia, Ha
         'broken_links' => 'array',
         'are_broken_images_detected' => 'boolean',
         'broken_images' => 'array',
+        'expires_at' => 'datetime',
     ];
 
     protected $fillable = [
@@ -111,6 +112,7 @@ class KnowledgeBaseItem extends Model implements AiFile, Auditable, HasMedia, Ha
         'broken_links',
         'are_broken_images_detected',
         'broken_images',
+        'expires_at',
     ];
 
     /**

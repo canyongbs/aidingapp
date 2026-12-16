@@ -41,6 +41,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\ViewKnow
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemConcern;
 use AidingApp\Portal\Models\KnowledgeBaseArticleVote;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Livewire\Livewire;
@@ -334,4 +335,30 @@ test('Health tab no_broken_images shows correct state', function (): void {
 
     Livewire::test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
         ->assertSchemaComponentStateSet('health.no_broken_images', true, 'infolist');
+});
+
+describe('expiration date', function (): void {
+    it('hides the expiration date while the feature is inactive', function (): void {
+        KnowledgeBaseArticleExpirationFeature::deactivate();
+
+        asSuperAdmin();
+
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => now()->addWeek()]);
+
+        Livewire::test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->assertSchemaComponentHidden('properties.expires_at', 'infolist');
+    });
+
+    it('displays the expiration date', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $expiresAt = now()->addWeek()->startOfMinute();
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);
+
+        Livewire::test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->assertSchemaComponentVisible('properties.expires_at', 'infolist')
+            ->assertSchemaComponentStateSet('properties.expires_at', $expiresAt, 'infolist');
+    });
 });
