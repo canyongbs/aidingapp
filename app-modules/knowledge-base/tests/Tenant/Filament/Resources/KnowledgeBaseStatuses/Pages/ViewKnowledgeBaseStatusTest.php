@@ -110,11 +110,10 @@ it('displays the edit action and not the lock icon when the status is not system
 
     asSuperAdmin();
 
-    Livewire::test(ViewKnowledgeBaseStatus::class, [
-        'record' => $knowledgeBaseStatus->getRouteKey(),
-    ])
-        ->assertDontSeeHtml('data-identifier="knowledge_base_status_system_protected"') // @phpstan-ignore Common.noAssertSee
-        ->assertActionVisible('edit');
+    $component = Livewire::test(ViewKnowledgeBaseStatus::class, ['record' => $knowledgeBaseStatus->getRouteKey()]);
+
+    $component->assertDontSeeHtml('data-identifier="knowledge_base_status_system_protected"'); // @phpstan-ignore Common.noAssertSee
+    $component->assertActionVisible('edit');
 });
 
 it('displays the lock icon rather than the edit action when the status is system protected', function (): void {
@@ -122,9 +121,8 @@ it('displays the lock icon rather than the edit action when the status is system
 
     asSuperAdmin();
 
-    Livewire::test(ViewKnowledgeBaseStatus::class, [
-        'record' => $knowledgeBaseStatus->getRouteKey(),
-    ])
-        ->assertSeeHtml('data-identifier="knowledge_base_status_system_protected"') // @phpstan-ignore Common.noAssertSee
-        ->assertActionHidden('edit');
+    $component = Livewire::test(ViewKnowledgeBaseStatus::class, ['record' => $knowledgeBaseStatus->getRouteKey()]);
+
+    $component->assertSeeHtml('data-identifier="knowledge_base_status_system_protected"'); // @phpstan-ignore Common.noAssertSee
+    $component->assertActionHidden('edit');
 });
