@@ -47,6 +47,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class UpdateOrganizationController
 {
     /**
+     * Update an organization. A domain already held by another organization, archived or not, is moved to this organization.
+     *
      * @response OrganizationResource
      */
     #[Group('Organizations')]

@@ -40,7 +40,6 @@ use AidingApp\Contact\Models\Organization;
 use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Models\OrganizationType;
 use AidingApp\Contact\Rules\OrganizationNameNotArchived;
-use AidingApp\Contact\Rules\UniqueOrganizationDomain;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -85,7 +84,7 @@ class CreateOrganizationRequest extends FormRequest
             'facebook_url' => ['nullable', 'string', 'url', 'max:255'],
             'twitter_url' => ['nullable', 'string', 'url', 'max:255'],
             'domains' => ['nullable', 'array'],
-            'domains.*' => ['required', 'string', 'max:255', 'regex:' . Organization::DOMAIN_PATTERN, 'distinct', new UniqueOrganizationDomain()],
+            'domains.*' => ['required', 'string', 'max:255', 'regex:' . Organization::DOMAIN_PATTERN, 'distinct'],
             'is_contact_generation_enabled' => ['sometimes', 'boolean'],
         ];
     }

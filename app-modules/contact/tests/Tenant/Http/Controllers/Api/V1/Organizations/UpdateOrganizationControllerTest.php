@@ -248,15 +248,17 @@ it('requires a name that is not used by another organization', function () use (
         ->assertJsonValidationErrors(['name']);
 });
 
-it('requires domains that are not used by another organization', function () use ($actingAsOrganizationUpdater): void {
+it('moves a domain held by another organization to the updated organization', function () use ($actingAsOrganizationUpdater): void {
     $actingAsOrganizationUpdater();
 
-    Organization::factory()->create(['domains' => [['domain' => 'taken.test']]]);
+    $holder = Organization::factory()->create(['domains' => [['domain' => 'Shared.edu']]]);
     $organization = Organization::factory()->create();
 
-    patchJson(route('api.v1.organizations.update', ['organization' => $organization], false), ['domains' => ['taken.test']])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['domains.0']);
+    patchJson(route('api.v1.organizations.update', ['organization' => $organization], false), ['domains' => ['shared.edu']])
+        ->assertOk()
+        ->assertJsonPath('data.domains', ['shared.edu']);
+
+    expect($holder->refresh()->domains)->toBeNull();
 });
 
 it('returns not found for a soft deleted organization', function () use ($actingAsOrganizationUpdater): void {
@@ -272,17 +274,6 @@ it('returns not found for a soft deleted organization', function () use ($acting
 it('can build its validation rules without a bound route, as the API documentation generator does', function (): void {
     expect((new UpdateOrganizationRequest())->rules())
         ->toHaveKeys(['name', 'domains', 'domains.*']);
-});
-
-it('requires domains that differ from those of another organization only by case', function () use ($actingAsOrganizationUpdater): void {
-    $actingAsOrganizationUpdater();
-
-    Organization::factory()->create(['domains' => [['domain' => 'Shared.edu']]]);
-    $organization = Organization::factory()->create();
-
-    patchJson(route('api.v1.organizations.update', ['organization' => $organization], false), ['domains' => ['shared.edu']])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['domains.0']);
 });
 
 it('allows an organization to resubmit its own domains in a different case', function () use ($actingAsOrganizationUpdater): void {

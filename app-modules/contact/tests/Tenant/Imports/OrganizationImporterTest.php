@@ -41,7 +41,6 @@ use AidingApp\Contact\Models\OrganizationIndustry;
 use AidingApp\Contact\Models\OrganizationType;
 use AidingApp\Contact\Support\OrganizationDomainsLock;
 use App\Models\Import;
-use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -221,44 +220,20 @@ it('fails the row when the same domain is listed more than once in one row', fun
     ]);
 })->throws(ValidationException::class);
 
-it('rejects a domain already used by another organization', function () use ($runOrganizationImport): void {
-    Organization::factory()->create([
+it('moves a domain held by another organization to the imported organization', function () use ($runOrganizationImport): void {
+    $holder = Organization::factory()->create([
         'name' => 'Existing College',
-        'domains' => [['domain' => 'shared.edu']],
+        'domains' => [['domain' => 'Shared.edu'], ['domain' => 'kept.edu']],
     ]);
 
     $runOrganizationImport([
         'name' => 'New College',
-        'domains' => 'shared.edu',
-    ]);
-})->throws(RowImportFailedException::class);
-
-it('rejects a domain already used by another organization case-insensitively', function () use ($runOrganizationImport): void {
-    Organization::factory()->create([
-        'name' => 'Existing College',
-        'domains' => [['domain' => 'Shared.edu']],
+        'domains' => 'www.shared.edu',
     ]);
 
-    $runOrganizationImport([
-        'name' => 'New College',
-        'domains' => 'shared.edu',
-    ]);
-})->throws(RowImportFailedException::class);
-
-it('rejects a domain that differs from one used by another organization only by www', function (string $storedDomain, string $importedDomain) use ($runOrganizationImport): void {
-    Organization::factory()->create([
-        'name' => 'Existing College',
-        'domains' => [['domain' => $storedDomain]],
-    ]);
-
-    $runOrganizationImport([
-        'name' => 'New College',
-        'domains' => $importedDomain,
-    ]);
-})->with([
-    'www added' => ['shared.edu', 'www.shared.edu'],
-    'www removed' => ['www.Shared.edu', 'shared.edu'],
-])->throws(RowImportFailedException::class, 'is already in use by another organization');
+    expect(Organization::query()->where('name', 'New College')->firstOrFail()->domains)->toBe([['domain' => 'www.shared.edu']])
+        ->and($holder->refresh()->domains)->toBe([['domain' => 'kept.edu']]);
+});
 
 it('allows an organization to keep its own domain when it is reimported with www', function () use ($runOrganizationImport): void {
     $organization = Organization::factory()->create([
@@ -307,20 +282,23 @@ it('leaves existing domains unchanged when the domains column is blank', functio
         ->and($organization->city)->toBe('New City');
 });
 
-it('rejects a domain imported for a different organization earlier in the same import', function () use ($runOrganizationImport): void {
+it('gives a domain listed on several rows of the same import to the organization on the last row', function () use ($runOrganizationImport): void {
     $import = new Import();
     $import->id = (string) Str::uuid();
 
     $runOrganizationImport([
         'name' => 'Existing College',
-        'domains' => 'shared.edu',
+        'domains' => 'shared.edu|kept.edu',
     ], $import);
 
     $runOrganizationImport([
         'name' => 'New College',
         'domains' => 'www.Shared.edu',
     ], $import);
-})->throws(RowImportFailedException::class, 'is already in use by another organization');
+
+    expect(Organization::query()->where('name', 'Existing College')->firstOrFail()->domains)->toBe([['domain' => 'kept.edu']])
+        ->and(Organization::query()->where('name', 'New College')->firstOrFail()->domains)->toBe([['domain' => 'www.shared.edu']]);
+});
 
 it('allows an organization listed more than once in the same import to keep its domains', function () use ($runOrganizationImport): void {
     $import = new Import();
@@ -341,7 +319,7 @@ it('allows an organization listed more than once in the same import to keep its 
 });
 
 it('takes the organization domains lock when the domains column is mapped', function () use ($runOrganizationImport): void {
-    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->once();
+    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->twice();
 
     $runOrganizationImport([
         'name' => 'New College',
