@@ -1,0 +1,36 @@
+info:
+  name: Update Group
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/groups/:group"
+  params:
+    - name: group
+      value: "{{groupId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "description": "Updated from the Aiding App Bruno collection."
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Partially updates a group: only the attributes included in the body are changed. Accepts the same attributes as **Create Group**.
+
+  Uses the `groupId` runtime variable, which **Create Group** sets automatically. You can also replace the `group` path parameter with any group ID from **List Groups**.

@@ -1,0 +1,34 @@
+info:
+  name: Delete Group
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/groups/:group"
+  params:
+    - name: group
+      value: "{{groupId}}"
+      type: path
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 204) {
+          bru.setVar('groupId', null);
+          bru.setVar('groupName', null);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Deletes the group. Returns `204 No Content`.
+
+  Uses the `groupId` runtime variable, which **Create Group** sets automatically. You can also replace the `group` path parameter with any group ID from **List Groups**.

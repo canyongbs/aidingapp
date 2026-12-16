@@ -1,0 +1,51 @@
+info:
+  name: Create Group
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/groups"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bruno Example Group {{groupSuffix}}",
+        "description": "Created from the Aiding App Bruno collection."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Clear the previous run's record so a failed create doesn't leave later requests acting on it.
+        bru.setVar('groupId', null);
+        bru.setVar('groupName', null);
+
+        // Group names must be unique, so each run uses a fresh suffix.
+        bru.setVar('groupSuffix', Date.now().toString());
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          const group = res.getBody().data;
+
+          bru.setVar('groupId', group.id);
+          bru.setVar('groupName', group.name);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Creates a group and stores its `id` and `name` in the `groupId` and `groupName` runtime variables.
+
+  - `name` is required and must be unique among groups, ignoring case.
+  - `description` is optional.
