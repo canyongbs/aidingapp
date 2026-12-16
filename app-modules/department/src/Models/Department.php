@@ -40,12 +40,14 @@ use AidingApp\Department\Database\Factories\DepartmentFactory;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectAuditorDepartment;
 use AidingApp\Project\Models\ProjectManagerDepartment;
+use AidingApp\ServiceManagement\Models\Advisory;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringTarget;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringTargetDepartment;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeDepartmentAuditor;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeDepartmentManager;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +71,18 @@ class Department extends Model
         'description',
     ];
 
+    public function isInUse(): bool
+    {
+        return static::query()
+            ->whereKey($this->getKey())
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereHas('users', fn (Builder $query): Builder => $query->withTrashed())
+                    ->orWhereHas('assignedAdvisories', fn (Builder $query): Builder => $query->withTrashed());
+            })
+            ->exists();
+    }
+
     public function getTable(): string
     {
         return 'departments';
@@ -80,6 +94,14 @@ class Department extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'department_id');
+    }
+
+    /**
+     * @return HasMany<Advisory, $this>
+     */
+    public function assignedAdvisories(): HasMany
+    {
+        return $this->hasMany(Advisory::class, 'assigned_department_id');
     }
 
     /**

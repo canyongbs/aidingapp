@@ -1,0 +1,11 @@
+info:
+  name: Users
+  type: folder
+  seq: 7
+
+request:
+  auth: inherit
+
+docs:
+  content: Programmatic user-management endpoints. **Create User** sets `userId` for View, Update, and Delete. These endpoints use the **User** permissions (`user.*`).
+  type: text/markdown

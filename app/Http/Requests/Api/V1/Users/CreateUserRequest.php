@@ -41,7 +41,6 @@ use AidingApp\Department\Models\Department;
 use App\Models\Authenticatable;
 use App\Models\User;
 use App\Rules\EmailNotInUseOrSoftDeleted;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -114,7 +113,7 @@ class CreateUserRequest extends FormRequest
         }
 
         $this->resolvedDepartment = Department::query()
-            ->where(new Expression('lower(name)'), 'like', '%' . Str::lower($departmentName) . '%')
+            ->where('name', $departmentName)
             ->first();
 
         if (! $this->resolvedDepartment) {

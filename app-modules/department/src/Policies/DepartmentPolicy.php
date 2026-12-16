@@ -38,6 +38,7 @@ namespace AidingApp\Department\Policies;
 
 use AidingApp\Department\Models\Department;
 use App\Models\Authenticatable;
+use Filament\Support\Authorization\DenyResponse;
 use Illuminate\Auth\Access\Response;
 
 class DepartmentPolicy
@@ -76,6 +77,27 @@ class DepartmentPolicy
 
     public function delete(Authenticatable $authenticatable, Department $department): Response
     {
+        if ($department->isInUse()) {
+            return DenyResponse::make(
+                'department_in_use',
+                message: function (int $failureCount, int $totalCount): string {
+                    if ($failureCount === 1 && $totalCount === 1) {
+                        return 'This department cannot be deleted because it is associated with users or advisories.';
+                    }
+
+                    if ($failureCount === $totalCount) {
+                        return 'All of the selected departments cannot be deleted because they are associated with users or advisories.';
+                    }
+
+                    if ($failureCount === 1) {
+                        return 'One of the selected departments cannot be deleted because it is associated with users or advisories.';
+                    }
+
+                    return "{$failureCount} of the selected departments cannot be deleted because they are associated with users or advisories.";
+                },
+            )->withStatus(409);
+        }
+
         return $authenticatable->canOrElse(
             abilities: 'department.*.delete',
             denyResponse: 'You do not have permission to delete this department.'
