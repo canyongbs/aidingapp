@@ -244,7 +244,7 @@ class ServiceRequestTypeTemplates extends SettingsPage
     }
 
     /**
-     * @return array<string, array<string, array{subject: mixed, body: mixed}>>
+     * @return array<string, array<string, array<string, array{subject: mixed, body: mixed}>>>
      */
     protected function getServiceRequestCustomEmailTemplate(): array
     {
