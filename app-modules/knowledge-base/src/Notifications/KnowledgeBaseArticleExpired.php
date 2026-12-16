@@ -41,14 +41,10 @@ use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Filament\Notifications\Notification as FilamentNotification;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class KnowledgeBaseArticleExpired extends Notification implements ShouldQueue
+class KnowledgeBaseArticleExpired extends Notification
 {
-    use Queueable;
-
     public function __construct(
         public KnowledgeBaseItem $knowledgeBaseItem,
         public CarbonInterface $expiresAt,

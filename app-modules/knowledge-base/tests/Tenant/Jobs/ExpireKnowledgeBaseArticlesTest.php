@@ -41,6 +41,8 @@ use AidingApp\KnowledgeBase\Notifications\KnowledgeBaseArticleExpired;
 use AidingApp\KnowledgeBase\Support\ExpiredKnowledgeBaseStatus;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Models\User;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 
@@ -223,6 +225,51 @@ it('reports a failure for one article and still expires the others', function ()
     expect($failingArticle->refresh()->public)->toBeTrue()
         ->and($article->refresh()->public)->toBeFalse()
         ->and($article->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey());
+});
+
+it('stores the database notification for each manager when the article expires', function (): void {
+    $manager = User::factory()->create();
+    $article = KnowledgeBaseItem::factory()
+        ->hasAttached($manager, relationship: 'managers')
+        ->create(['public' => true, 'expires_at' => now()->subMinute()]);
+
+    expect($manager->notifications()->count())->toBe(0);
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    expect($manager->notifications()->where('type', KnowledgeBaseArticleExpired::class)->count())->toBe(1)
+        ->and($article->refresh()->public)->toBeFalse();
+});
+
+it('leaves the article unchanged and retries it when the notification cannot be delivered', function (): void {
+    $manager = User::factory()->create();
+    $article = KnowledgeBaseItem::factory()
+        ->hasAttached($manager, relationship: 'managers')
+        ->create(['public' => true, 'expires_at' => now()->subMinute()]);
+    $originalStatusId = $article->status_id;
+
+    $exception = new RuntimeException('Unable to deliver the notification.');
+
+    Event::listen(NotificationSending::class, function () use ($exception): void {
+        throw $exception;
+    });
+
+    Exceptions::fake();
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    Exceptions::assertReported(fn (RuntimeException $reported): bool => $reported === $exception);
+
+    expect($article->refresh()->status_id)->toBe($originalStatusId)
+        ->and($article->public)->toBeTrue()
+        ->and($manager->notifications()->count())->toBe(0);
+
+    Event::forget(NotificationSending::class);
+
+    (new ExpireKnowledgeBaseArticles())->handle();
+
+    expect($article->refresh()->public)->toBeFalse()
+        ->and($manager->notifications()->count())->toBe(1);
 });
 
 it('does nothing while the feature is inactive', function (): void {
