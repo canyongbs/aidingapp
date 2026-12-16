@@ -37,8 +37,8 @@
 use AidingApp\KnowledgeBase\Jobs\ExpireKnowledgeBaseArticles;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use AidingApp\KnowledgeBase\Models\Scopes\ExpiredStatusScope;
 use AidingApp\KnowledgeBase\Notifications\KnowledgeBaseArticleExpired;
-use AidingApp\KnowledgeBase\Support\ExpiredKnowledgeBaseStatus;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Models\User;
 use Illuminate\Notifications\Events\NotificationSending;
@@ -46,14 +46,16 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 
-it('expires an article whose expiration date has passed and notifies its managers', function (): void {
+$findExpiredStatus = fn (): KnowledgeBaseStatus => KnowledgeBaseStatus::query()->tap(new ExpiredStatusScope())->firstOrFail();
+
+it('expires an article whose expiration date has passed and notifies its managers', function () use ($findExpiredStatus): void {
     $managers = User::factory()->count(2)->create();
     $expiresAt = now()->subMinute()->startOfSecond();
     $article = KnowledgeBaseItem::factory()
         ->hasAttached($managers, relationship: 'managers')
         ->create(['public' => true, 'expires_at' => $expiresAt]);
 
-    $expiredStatus = ExpiredKnowledgeBaseStatus::get();
+    $expiredStatus = $findExpiredStatus();
 
     expect($article->status_id)->not->toBe($expiredStatus->getKey())
         ->and($article->public)->toBeTrue();
@@ -76,7 +78,7 @@ it('expires an article whose expiration date has passed and notifies its manager
     );
 });
 
-it('expires an article that has no managers without sending a notification', function (): void {
+it('expires an article that has no managers without sending a notification', function () use ($findExpiredStatus): void {
     $article = KnowledgeBaseItem::factory()->create(['public' => true, 'expires_at' => now()->subMinute()]);
 
     Notification::fake();
@@ -84,7 +86,7 @@ it('expires an article that has no managers without sending a notification', fun
     (new ExpireKnowledgeBaseArticles())->handle();
 
     expect($article->refresh()->public)->toBeFalse()
-        ->and($article->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey());
+        ->and($article->status_id)->toBe($findExpiredStatus()->getKey());
 
     Notification::assertNothingSent();
 });
@@ -127,10 +129,10 @@ it('does not expire a deleted article', function (): void {
     Notification::assertNothingSent();
 });
 
-it('does not notify again for an article that is already expired and internal', function (): void {
+it('does not notify again for an article that is already expired and internal', function () use ($findExpiredStatus): void {
     $manager = User::factory()->create();
     $article = KnowledgeBaseItem::factory()
-        ->for(ExpiredKnowledgeBaseStatus::get(), 'status')
+        ->for($findExpiredStatus(), 'status')
         ->hasAttached($manager, relationship: 'managers')
         ->create(['public' => false, 'expires_at' => now()->subDay()]);
 
@@ -145,7 +147,7 @@ it('does not notify again for an article that is already expired and internal', 
     Notification::assertNothingSent();
 });
 
-it('expires an article again when it is reactivated without changing its past expiration date', function (): void {
+it('expires an article again when it is reactivated without changing its past expiration date', function () use ($findExpiredStatus): void {
     $manager = User::factory()->create();
     $article = KnowledgeBaseItem::factory()
         ->hasAttached($manager, relationship: 'managers')
@@ -155,7 +157,7 @@ it('expires an article again when it is reactivated without changing its past ex
 
     (new ExpireKnowledgeBaseArticles())->handle();
 
-    expect($article->refresh()->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey())
+    expect($article->refresh()->status_id)->toBe($findExpiredStatus()->getKey())
         ->and($article->public)->toBeFalse();
 
     $article->status()->associate(KnowledgeBaseStatus::factory()->create());
@@ -164,13 +166,13 @@ it('expires an article again when it is reactivated without changing its past ex
 
     (new ExpireKnowledgeBaseArticles())->handle();
 
-    expect($article->refresh()->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey())
+    expect($article->refresh()->status_id)->toBe($findExpiredStatus()->getKey())
         ->and($article->public)->toBeFalse();
 
     Notification::assertSentToTimes($manager, KnowledgeBaseArticleExpired::class, 2);
 });
 
-it('expires an article that has no status', function (): void {
+it('expires an article that has no status', function () use ($findExpiredStatus): void {
     $manager = User::factory()->create();
     $article = KnowledgeBaseItem::factory()
         ->hasAttached($manager, relationship: 'managers')
@@ -180,16 +182,16 @@ it('expires an article that has no status', function (): void {
 
     (new ExpireKnowledgeBaseArticles())->handle();
 
-    expect($article->refresh()->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey())
+    expect($article->refresh()->status_id)->toBe($findExpiredStatus()->getKey())
         ->and($article->public)->toBeFalse();
 
     Notification::assertSentToTimes($manager, KnowledgeBaseArticleExpired::class, 1);
 });
 
-it('makes an article internal when it already has the expired status but is still public', function (): void {
+it('makes an article internal when it already has the expired status but is still public', function () use ($findExpiredStatus): void {
     $manager = User::factory()->create();
     $article = KnowledgeBaseItem::factory()
-        ->for(ExpiredKnowledgeBaseStatus::get(), 'status')
+        ->for($findExpiredStatus(), 'status')
         ->hasAttached($manager, relationship: 'managers')
         ->create(['public' => true, 'expires_at' => now()->subMinute()]);
 
@@ -198,12 +200,12 @@ it('makes an article internal when it already has the expired status but is stil
     (new ExpireKnowledgeBaseArticles())->handle();
 
     expect($article->refresh()->public)->toBeFalse()
-        ->and($article->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey());
+        ->and($article->status_id)->toBe($findExpiredStatus()->getKey());
 
     Notification::assertSentToTimes($manager, KnowledgeBaseArticleExpired::class, 1);
 });
 
-it('reports a failure for one article and still expires the others', function (): void {
+it('reports a failure for one article and still expires the others', function () use ($findExpiredStatus): void {
     $failingArticle = KnowledgeBaseItem::factory()->create(['public' => true, 'expires_at' => now()->subMinutes(2)]);
     $article = KnowledgeBaseItem::factory()->create(['public' => true, 'expires_at' => now()->subMinute()]);
 
@@ -224,7 +226,7 @@ it('reports a failure for one article and still expires the others', function ()
 
     expect($failingArticle->refresh()->public)->toBeTrue()
         ->and($article->refresh()->public)->toBeFalse()
-        ->and($article->status_id)->toBe(ExpiredKnowledgeBaseStatus::get()->getKey());
+        ->and($article->status_id)->toBe($findExpiredStatus()->getKey());
 });
 
 it('stores the database notification for each manager when the article expires', function (): void {

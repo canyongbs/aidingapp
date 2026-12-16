@@ -38,8 +38,8 @@ namespace AidingApp\KnowledgeBase\Jobs;
 
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use AidingApp\KnowledgeBase\Models\Scopes\ExpiredStatusScope;
 use AidingApp\KnowledgeBase\Notifications\KnowledgeBaseArticleExpired;
-use AidingApp\KnowledgeBase\Support\ExpiredKnowledgeBaseStatus;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Models\Tenant;
 use Illuminate\Bus\Queueable;
@@ -66,7 +66,7 @@ class ExpireKnowledgeBaseArticles implements ShouldQueue
             return;
         }
 
-        $expiredStatus = ExpiredKnowledgeBaseStatus::get();
+        $expiredStatus = KnowledgeBaseStatus::query()->tap(new ExpiredStatusScope())->firstOrFail();
 
         KnowledgeBaseItem::query()
             ->tap(fn (Builder $query) => $this->whereDueToExpire($query, $expiredStatus))
