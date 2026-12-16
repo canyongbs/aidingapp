@@ -1,0 +1,50 @@
+info:
+  name: Create Department
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/departments"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Engineering {{departmentSuffix}}",
+        "description": "Builds and supports product capabilities"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Clear previous run state.
+        bru.setVar('departmentId', null);
+
+        // Department names must be unique.
+        const suffix = Date.now().toString();
+        bru.setVar('departmentSuffix', suffix);
+
+        const body = req.getBody();
+        body.name = `Engineering ${suffix}`;
+        req.setBody(body);
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar('departmentId', res.getBody().data.id);
+          bru.setVar('departmentName', res.getBody().data.name);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Creates a department and stores `departmentId` / `departmentName` runtime variables for the other requests in this folder.
