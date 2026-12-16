@@ -1,0 +1,49 @@
+info:
+  name: Update User
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/users/:user"
+  params:
+    - name: user
+      value: "{{userId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "job_title": "Senior Analyst",
+        "department": "{{departmentName}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Keep department optional when the variable is not configured.
+        if (!bru.getVar('departmentName') && req.getBody().department !== null) {
+          const body = req.getBody();
+
+          delete body.department;
+          req.setBody(body);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Partially updates a user: only the attributes sent are changed.
+
+  - Supports assigning a department by name (`department`).
+  - Send `"department": null` to unassign the department.
+  - Uses the same field set as **Create User** except role syncing (managed by the separate roles sync endpoint).

@@ -274,6 +274,23 @@ it('resolves department case-insensitively for multibyte characters', function (
     'multibyte uppercase' => ["\u{00E9}ducation", "\u{00C9}DUCATION"],
 ]);
 
+it('does not resolve department by partial name', function (): void {
+    Department::factory()->create(['name' => 'Accounting']);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('user.create');
+    actingAsApiUser($user);
+
+    postJson(route('api.v1.users.store', absolute: false), [
+        'first_name' => 'Partial',
+        'last_name' => 'Department',
+        'email' => 'partial.department@example.com',
+        'is_external' => false,
+        'department' => 'Acc',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['department']);
+});
+
 it('resolves role names case-insensitively', function (string $roleName, string $input): void {
     $role = Role::factory()->create(['name' => $roleName, 'guard_name' => 'web']);
 
