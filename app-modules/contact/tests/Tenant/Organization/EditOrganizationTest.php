@@ -253,11 +253,12 @@ it('asks again with the current domains when they changed before the move was co
         ->callMountedAction()
         ->assertActionMounted(TestAction::make('confirmDomainTransfer')->arguments(['conflicts' => [
             ['domain' => 'shared.edu', 'organization_id' => $newHolder->getKey(), 'organization_name' => 'Second College', 'is_archived' => false],
-        ]]))
-        // @phpstan-ignore Common.noAssertSee
-        ->assertSeeHtml('<span>Second College</span>')
-        // @phpstan-ignore Common.noAssertSee
-        ->assertDontSeeHtml('<span>First College</span>');
+        ]]));
+
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertSeeHtml('<span>Second College</span>');
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertDontSeeHtml('<span>First College</span>');
 
     expect($organization->refresh()->domains)->toBe([['domain' => 'mine.edu']])
         ->and($newHolder->refresh()->domains)->toBe([['domain' => 'shared.edu']]);
@@ -356,14 +357,17 @@ it('shows which other organization currently holds a domain', function (): void 
 
     actingAs($user);
 
-    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
-        // @phpstan-ignore Common.noAssertSee
-        ->assertDontSee('Currently assigned to')
-        ->fillForm(['domains' => [['domain' => 'mine.edu'], ['domain' => 'shared.edu']]])
-        // @phpstan-ignore Common.noAssertSee
-        ->assertSee('Currently assigned to Holder College')
-        // @phpstan-ignore Common.noAssertSee
-        ->assertDontSee('Currently assigned to Edited College');
+    $component = Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()]);
+
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertDontSee('Currently assigned to');
+
+    $component->fillForm(['domains' => [['domain' => 'mine.edu'], ['domain' => 'shared.edu']]]);
+
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertSee('Currently assigned to Holder College');
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertDontSee('Currently assigned to Edited College');
 
     $undoRepeaterFake();
 });

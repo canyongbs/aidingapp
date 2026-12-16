@@ -331,11 +331,12 @@ it('asks again with the current domains when they changed before the move was co
         ->callMountedAction()
         ->assertActionMounted(TestAction::make('confirmDomainTransfer')->arguments(['conflicts' => [
             ['domain' => 'shared.edu', 'organization_id' => $newHolder->getKey(), 'organization_name' => 'Second College', 'is_archived' => false],
-        ]]))
-        // @phpstan-ignore Common.noAssertSee
-        ->assertSeeHtml('<span>Second College</span>')
-        // @phpstan-ignore Common.noAssertSee
-        ->assertDontSeeHtml('<span>First College</span>');
+        ]]));
+
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertSeeHtml('<span>Second College</span>');
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertDontSeeHtml('<span>First College</span>');
 
     assertDatabaseMissing(Organization::class, ['name' => 'New College']);
 
@@ -402,11 +403,10 @@ it('looks up the holders of all the domains together when showing the helper tex
     expect($lookedUpDomainCounts)->not->toBeEmpty()
         ->and($lookedUpDomainCounts->every(fn (int $count): bool => $count > 1))->toBeTrue();
 
-    $component
-        // @phpstan-ignore Common.noAssertSee
-        ->assertSee('Currently assigned to First College')
-        // @phpstan-ignore Common.noAssertSee
-        ->assertSee('Currently assigned to Second College (Archived)');
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertSee('Currently assigned to First College');
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertSee('Currently assigned to Second College (Archived)');
 
     $undoRepeaterFake();
 });
@@ -422,10 +422,11 @@ it('shows which organization currently holds a domain', function (): void {
 
     actingAs($user);
 
-    Livewire::test(CreateOrganization::class)
-        ->fillForm(['domains' => [['domain' => 'shared.edu']]])
-        // @phpstan-ignore Common.noAssertSee
-        ->assertSee('Currently assigned to Archived College (Archived)');
+    $component = Livewire::test(CreateOrganization::class)
+        ->fillForm(['domains' => [['domain' => 'shared.edu']]]);
+
+    // @phpstan-ignore Common.noAssertSee
+    $component->assertSee('Currently assigned to Archived College (Archived)');
 
     $undoRepeaterFake();
 });
