@@ -57,8 +57,9 @@ class KnowledgeBaseItemExpiresAtDateTimePicker
                     return null;
                 }
 
-                // Filament checks the limit against the wall-clock time entered in the picker's timezone, so the limit must be the current time in that timezone.
-                return now($component->getTimezone())->shiftTimezone(config('app.timezone'));
+                // Filament checks the limit against the wall-clock time entered in the picker's timezone, and rounds it down to the start of the minute.
+                // Rounding up to the next minute stops a time earlier in the current minute from passing.
+                return now($component->getTimezone())->ceilMinute()->shiftTimezone(config('app.timezone'));
             })
             ->validationMessages([
                 'after_or_equal' => 'The expiration date must be in the future.',

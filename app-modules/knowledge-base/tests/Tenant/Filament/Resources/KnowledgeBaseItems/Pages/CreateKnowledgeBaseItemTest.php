@@ -48,6 +48,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\travelTo;
 use function Tests\asSuperAdmin;
 
 // TODO: Write CreateKnowledgeBaseItem tests
@@ -204,6 +205,40 @@ describe('expiration date', function (): void {
 
         expect(KnowledgeBaseItem::query()->count())->toBe(0);
     })->with(['UTC', 'Asia/Kolkata', 'America/New_York']);
+
+    it('does not allow an expiration time earlier in the current minute', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin(User::factory()->create(['timezone' => 'UTC']));
+
+        travelTo(now()->setTime(14, 30, 45));
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => now()->format('Y-m-d 14:30'),
+            ]))
+            ->call('create')
+            ->assertHasFormErrors(['expires_at' => 'after_or_equal']);
+
+        expect(KnowledgeBaseItem::query()->count())->toBe(0);
+    });
+
+    it('allows an expiration time from the next minute', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin(User::factory()->create(['timezone' => 'UTC']));
+
+        travelTo(now()->setTime(14, 30, 45));
+
+        Livewire::test(CreateKnowledgeBaseItem::class)
+            ->fillForm(CreateKnowledgeBaseItemRequestFactory::new()->create([
+                'expires_at' => now()->format('Y-m-d 14:31'),
+            ]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        expect(KnowledgeBaseItem::query()->count())->toBe(1);
+    });
 
     it('allows an expiration date in the future in the user\'s timezone', function (string $timezone): void {
         KnowledgeBaseArticleExpirationFeature::activate();
