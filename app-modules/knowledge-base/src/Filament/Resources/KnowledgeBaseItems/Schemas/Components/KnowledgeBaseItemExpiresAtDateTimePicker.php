@@ -49,7 +49,7 @@ class KnowledgeBaseItemExpiresAtDateTimePicker
         return DateTimePicker::make('expires_at')
             ->label('Expiration Date')
             ->seconds(false)
-            ->minDate(function (?KnowledgeBaseItem $record, mixed $state): ?CarbonInterface {
+            ->minDate(function (DateTimePicker $component, ?KnowledgeBaseItem $record, mixed $state): ?CarbonInterface {
                 $savedExpiresAt = $record?->expires_at;
 
                 // A saved expiration date that has already passed stays valid while unchanged, so other edits can still be saved.
@@ -57,8 +57,12 @@ class KnowledgeBaseItemExpiresAtDateTimePicker
                     return null;
                 }
 
-                return now();
+                // Filament checks the limit against the wall-clock time entered in the picker's timezone, so the limit must be the current time in that timezone.
+                return now($component->getTimezone())->shiftTimezone(config('app.timezone'));
             })
+            ->validationMessages([
+                'after_or_equal' => 'The expiration date must be in the future.',
+            ])
             ->visible(fn (): bool => KnowledgeBaseArticleExpirationFeature::active());
     }
 }
