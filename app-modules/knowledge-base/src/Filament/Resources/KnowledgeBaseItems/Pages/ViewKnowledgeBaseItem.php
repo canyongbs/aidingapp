@@ -39,7 +39,9 @@ namespace AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages;
 use AidingApp\KnowledgeBase\Filament\Actions\CreateConcernAction;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
 use AidingApp\KnowledgeBase\Filament\Widgets\KnowledgeBaseItemConcernsTable;
+use AidingApp\KnowledgeBase\Livewire\KnowledgeBaseItemNotes;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Infolists\Components\IconEntry;
@@ -134,6 +136,13 @@ class ViewKnowledgeBaseItem extends ViewRecord
                                     }),
                             ])
                             ->columns(2),
+                        'notes' => Tab::make('Notes')
+                            ->visible(fn (): bool => KnowledgeBaseItemNotesFeature::active())
+                            ->schema([
+                                Livewire::make(KnowledgeBaseItemNotes::class, fn (KnowledgeBaseItem $record): array => [
+                                    'knowledgeBaseItem' => $record,
+                                ])->key(KnowledgeBaseItemNotes::class),
+                            ]),
                         'concerns' => Tab::make('Concerns')
                             ->schema([
                                 Livewire::make(KnowledgeBaseItemConcernsTable::class, ['record' => $this->getRecord()]),
