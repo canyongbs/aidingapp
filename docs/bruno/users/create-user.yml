@@ -57,4 +57,5 @@ docs: |-
 
   - Requires `first_name`, `last_name`, `email`, and `is_external`.
   - `department` resolves by exact department name (case-insensitive).
+  - `groups` optionally takes an array of existing group names, matched case-insensitively.
   - `email` must be unique and cannot belong to an archived user.

@@ -46,6 +46,7 @@ class CreateUserDataObject extends Data
 {
     /**
      * @param array<int, string>|Optional $roles
+     * @param array<int, string>|Optional $groupIds
      */
     public function __construct(
         public string | Optional $firstName,
@@ -59,6 +60,7 @@ class CreateUserDataObject extends Data
         public string | Optional $mobile,
         public string | Optional $departmentId,
         public array | Optional $roles,
+        public array | Optional $groupIds,
         public string | Optional $preferredName,
         public string | Optional $employeeId,
         public string | Optional $studentId,
@@ -91,6 +93,7 @@ class CreateUserDataObject extends Data
             mobile: $data['mobile'] ?? Optional::create(),
             departmentId: $data['department_id'] ?? Optional::create(),
             roles: $data['roles'] ?? Optional::create(),
+            groupIds: $data['group_ids'] ?? Optional::create(),
             preferredName: $data['preferred_name'] ?? Optional::create(),
             employeeId: $data['employee_id'] ?? Optional::create(),
             studentId: $data['student_id'] ?? Optional::create(),

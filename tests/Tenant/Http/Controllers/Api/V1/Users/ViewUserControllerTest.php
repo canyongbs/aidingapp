@@ -38,6 +38,7 @@ use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\Authorization\Models\Role;
 use AidingApp\Department\Models\Department;
+use AidingApp\Group\Models\Group;
 use App\Models\Authenticatable;
 use App\Models\SystemUser;
 use App\Models\User;
@@ -165,6 +166,23 @@ it('returns correct permissions relationship structure', function (): void {
     $response->assertOk();
 
     expect($response['data']['permissions'])->toBe([$permission->name]);
+});
+
+it('returns correct groups relationship structure', function (): void {
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['user.view-any', 'user.*.view']);
+    actingAsApiUser($user);
+
+    $targetUser = User::factory()->create();
+    $group = Group::factory()->create();
+    $targetUser->groups()->attach($group);
+
+    $response = getJson(route('api.v1.users.show', ['user' => $targetUser], false));
+    $response->assertOk();
+
+    expect($response['data']['groups'])->toBe([
+        ['id' => $group->id, 'name' => $group->name],
+    ]);
 });
 
 it('returns 404 when the requested user has an admin role', function (string $adminRole): void {

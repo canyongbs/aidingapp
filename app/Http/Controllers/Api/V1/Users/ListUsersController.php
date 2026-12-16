@@ -56,6 +56,8 @@ use Spatie\QueryBuilder\QueryBuilder;
 class ListUsersController
 {
     /**
+     * List users.
+     *
      * @response AnonymousResourceCollection<LengthAwarePaginator<UserResource>>
      */
     #[Group('Users')]
@@ -74,7 +76,7 @@ class ListUsersController
         $sortByName = AllowedSort::callback('name', fn (Builder $query, bool $descending) => $query->tap(new OrderByFullName($descending ? 'desc' : 'asc')));
 
         return QueryBuilder::for(
-            User::query()->tap(new WithoutAnyAdmin())->with(['roles', 'department', 'permissionsFromRoles'])
+            User::query()->tap(new WithoutAnyAdmin())->with(['roles', 'department', 'permissionsFromRoles', 'groups'])
         )
             ->allowedFilters(
                 AllowedFilter::callback('name', fn (Builder $query, mixed $value) => $query->where(function (Builder $query) use ($value): void {
