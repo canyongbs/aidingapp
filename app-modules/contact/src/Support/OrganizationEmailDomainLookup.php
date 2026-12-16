@@ -125,33 +125,29 @@ class OrganizationEmailDomainLookup
      */
     public function heldDomains(array $domains, ?Organization $ignore = null): Collection
     {
-        if (blank($domains)) {
-            return collect();
+        return $this->heldDomainRows($domains, $ignore)
+            ->map(fn (array $row): array => $this->withoutRequested($row))
+            ->values();
+    }
+
+    /**
+     * Finds, in one query, the organization currently holding each of the given domains.
+     *
+     * @param array<int, string> $domains
+     *
+     * @return Collection<string, array{domain: string, organization_id: string, organization_name: string, is_archived: bool}> Keyed by the given domain as it was passed in.
+     */
+    public function heldDomainsByRequested(array $domains, ?Organization $ignore = null): Collection
+    {
+        $held = [];
+
+        foreach ($this->heldDomainRows($domains, $ignore) as $row) {
+            foreach ($row['requested'] as $requested) {
+                $held[$requested] ??= $this->withoutRequested($row);
+            }
         }
 
-        $storedDomain = $this->normalizedDomainSql("elem->>'domain'");
-        $givenDomain = $this->normalizedDomainSql('given.value');
-
-        return Organization::query()
-            ->when($ignore?->exists, fn (Builder $query) => $query->whereKeyNot($ignore?->getKey()))
-            ->crossJoin(DB::raw('jsonb_array_elements(domains) AS elem'))
-            ->whereRaw(
-                "{$storedDomain} IN (SELECT {$givenDomain} FROM jsonb_array_elements_text(?::jsonb) AS given)",
-                [json_encode(array_values($domains))],
-            )
-            ->orderBy('name')
-            ->orderByRaw("elem->>'domain'")
-            ->toBase()
-            ->select(['organizations.id', 'organizations.name', 'organizations.archived_at'])
-            ->selectRaw("elem->>'domain' AS domain")
-            ->get()
-            ->map(fn (object $row): array => [
-                'domain' => (string) $row->domain,
-                'organization_id' => (string) $row->id,
-                'organization_name' => (string) $row->name,
-                'is_archived' => $row->archived_at !== null,
-            ])
-            ->values();
+        return collect($held);
     }
 
     public function extractEmailDomain(string $email): ?string
@@ -175,5 +171,65 @@ class OrganizationEmailDomainLookup
     public function normalizedDomainSql(string $expression): string
     {
         return str_replace('{value}', $expression, self::NORMALIZED_DOMAIN_SQL_TEMPLATE);
+    }
+
+    /**
+     * @param array<int, string> $domains
+     *
+     * @return Collection<int, array{domain: string, organization_id: string, organization_name: string, is_archived: bool, requested: list<string>}>
+     */
+    private function heldDomainRows(array $domains, ?Organization $ignore): Collection
+    {
+        if (blank($domains)) {
+            return collect();
+        }
+
+        $storedDomain = $this->normalizedDomainSql("elem->>'domain'");
+        $givenDomain = $this->normalizedDomainSql('given.value');
+        $givenDomains = json_encode(array_values($domains));
+
+        return Organization::query()
+            ->when($ignore?->exists, fn (Builder $query) => $query->whereKeyNot($ignore?->getKey()))
+            ->crossJoin(DB::raw('jsonb_array_elements(domains) AS elem'))
+            ->whereRaw(
+                "{$storedDomain} IN (SELECT {$givenDomain} FROM jsonb_array_elements_text(?::jsonb) AS given)",
+                [$givenDomains],
+            )
+            ->orderBy('name')
+            ->orderByRaw("elem->>'domain'")
+            ->toBase()
+            ->select(['organizations.id', 'organizations.name', 'organizations.archived_at'])
+            ->selectRaw("elem->>'domain' AS domain")
+            ->selectRaw(
+                "(SELECT jsonb_agg(given.value) FROM jsonb_array_elements_text(?::jsonb) AS given WHERE {$givenDomain} = {$storedDomain}) AS requested",
+                [$givenDomains],
+            )
+            ->get()
+            ->map(fn (object $row): array => [
+                'domain' => (string) $row->domain,
+                'organization_id' => (string) $row->id,
+                'organization_name' => (string) $row->name,
+                'is_archived' => $row->archived_at !== null,
+                'requested' => array_values(array_filter(
+                    (array) json_decode((string) $row->requested, true),
+                    is_string(...),
+                )),
+            ])
+            ->values();
+    }
+
+    /**
+     * @param array{domain: string, organization_id: string, organization_name: string, is_archived: bool, requested: list<string>} $row
+     *
+     * @return array{domain: string, organization_id: string, organization_name: string, is_archived: bool}
+     */
+    private function withoutRequested(array $row): array
+    {
+        return [
+            'domain' => $row['domain'],
+            'organization_id' => $row['organization_id'],
+            'organization_name' => $row['organization_name'],
+            'is_archived' => $row['is_archived'],
+        ];
     }
 }
