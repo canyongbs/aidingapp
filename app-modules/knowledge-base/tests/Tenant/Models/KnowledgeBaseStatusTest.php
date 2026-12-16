@@ -37,6 +37,9 @@
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
 use Illuminate\Database\QueryException;
 
+use function Pest\Laravel\assertModelExists;
+use function Pest\Laravel\assertModelMissing;
+
 it('prevents modifying a system protected status in the database', function (string $modification): void {
     $status = KnowledgeBaseStatus::factory()->systemProtected()->create();
 
@@ -58,4 +61,14 @@ it('allows modifying a status that is not system protected', function (): void {
     $status->update(['name' => 'Renamed']);
 
     expect($status->refresh()->name)->toBe('Renamed');
+});
+
+it('permanently deletes a status that is not system protected', function (): void {
+    $status = KnowledgeBaseStatus::factory()->create();
+
+    assertModelExists($status);
+
+    $status->forceDelete();
+
+    assertModelMissing($status);
 });
