@@ -34,19 +34,20 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\KnowledgeBase\Support;
+namespace AidingApp\KnowledgeBase\Models\Scopes;
 
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use Illuminate\Database\Eloquent\Builder;
 
-final class ExpiredKnowledgeBaseStatus
+class ExpiredStatusScope
 {
-    public const string NAME = 'Expired';
-
-    public static function get(): KnowledgeBaseStatus
+    /**
+     * @param Builder<KnowledgeBaseStatus> $query
+     */
+    public function __invoke(Builder $query): void
     {
-        return KnowledgeBaseStatus::query()
-            ->where('name', self::NAME)
-            ->where('is_system_protected', true)
-            ->firstOrFail();
+        $query
+            ->where('name', KnowledgeBaseStatus::EXPIRED_NAME)
+            ->where('is_system_protected', true);
     }
 }
