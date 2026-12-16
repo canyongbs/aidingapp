@@ -39,6 +39,7 @@ namespace AidingApp\Contact\Filament\Resources\OrganizationResource\Actions;
 use Closure;
 use Filament\Actions\Action;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 
 class ConfirmDomainTransferAction
 {
@@ -54,7 +55,7 @@ class ConfirmDomainTransferAction
     {
         return Action::make('confirmDomainTransfer')
             ->requiresConfirmation()
-            ->modalHeading(fn (): string => count($getConflicts()) > 1 ? 'Reassign Domains?' : 'Reassign Domain?')
+            ->modalHeading(fn (): string => 'Reassign '.Str::plural('Domain', count($getConflicts())).'?')
             ->modalDescription(fn (): string => count($getConflicts()) > 1
                 ? 'The following domains are already assigned to other organizations:'
                 : 'This domain is already assigned to another organization:')
