@@ -55,7 +55,7 @@ class ConfirmDomainTransferAction
     {
         return Action::make('confirmDomainTransfer')
             ->requiresConfirmation()
-            ->modalHeading(fn (): string => 'Reassign '.Str::plural('Domain', count($getConflicts())).'?')
+            ->modalHeading(fn (): string => 'Reassign ' . Str::plural('Domain', count($getConflicts())) . '?')
             ->modalDescription(fn (): string => count($getConflicts()) > 1
                 ? 'The following domains are already assigned to other organizations:'
                 : 'This domain is already assigned to another organization:')
