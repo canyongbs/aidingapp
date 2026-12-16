@@ -59,6 +59,8 @@ class KnowledgeBaseStatus extends Model implements Auditable
     /** @use HasFactory<KnowledgeBaseStatusFactory> */
     use HasFactory;
 
+    public const string EXPIRED_NAME = 'Expired';
+
     protected $fillable = [
         'name',
     ];

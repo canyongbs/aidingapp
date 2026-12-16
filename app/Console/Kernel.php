@@ -43,6 +43,7 @@ use AidingApp\Engagement\Jobs\DispatchUnmatchedInboundCommunicationsForEachTenan
 use AidingApp\Engagement\Jobs\GatherAndDispatchSesS3InboundEmails;
 use AidingApp\InAppCommunication\Jobs\DispatchPruneEphemeralMessagesForEachTenant;
 use AidingApp\IntegrationAwsSesEventHandling\Jobs\ConsumeSesEventsFromSqs;
+use AidingApp\KnowledgeBase\Jobs\DispatchExpireKnowledgeBaseArticlesForEachTenant;
 use AidingApp\KnowledgeBase\Jobs\DispatchKnowledgeBaseArticleChecksForEachTenant;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringFrequency;
 use AidingApp\ServiceManagement\Enums\ServiceMonitoringReportFrequency;
@@ -89,6 +90,10 @@ class Kernel extends ConsoleKernel
             ->onOneServer();
 
         $schedule->job(new DispatchHealthChecksForEachTenant())
+            ->everyMinute()
+            ->onOneServer();
+
+        $schedule->job(new DispatchExpireKnowledgeBaseArticlesForEachTenant())
             ->everyMinute()
             ->onOneServer();
 

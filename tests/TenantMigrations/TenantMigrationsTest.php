@@ -40,10 +40,12 @@ use AidingApp\Authorization\Models\Role;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Models\SystemUser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
@@ -341,6 +343,42 @@ describe('2026_12_07_234802_seed_permissions_prune_unused_api_permissions', func
                 'system_user_id' => $programmaticUser->getKey(),
                 'permission_id' => $allowlistedApiPermission->getKey(),
             ]);
+        });
+    });
+});
+
+describe('2026_12_15_113303_data_seed_system_protected_expired_status_for_knowledge_base_statuses', function (): void {
+    $migrationName = '2026_12_15_113303_data_seed_system_protected_expired_status_for_knowledge_base_statuses';
+    $migrationPath = "app-modules/knowledge-base/database/migrations/{$migrationName}.php";
+
+    it('inserts a system protected Expired status and activates the feature', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            assertDatabaseMissing('knowledge_base_statuses', ['name' => 'Expired']);
+
+            expect(KnowledgeBaseArticleExpirationFeature::active())->toBeFalse();
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            expect(DB::table('knowledge_base_statuses')->where('name', 'Expired')->where('is_system_protected', true)->count())->toBe(1)
+                ->and(KnowledgeBaseArticleExpirationFeature::active())->toBeTrue();
+        });
+    });
+
+    it('protects an existing Expired status instead of inserting another', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $existingStatusId = (string) Str::uuid();
+
+            DB::table('knowledge_base_statuses')->insert([
+                'id' => $existingStatusId,
+                'name' => 'expired',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            expect(DB::table('knowledge_base_statuses')->whereNull('deleted_at')->where('name', 'Expired')->pluck('id')->all())->toBe([$existingStatusId])
+                ->and(DB::table('knowledge_base_statuses')->where('id', $existingStatusId)->value('is_system_protected'))->toBeTrue();
         });
     });
 });
