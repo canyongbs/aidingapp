@@ -89,7 +89,7 @@ class ExpireKnowledgeBaseArticles implements ShouldQueue
 
     protected function expire(KnowledgeBaseItem $article, KnowledgeBaseStatus $expiredStatus): void
     {
-        $expiredArticle = DB::transaction(function () use ($article, $expiredStatus): ?KnowledgeBaseItem {
+        DB::transaction(function () use ($article, $expiredStatus): void {
             $lockedArticle = KnowledgeBaseItem::query()
                 ->whereKey($article)
                 ->tap(fn (Builder $query) => $this->whereDueToExpire($query, $expiredStatus))
@@ -97,21 +97,16 @@ class ExpireKnowledgeBaseArticles implements ShouldQueue
                 ->first();
 
             if (! $lockedArticle) {
-                return null;
+                return;
             }
 
             $lockedArticle->status()->associate($expiredStatus);
             $lockedArticle->public = false;
             $lockedArticle->save();
 
-            return $lockedArticle;
+            // Delivered inside the transaction so the managers are notified if, and only if, the article expires.
+            Notification::sendNow($lockedArticle->managers, new KnowledgeBaseArticleExpired($lockedArticle, $lockedArticle->expires_at));
         });
-
-        if (! $expiredArticle) {
-            return;
-        }
-
-        Notification::send($expiredArticle->managers, new KnowledgeBaseArticleExpired($expiredArticle, $expiredArticle->expires_at));
     }
 
     protected function whereDueToExpire(Builder $query, KnowledgeBaseStatus $expiredStatus): void
