@@ -172,6 +172,39 @@ class ServiceRequestType extends Model implements Auditable
     }
 
     /**
+     * @return BelongsToMany<User, $this, covariant ServiceRequestTypeExcludedUser>
+     */
+    public function excludedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'service_request_type_excluded_users', 'service_request_type_id', 'user_id')
+            ->using(ServiceRequestTypeExcludedUser::class)
+            ->withPivot('id')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Department, $this, covariant ServiceRequestTypeExcludedDepartment>
+     */
+    public function excludedDepartments(): BelongsToMany
+    {
+        return $this->belongsToMany(Department::class, 'service_request_type_excluded_departments', 'service_request_type_id', 'department_id')
+            ->using(ServiceRequestTypeExcludedDepartment::class)
+            ->withPivot('id')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Group, $this, covariant ServiceRequestTypeExcludedGroup>
+     */
+    public function excludedGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class, 'service_request_type_excluded_groups', 'service_request_type_id', 'group_id')
+            ->using(ServiceRequestTypeExcludedGroup::class)
+            ->withPivot('id')
+            ->withTimestamps();
+    }
+
+    /**
      * @return BelongsToMany<User, $this, covariant ServiceRequestTypeUserAuditor>
      */
     public function auditorUsers(): BelongsToMany
