@@ -37,6 +37,7 @@
 namespace AidingApp\Authorization\Filament\Resources\Roles\Pages;
 
 use AidingApp\Authorization\Filament\Resources\Roles\RoleResource;
+use AidingApp\Authorization\Models\Role;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Authenticatable;
 use Filament\Actions\CreateAction;
@@ -55,9 +56,9 @@ class ListRoles extends ListRecords
     {
         return [
             'web' => Tab::make('Web')
-                ->modifyQueryUsing(fn (Builder $query) => $query->web()),
+                ->modifyQueryUsing($this->modifyWebTabQuery(...)),
             'api' => Tab::make('Api')
-                ->modifyQueryUsing(fn (Builder $query) => $query->api()),
+                ->modifyQueryUsing($this->modifyApiTabQuery(...)),
         ];
     }
 
@@ -93,6 +94,26 @@ class ListRoles extends ListRecords
             ])
             ->toolbarActions([
             ]);
+    }
+
+    /**
+     * @param Builder<Role> $query
+     *
+     * @return Builder<Role>
+     */
+    protected function modifyWebTabQuery(Builder $query): Builder
+    {
+        return $query->web();
+    }
+
+    /**
+     * @param Builder<Role> $query
+     *
+     * @return Builder<Role>
+     */
+    protected function modifyApiTabQuery(Builder $query): Builder
+    {
+        return $query->api();
     }
 
     protected function getHeaderActions(): array

@@ -65,7 +65,7 @@ class OrganizationFactory extends Factory
             'number_of_employees' => $this->faker->randomNumber(),
             'address' => $this->faker->address(),
             'city' => $this->faker->city(),
-            'state' => $this->faker->state(),
+            'state' => $this->faker->format('state'),
             'postalcode' => $this->faker->postcode(),
             'country' => $this->faker->country(),
             'linkedin_url' => $this->faker->url(),

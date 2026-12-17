@@ -39,7 +39,6 @@ namespace AidingApp\Audit\Filament\Actions;
 use Filament\Actions\AttachAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use OwenIt\Auditing\Contracts\Auditable;
 
 class AuditAttachAction extends AttachAction
 {
@@ -48,8 +47,9 @@ class AuditAttachAction extends AttachAction
         parent::setUp();
 
         $this->using(function (array $data, Model $record, BelongsToMany $relationship): void {
-            /** @var Auditable $parent */
             $parent = $relationship->getParent();
+
+            assert(method_exists($parent, 'auditAttach'));
 
             $parent->auditAttach($relationship->getRelationName(), $record);
         });
