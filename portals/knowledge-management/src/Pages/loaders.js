@@ -58,106 +58,101 @@ async function tolerant(promise, { notFound = false } = {}) {
     }
 }
 
-export const useCategoriesData = defineColadaLoader({
-    key: () => ['knowledge-management', 'categories'],
+export const useCategoriesData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'categories'],
     query: () => apiGet('/categories'),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useTagsData = defineColadaLoader({
-    key: () => ['knowledge-management', 'tags'],
+export const useTagsData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'tags'],
     query: () => apiGet('/tags'),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useCategoryData = defineColadaLoader({
-    key: (to) => ['knowledge-management', 'category', String(to.params.categorySlug)],
-    query: (to) => tolerant(apiGet(`/categories/${to.params.categorySlug}`), { notFound: true }),
-});
+export const useCategoryData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'category', String(to.params.categorySlug)],
+    query: () => tolerant(apiGet(`/categories/${to.params.categorySlug}`), { notFound: true }),
+}));
 
-export const useArticleData = defineColadaLoader({
-    key: (to) => ['knowledge-management', 'article', String(to.params.categorySlug), String(to.params.articleId)],
-    query: (to) =>
+export const useArticleData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'article', String(to.params.categorySlug), String(to.params.articleId)],
+    query: () =>
         tolerant(
             hasPublicIdLocator(to.params.articleId)
                 ? apiGet(`/articles/${to.params.articleId}`)
                 : apiGet(`/categories/${to.params.categorySlug}/articles/${to.params.articleId}`),
             { notFound: true },
         ),
-});
+}));
 
-export const useServiceRequestsData = defineColadaLoader({
-    key: () => ['knowledge-management', 'service-requests'],
+export const useServiceRequestsData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'service-requests'],
     query: () => tolerant(apiGet('/service-requests')),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useServiceRequestData = defineColadaLoader({
-    key: (to) => ['knowledge-management', 'service-request', String(to.params.serviceRequestId)],
-    query: (to) => tolerant(apiGet(`/service-request/${to.params.serviceRequestId}`, { page: 1 }), { notFound: true }),
-});
+export const useServiceRequestData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'service-request', String(to.params.serviceRequestId)],
+    query: () => tolerant(apiGet(`/service-request/${to.params.serviceRequestId}`, { page: 1 }), { notFound: true }),
+}));
 
-export const useServiceMonitorData = defineColadaLoader({
-    key: () => ['knowledge-management', 'service-monitors'],
+export const useServiceMonitorData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'service-monitors'],
     query: () => tolerant(apiGet('/status', { page: 1, timezone: resolveTimezone() })),
     staleTime: oneMinute,
-});
+}));
 
-export const useServiceMonitorDetailData = defineColadaLoader({
-    key: (to) => ['knowledge-management', 'service-monitor', String(to.params.serviceMonitorId)],
-    query: (to) =>
+export const useServiceMonitorDetailData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'service-monitor', String(to.params.serviceMonitorId)],
+    query: () =>
         tolerant(apiGet(`/status/${to.params.serviceMonitorId}`, { timezone: resolveTimezone() }), { notFound: true }),
     staleTime: oneMinute,
-});
+}));
 
-export const useAdvisoriesData = defineColadaLoader({
-    key: () => ['knowledge-management', 'advisories'],
+export const useAdvisoriesData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'advisories'],
     query: () => tolerant(apiGet('/advisories', { page: 1 })),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useAdvisoryData = defineColadaLoader({
-    key: (to) => ['knowledge-management', 'advisory', String(to.params.advisoryId)],
-    query: (to) => tolerant(apiGet(`/advisories/${to.params.advisoryId}`), { notFound: true }),
+export const useAdvisoryData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'advisory', String(to.params.advisoryId)],
+    query: () => tolerant(apiGet(`/advisories/${to.params.advisoryId}`), { notFound: true }),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useAssetsData = defineColadaLoader({
-    key: () => ['knowledge-management', 'assets'],
+export const useAssetsData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'assets'],
     query: () => tolerant(apiGet('/assets')),
-});
+}));
 
-export const useLicensesData = defineColadaLoader({
-    key: () => ['knowledge-management', 'licenses'],
+export const useLicensesData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'licenses'],
     query: () => tolerant(apiGet('/product-licenses')),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useServiceRequestTypesData = defineColadaLoader({
-    key: () => ['knowledge-management', 'service-request-types'],
+export const useServiceRequestTypesData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'service-request-types'],
     query: () => tolerant(apiGet('/service-request-type/select')),
-});
+}));
 
-export const useCreateServiceRequestData = defineColadaLoader({
-    key: (to) => [
-        'knowledge-management',
-        'create-service-request',
-        String(to.params.typeId),
-        String(to.query.category ?? ''),
-    ],
-    query: (to) =>
+export const useCreateServiceRequestData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'create-service-request', String(to.params.typeId), String(to.query.category ?? '')],
+    query: () =>
         tolerant(apiGet(`/service-request/create/${to.params.typeId}`, { category: to.query.category }), {
             notFound: true,
         }),
-});
+}));
 
-export const useProjectsData = defineColadaLoader({
-    key: () => ['knowledge-management', 'projects'],
+export const useProjectsData = defineColadaLoader(() => ({
+    key: ['knowledge-management', 'projects'],
     query: () => tolerant(apiGet('/projects')),
     staleTime: fiveMinutes,
-});
+}));
 
-export const useProjectData = defineColadaLoader({
-    key: (to) => ['knowledge-management', 'project', String(to.params.projectId)],
-    query: (to) => tolerant(apiGet(`/projects/${to.params.projectId}`), { notFound: true }),
-});
+export const useProjectData = defineColadaLoader((to) => ({
+    key: ['knowledge-management', 'project', String(to.params.projectId)],
+    query: () => tolerant(apiGet(`/projects/${to.params.projectId}`), { notFound: true }),
+}));
