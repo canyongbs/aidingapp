@@ -550,13 +550,14 @@ describe('exclusion selectors', function (): void {
         ]);
 
         $manager = User::factory()->create();
+        $serviceRequestType->managerUsers()->attach($manager);
+
+        // Orphaned rows: if the hidden selectors saved, their load-time orphan filtering would wipe them.
+        $excludedUser = User::factory()->create();
         $department = Department::factory()->create();
         $group = Group::factory()->create();
 
-        $serviceRequestType->managerUsers()->attach($manager);
-        $serviceRequestType->managerDepartments()->attach($department);
-        $serviceRequestType->managerGroups()->attach($group);
-        $serviceRequestType->excludedUsers()->attach($manager);
+        $serviceRequestType->excludedUsers()->attach($excludedUser);
         $serviceRequestType->excludedDepartments()->attach($department);
         $serviceRequestType->excludedGroups()->attach($group);
 
