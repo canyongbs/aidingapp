@@ -40,6 +40,7 @@ use AidingApp\Authorization\Enums\SocialiteProvider;
 use Filament\Auth\Http\Responses\LogoutResponse;
 use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
+use SocialiteProviders\Azure\Provider as AzureProvider;
 
 class SocialiteLogoutResponse extends LogoutResponse
 {
@@ -49,9 +50,12 @@ class SocialiteLogoutResponse extends LogoutResponse
 
     public function toResponse($request): RedirectResponse
     {
+        $driver = $this->provider->driver();
+
+        assert($driver instanceof AzureProvider);
+
         return redirect(
-            $this->provider->driver()
-                ->getLogoutUrl(Filament::hasLogin() ? Filament::getLoginUrl() : Filament::getUrl())
+            $driver->getLogoutUrl(Filament::hasLogin() ? Filament::getLoginUrl() : Filament::getUrl())
         );
     }
 }
