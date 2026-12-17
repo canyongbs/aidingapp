@@ -39,6 +39,9 @@ namespace AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Pag
 use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\Schemas\Components\ServiceRequestStatusSelect;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Schemas\Components\ExcludedDepartmentsSelect;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Schemas\Components\ExcludedGroupsSelect;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Schemas\Components\ExcludedUsersSelect;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\ServiceRequestTypeResource;
 use AidingApp\ServiceManagement\Models\Scopes\ManagesServiceRequestType;
 use AidingApp\ServiceManagement\Models\Scopes\SelectableServiceRequestStatuses;
@@ -46,6 +49,7 @@ use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Rules\ServiceRequestTypeAssignmentsIndividualUserMustBeAManager;
 use App\Enums\Feature;
+use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Filament\Forms\Components\Heading;
 use App\Filament\Forms\Components\Paragraph;
 use App\Filament\Forms\Components\UserSelect;
@@ -127,6 +131,17 @@ class EditServiceRequestTypeAssignments extends EditRecord
                             ->required()
                             ->rules(fn (ServiceRequestType $record): array => [new ServiceRequestTypeAssignmentsIndividualUserMustBeAManager($record)])
                             ->visible(fn (Get $get): bool => $get('assignment_type') === ServiceRequestTypeAssignmentTypes::Individual),
+                        ...(AutomatedAssignmentExclusionsFeature::active() ? [
+                            ExcludedUsersSelect::make($record)
+                                ->columnSpanFull()
+                                ->visible(fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)),
+                            ExcludedDepartmentsSelect::make($record)
+                                ->columnSpanFull()
+                                ->visible(fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)),
+                            ExcludedGroupsSelect::make($record)
+                                ->columnSpanFull()
+                                ->visible(fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)),
+                        ] : []),
                         Toggle::make('is_automated_status_change_enabled')
                             ->label('Automated Status Change')
                             ->columnSpanFull()
