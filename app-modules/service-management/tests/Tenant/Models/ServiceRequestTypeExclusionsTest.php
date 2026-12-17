@@ -40,7 +40,7 @@ use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-it('stores excluded users, departments and groups', function () {
+it('stores excluded users, departments and groups', function (): void {
     $type = ServiceRequestType::factory()->create();
 
     $type->excludedUsers()->attach(User::factory()->create());
@@ -52,7 +52,7 @@ it('stores excluded users, departments and groups', function () {
         ->and($type->excludedGroups)->toHaveCount(1);
 });
 
-it('removes exclusions when the type is deleted', function () {
+it('removes exclusions when the type is deleted', function (): void {
     $type = ServiceRequestType::factory()->create();
 
     $type->excludedUsers()->attach(User::factory()->create());

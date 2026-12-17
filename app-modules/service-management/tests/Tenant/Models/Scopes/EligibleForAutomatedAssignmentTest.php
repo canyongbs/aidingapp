@@ -42,40 +42,39 @@ use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 
+/**
+ * @return array<int, string>
+ */
+$eligibleIds = function (ServiceRequestType $type): array {
+    return User::query()->tap(new EligibleForAutomatedAssignment($type->getKey()))->pluck('id')->all();
+};
+
 beforeEach(function (): void {
     AutomatedAssignmentExclusionsFeature::activate();
 });
 
-/**
- * @return array<int, string>
- */
-function eligibleIds(ServiceRequestType $type): array
-{
-    return User::query()->tap(new EligibleForAutomatedAssignment($type->getKey()))->pluck('id')->all();
-}
-
-it('returns the manager pool when there are no exclusions', function (): void {
+it('returns the manager pool when there are no exclusions', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $type->managerUsers()->attach(User::factory()->count(2)->create());
     User::factory()->create();
 
     $managerIds = User::query()->tap(new ManagesServiceRequestType($type->getKey()))->pluck('id')->all();
 
-    expect(eligibleIds($type))->toEqualCanonicalizing($managerIds)
+    expect($eligibleIds($type))->toEqualCanonicalizing($managerIds)
         ->and($managerIds)->not->toBeEmpty();
 });
 
-it('removes users excluded directly', function (): void {
+it('removes users excluded directly', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $excluded = User::factory()->create();
     $kept = User::factory()->create();
     $type->managerUsers()->attach([$excluded->getKey(), $kept->getKey()]);
     $type->excludedUsers()->attach($excluded);
 
-    expect(eligibleIds($type))->not->toContain($excluded->getKey())->toContain($kept->getKey());
+    expect($eligibleIds($type))->not->toContain($excluded->getKey())->toContain($kept->getKey());
 });
 
-it('removes users whose department is excluded', function (): void {
+it('removes users whose department is excluded', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $department = Department::factory()->create();
     $excluded = User::factory()->create();
@@ -84,10 +83,10 @@ it('removes users whose department is excluded', function (): void {
     $type->managerUsers()->attach([$excluded->getKey(), $kept->getKey()]);
     $type->excludedDepartments()->attach($department);
 
-    expect(eligibleIds($type))->not->toContain($excluded->getKey())->toContain($kept->getKey());
+    expect($eligibleIds($type))->not->toContain($excluded->getKey())->toContain($kept->getKey());
 });
 
-it('removes users in an excluded group', function (): void {
+it('removes users in an excluded group', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $managerGroup = Group::factory()->create();
     $excludedGroup = Group::factory()->create();
@@ -98,31 +97,31 @@ it('removes users in an excluded group', function (): void {
     $type->managerGroups()->attach($managerGroup);
     $type->excludedGroups()->attach($excludedGroup);
 
-    expect(eligibleIds($type))->not->toContain($excluded->getKey())->toContain($kept->getKey());
+    expect($eligibleIds($type))->not->toContain($excluded->getKey())->toContain($kept->getKey());
 });
 
-it('keeps users with no department when a department is excluded', function (): void {
+it('keeps users with no department when a department is excluded', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $manager = User::factory()->create(['department_id' => null]);
     $type->managerUsers()->attach($manager);
     $type->excludedDepartments()->attach(Department::factory()->create());
     $type->excludedGroups()->attach(Group::factory()->create());
 
-    expect(eligibleIds($type))->toContain($manager->getKey());
+    expect($eligibleIds($type))->toContain($manager->getKey());
 });
 
-it('ignores exclusions saved on other types', function (): void {
+it('ignores exclusions saved on other types', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $otherType = ServiceRequestType::factory()->create();
     $manager = User::factory()->create();
     $type->managerUsers()->attach($manager);
     $otherType->excludedUsers()->attach($manager);
 
-    expect(eligibleIds($type))->toContain($manager->getKey());
+    expect($eligibleIds($type))->toContain($manager->getKey());
 });
 
-describe('with the automated assignment exclusions feature inactive', function (): void {
-    it('ignores saved exclusions', function (): void {
+describe('with the automated assignment exclusions feature inactive', function () use ($eligibleIds): void {
+    it('ignores saved exclusions', function () use ($eligibleIds): void {
         AutomatedAssignmentExclusionsFeature::deactivate();
 
         $type = ServiceRequestType::factory()->create();
@@ -130,6 +129,6 @@ describe('with the automated assignment exclusions feature inactive', function (
         $type->managerUsers()->attach($manager);
         $type->excludedUsers()->attach($manager);
 
-        expect(eligibleIds($type))->toContain($manager->getKey());
+        expect($eligibleIds($type))->toContain($manager->getKey());
     });
 });
