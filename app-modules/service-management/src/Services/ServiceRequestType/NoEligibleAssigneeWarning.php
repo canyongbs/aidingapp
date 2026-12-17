@@ -36,7 +36,6 @@
 
 namespace AidingApp\ServiceManagement\Services\ServiceRequestType;
 
-use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Models\Scopes\EligibleForAutomatedAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Features\AutomatedAssignmentExclusionsFeature;
@@ -51,7 +50,7 @@ class NoEligibleAssigneeWarning
             return;
         }
 
-        if (! in_array($serviceRequestType->assignment_type, [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)) {
+        if (! $serviceRequestType->assignment_type->usesAutomatedAssignment()) {
             return;
         }
 
