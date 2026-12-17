@@ -23,10 +23,10 @@ https://docs.aws.amazon.com/ses/latest/dg/event-publishing-add-event-destination
 
 Though currently, the documentation above says you need to adjust the "Access policy", this currently does not seem to be the case. It should be setup automatically with the correct policy for you.
 
-Once the SNS topic is created, you will need to subscribe to it. You can do this by going to the SNS topic and clicking "Create Subscription" and selecting "HTTPS" as the protocol. You will need to enter the URL of your application's webhook endpoint. The endpoint will be: `https://<your-domain>/inbound/webhook/awsses`
+Once the SNS topic is created, subscribe the application's SES events SQS queue to it with raw message delivery turned off, so each message keeps its SNS envelope. The application reads the queue named by `SES_EVENTS_QUEUE_URL`.
 
 ## Application Configuration
 
 Once the above steps are completed, you will need to configure the integration under `Integrations` -> `Amazon SES Settings`.
 
-The application should now be adding that configuration set as a header to all outgoing emails. If things are set up correctly on the AWS end once you send emails you should start seeing SNS webhooks being processed by the application, triggered by the SES events.
+The application should now be adding that configuration set as a header to all outgoing emails. If things are set up correctly on the AWS end once you send emails you should start seeing SES events being processed by the application from the SQS queue.

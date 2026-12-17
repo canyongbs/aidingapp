@@ -34,17 +34,14 @@
 </COPYRIGHT>
 */
 
+use AidingApp\IntegrationAwsSesEventHandling\Actions\DispatchSesEvent;
 use AidingApp\IntegrationAwsSesEventHandling\DataTransferObjects\SesEventData;
 use AidingApp\IntegrationAwsSesEventHandling\Events\SesBounceEvent;
 use AidingApp\IntegrationAwsSesEventHandling\Listeners\HandleSesBounceEvent;
 use AidingApp\Notification\Enums\EmailMessageEventType;
 use AidingApp\Notification\Models\EmailMessage;
-use AidingApp\Webhook\Http\Middleware\VerifyAwsSnsRequest;
-use App\Features\SesEventDeduplicationFeature;
 use App\Models\Tenant;
 
-use function Pest\Laravel\withHeaders;
-use function Pest\Laravel\withoutMiddleware;
 use function Tests\loadFixtureFromModule;
 
 /**
@@ -62,25 +59,13 @@ $sesNotificationFor = function (Tenant $tenant, EmailMessage $emailMessage, stri
 };
 
 /**
- * TODO: Cleanup Task (ses-sqs): once the webhook route is deleted, move this file's tests off it: dispatch through
- * `DispatchSesEvent` with `SesEventData::createFromSnsEnvelope()` instead, and drop the `VerifyAwsSnsRequest` setup below.
- *
  * @param array<string, mixed> $snsData
  */
-$postSesNotification = function (array $snsData): void {
-    withHeaders([
-        'x-amz-sns-message-type' => 'Notification',
-        'x-amz-sns-message-id' => $snsData['MessageId'],
-        'Content-Type' => 'text/plain; charset=UTF-8',
-        'User-Agent' => 'Amazon Simple Notification Service Agent',
-    ])->postJson(route('landlord.api.inbound.webhook.awsses'), $snsData)->assertOk();
+$dispatchSesNotification = function (array $snsData): void {
+    app(DispatchSesEvent::class)(SesEventData::createFromSnsEnvelope($snsData), $snsData['MessageId']);
 };
 
-beforeEach(function (): void {
-    withoutMiddleware(VerifyAwsSnsRequest::class);
-});
-
-it('correctly handles the incoming SES event', function (string $event, EmailMessageEventType $eventType, string $expectedOccurredAt): void {
+it('correctly handles the incoming SES event', function (string $event, EmailMessageEventType $eventType, string $expectedOccurredAt) use ($dispatchSesNotification): void {
     /** @var Tenant $tenant */
     $tenant = Tenant::query()->first();
 
@@ -100,24 +85,7 @@ it('correctly handles the incoming SES event', function (string $event, EmailMes
         expect($emailMessage->events()->count())->toBe(0);
     });
 
-    $response = withHeaders(
-        [
-            'x-amz-sns-message-type' => 'Notification',
-            'x-amz-sns-message-id' => '22b80b92-fdea-4c2c-8f9d-bdfb0c7bf324',
-            'x-amz-sns-topic-arn' => 'arn:aws:sns:us-west-2:123456789012:MyTopic',
-            'x-amz-sns-subscription-arn' => 'arn:aws:sns:us-west-2:123456789012:MyTopic:c9135db0-26c4-47ec-8998-413945fb5a96',
-            'Content-Length' => '773',
-            'Content-Type' => 'text/plain; charset=UTF-8',
-            'Host' => 'example.com',
-            'Connection' => 'Keep-Alive',
-            'User-Agent' => 'Amazon Simple Notification Service Agent',
-        ]
-    )->postJson(
-        route('landlord.api.inbound.webhook.awsses'),
-        $snsData,
-    );
-
-    $response->assertOk();
+    $dispatchSesNotification($snsData);
 
     $tenant->execute(function () use ($emailMessage, $eventType, $expectedOccurredAt): void {
         // The email message should have the apppriate email message event created based on the event
@@ -183,15 +151,15 @@ it('correctly handles the incoming SES event', function (string $event, EmailMes
     ],
 ]);
 
-it('records repeated deliveries of the same SNS message once', function () use ($sesNotificationFor, $postSesNotification): void {
+it('records repeated deliveries of the same SNS message once', function () use ($sesNotificationFor, $dispatchSesNotification): void {
     $tenant = Tenant::query()->firstOrFail();
 
     $emailMessage = $tenant->execute(fn (): EmailMessage => EmailMessage::factory()->create());
 
     $snsData = $sesNotificationFor($tenant, $emailMessage, 'Bounce', 'sns-message');
 
-    $postSesNotification($snsData);
-    $postSesNotification($snsData);
+    $dispatchSesNotification($snsData);
+    $dispatchSesNotification($snsData);
 
     $tenant->execute(function () use ($emailMessage): void {
         expect($emailMessage->events()->sole()->sns_message_id)->toBe('sns-message');
@@ -230,23 +198,6 @@ it('records an event queued before SNS message ids were recorded', function () u
 
         app(HandleSesBounceEvent::class)->handle($event);
 
-        expect($emailMessage->events()->sole()->sns_message_id)->toBeNull();
-    });
-});
-
-// TODO: Cleanup Task (ses-sqs): delete this test.
-it('records the event without its SNS message id while deduplication is inactive', function () use ($postSesNotification, $sesNotificationFor): void {
-    $tenant = Tenant::query()->firstOrFail();
-
-    $emailMessage = $tenant->execute(function (): EmailMessage {
-        SesEventDeduplicationFeature::deactivate();
-
-        return EmailMessage::factory()->create();
-    });
-
-    $postSesNotification($sesNotificationFor($tenant, $emailMessage, 'Bounce', 'sns-message'));
-
-    $tenant->execute(function () use ($emailMessage): void {
         expect($emailMessage->events()->sole()->sns_message_id)->toBeNull();
     });
 });
