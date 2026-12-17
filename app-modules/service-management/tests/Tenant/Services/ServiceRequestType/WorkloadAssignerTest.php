@@ -342,3 +342,21 @@ test('workload assigner baseline ignores excluded users', function () use ($work
 
     expect($assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($laterEligible->getKey());
 });
+
+test('workload assigner skips users in excluded departments', function () use ($workloadTypeWithManagers, $giveWorkloadActiveRequests, $assignWorkloadRequest): void {
+    asSuperAdmin();
+    AutomatedAssignmentExclusionsFeature::activate();
+
+    $excludedDepartment = Department::factory()->create();
+
+    $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
+    $excluded->department()->associate($excludedDepartment)->save();
+    $eligible = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+
+    $serviceRequestType = $workloadTypeWithManagers([$excluded, $eligible]);
+    $serviceRequestType->excludedDepartments()->attach($excludedDepartment);
+
+    $giveWorkloadActiveRequests($serviceRequestType, $eligible, 3);
+
+    expect($assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($eligible->getKey());
+});
