@@ -332,18 +332,18 @@ test('workload assigner baseline ignores excluded users', function (): void {
     AutomatedAssignmentExclusionsFeature::activate();
 
     $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
-    $busy = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
-    $lessBusy = User::factory()->create(['first_name' => 'Carl', 'last_name' => 'Cole']);
-    $lastAssigned = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Aardvark']);
+    $earlierEligible = User::factory()->create(['first_name' => 'Abby', 'last_name' => 'Adams']);
+    $lastAssigned = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+    $laterEligible = User::factory()->create(['first_name' => 'Carl', 'last_name' => 'Cole']);
 
-    $serviceRequestType = workloadTypeWithManagers([$excluded, $busy, $lessBusy, $lastAssigned]);
+    $serviceRequestType = workloadTypeWithManagers([$excluded, $earlierEligible, $lastAssigned, $laterEligible]);
     $serviceRequestType->excludedUsers()->attach($excluded);
     $serviceRequestType->last_assigned_id = $lastAssigned->getKey();
     $serviceRequestType->save();
 
-    giveWorkloadActiveRequests($serviceRequestType, $busy, 3);
-    giveWorkloadActiveRequests($serviceRequestType, $lessBusy, 2);
+    giveWorkloadActiveRequests($serviceRequestType, $earlierEligible, 2);
     giveWorkloadActiveRequests($serviceRequestType, $lastAssigned, 5);
+    giveWorkloadActiveRequests($serviceRequestType, $laterEligible, 2);
 
-    expect(assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($lessBusy->getKey());
+    expect(assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($laterEligible->getKey());
 });
