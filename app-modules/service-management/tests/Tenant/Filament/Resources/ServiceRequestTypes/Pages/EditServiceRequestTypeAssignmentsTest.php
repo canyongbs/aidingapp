@@ -424,10 +424,6 @@ describe('archiving', function (): void {
 });
 
 describe('exclusion selectors', function (): void {
-    beforeEach(function (): void {
-        AutomatedAssignmentExclusionsFeature::activate();
-    });
-
     $optionIds = fn (Select $field): array => collect($field->getOptions())
         ->flatMap(fn (mixed $option, string|int $key): array => is_array($option) ? array_keys($option) : [$key])
         ->all();
@@ -647,10 +643,6 @@ describe('exclusion selectors', function (): void {
 });
 
 describe('no eligible assignee warning', function (): void {
-    beforeEach(function (): void {
-        AutomatedAssignmentExclusionsFeature::activate();
-    });
-
     $title = 'No one is eligible for automatic assignment';
 
     $warningCount = function () use ($title): int {

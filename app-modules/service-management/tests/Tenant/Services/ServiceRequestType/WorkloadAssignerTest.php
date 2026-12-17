@@ -44,7 +44,6 @@ use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\WorkloadAssigner;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\User;
 
@@ -292,7 +291,6 @@ test('workload assigner does not assign when no managers exist', function (): vo
 
 test('workload assigner skips users excluded directly', function () use ($workloadTypeWithManagers, $assignWorkloadRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
     $eligible = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
@@ -307,7 +305,6 @@ test('workload assigner skips users excluded directly', function () use ($worklo
 
 test('workload assigner assigns nobody when every manager is excluded', function () use ($workloadTypeWithManagers, $assignWorkloadRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $managers = User::factory()->count(2)->create()->all();
 
@@ -324,7 +321,6 @@ test('workload assigner assigns nobody when every manager is excluded', function
 
 test('workload assigner baseline ignores excluded users', function () use ($workloadTypeWithManagers, $giveWorkloadActiveRequests, $assignWorkloadRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
     $earlierEligible = User::factory()->create(['first_name' => 'Abby', 'last_name' => 'Adams']);
@@ -345,7 +341,6 @@ test('workload assigner baseline ignores excluded users', function () use ($work
 
 test('workload assigner skips users in excluded departments', function () use ($workloadTypeWithManagers, $giveWorkloadActiveRequests, $assignWorkloadRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $excludedDepartment = Department::factory()->create();
 

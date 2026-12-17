@@ -43,7 +43,6 @@ use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\RoundRobinAssigner;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\User;
 
@@ -222,7 +221,6 @@ test('round robin assigner does not assign when no managers exist', function ():
 
 test('round robin assigner skips users excluded directly', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $first = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
     $excluded = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
@@ -242,7 +240,6 @@ test('round robin assigner skips users excluded directly', function () use ($rou
 
 test('round robin assigner skips users excluded through a department or group', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $department = Department::factory()->create();
     $group = Group::factory()->create();
@@ -264,7 +261,6 @@ test('round robin assigner skips users excluded through a department or group', 
 
 test('round robin assigner assigns nobody when every manager is excluded', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $managers = User::factory()->count(2)->create()->all();
 
@@ -281,7 +277,6 @@ test('round robin assigner assigns nobody when every manager is excluded', funct
 
 test('round robin assigner continues in order when the last assignee is later excluded', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
     asSuperAdmin();
-    AutomatedAssignmentExclusionsFeature::activate();
 
     $first = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
     $second = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);

@@ -40,7 +40,6 @@ use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Pages\ManageServiceRequestTypeManagers;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\ServiceRequestTypeResource;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -294,10 +293,6 @@ it('managerUsers UserSelect shows all users when filter_admins_from_selection co
 });
 
 describe('no eligible assignee warning', function (): void {
-    beforeEach(function (): void {
-        AutomatedAssignmentExclusionsFeature::activate();
-    });
-
     $title = 'No one is eligible for automatic assignment';
 
     it('warns when removing the last manager leaves no eligible user', function () use ($title): void {

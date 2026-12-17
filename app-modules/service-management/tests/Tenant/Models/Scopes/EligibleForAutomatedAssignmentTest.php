@@ -49,10 +49,6 @@ $eligibleIds = function (ServiceRequestType $type): array {
     return User::query()->tap(new EligibleForAutomatedAssignment($type->getKey()))->pluck('id')->all();
 };
 
-beforeEach(function (): void {
-    AutomatedAssignmentExclusionsFeature::activate();
-});
-
 it('returns the manager pool when there are no exclusions', function () use ($eligibleIds): void {
     $type = ServiceRequestType::factory()->create();
     $type->managerUsers()->attach(User::factory()->count(2)->create());
