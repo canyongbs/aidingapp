@@ -49,7 +49,6 @@ use AidingApp\IntegrationAwsSesEventHandling\Events\SesSendEvent;
 use AidingApp\IntegrationAwsSesEventHandling\Events\SesSubscriptionEvent;
 use AidingApp\IntegrationAwsSesEventHandling\Exceptions\CouldNotFindTenantFromData;
 use AidingApp\Notification\Models\EmailMessageEvent;
-use App\Features\SesEventDeduplicationFeature;
 use App\Models\Tenant;
 use Exception;
 use Illuminate\Support\Str;
@@ -74,7 +73,6 @@ class DispatchSesEvent
         $tenant->execute(function () use ($data, $snsMessageId): void {
             if (
                 filled($snsMessageId)
-                && SesEventDeduplicationFeature::active()
                 && EmailMessageEvent::query()->where('sns_message_id', $snsMessageId)->exists()
             ) {
                 return;

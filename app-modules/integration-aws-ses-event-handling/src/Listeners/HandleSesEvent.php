@@ -41,7 +41,6 @@ use AidingApp\IntegrationAwsSesEventHandling\Events\SesEvent;
 use AidingApp\IntegrationAwsSesEventHandling\Exceptions\CouldNotFindEmailMessageFromData;
 use AidingApp\Notification\Enums\EmailMessageEventType;
 use AidingApp\Notification\Models\EmailMessage;
-use App\Features\SesEventDeduplicationFeature;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +72,7 @@ abstract class HandleSesEvent implements ShouldQueue
             'occurred_at' => $occurredAt,
         ];
 
-        if (is_null($event->snsMessageId) || ! SesEventDeduplicationFeature::active()) {
+        if (is_null($event->snsMessageId)) {
             $emailMessage->events()->create($attributes);
 
             return;

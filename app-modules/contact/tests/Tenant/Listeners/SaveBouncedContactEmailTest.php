@@ -39,7 +39,6 @@ use AidingApp\Contact\Models\Contact;
 use AidingApp\IntegrationAwsSesEventHandling\DataTransferObjects\SesEventData;
 use AidingApp\IntegrationAwsSesEventHandling\Events\SesBounceEvent;
 use AidingApp\IntegrationAwsSesEventHandling\Events\SesEvent;
-use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 use function Tests\loadFixtureFromModule;
@@ -52,7 +51,7 @@ $makeSesBounceEventData = function (string $bounceType, string $emailAddress): S
     $sns = loadFixtureFromModule('integration-aws-ses-event-handling', 'sns-notification');
     $sns['Message'] = json_encode($bounce);
 
-    return SesEventData::fromRequest(Request::create('/', 'POST', content: json_encode($sns)));
+    return SesEventData::createFromSnsEnvelope($sns);
 };
 
 it('flags a contact whose email permanently bounced', function () use ($makeSesBounceEventData): void {
