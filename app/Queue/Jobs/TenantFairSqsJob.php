@@ -46,8 +46,8 @@ class TenantFairSqsJob extends SqsJob
 {
     /**
      * A message whose offloaded payload is confirmed gone can never be processed, so it is deleted rather than
-     * redelivered until the queue's retention period expires. Both the overflow store and the S3 disk also return
-     * null when a read fails, so a payload that still exists leaves the message on the queue to be retried.
+     * redelivered until the queue's retention period expires. The overflow store also returns null when a read
+     * fails, so a payload that still exists leaves the message on the queue to be retried.
      *
      * @throws RuntimeException
      */
@@ -58,22 +58,19 @@ class TenantFairSqsJob extends SqsJob
             return $this->cachedRawBody;
         }
 
-        $legacyPointer = $this->legacyPointer();
-        $pointer = $legacyPointer ?? $this->overflowPointer();
+        $pointer = $this->overflowPointer();
 
         if ($pointer === null) {
             return $this->cachedRawBody = parent::getRawBody();
         }
 
-        $rawBody = $legacyPointer !== null
-            ? $this->overflowStorage()->disk($this->tenantId())?->get($legacyPointer)
-            : $this->overflowStore()->get($pointer);
+        $rawBody = $this->overflowStore()->get($pointer);
 
         if (is_string($rawBody)) {
             return $this->cachedRawBody = $rawBody;
         }
 
-        if (! $this->overflowStorage()->isMissing($this->tenantId(), $pointer, isLegacyPath: $legacyPointer !== null)) {
+        if (! $this->overflowStorage()->isMissing($this->tenantId(), $pointer)) {
             throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be read, so the message is left to be retried.");
         }
 
@@ -82,18 +79,6 @@ class TenantFairSqsJob extends SqsJob
         }
 
         throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be found.");
-    }
-
-    #[Override]
-    public function delete(): void
-    {
-        parent::delete();
-
-        $legacyPointer = $this->legacyPointer();
-
-        if ($legacyPointer) {
-            $this->overflowStorage()->disk($this->tenantId())?->delete($legacyPointer);
-        }
     }
 
     #[Override]
@@ -107,23 +92,6 @@ class TenantFairSqsJob extends SqsJob
         $body = json_decode($this->job['Body'] ?? '', true);
 
         return is_string($body['tenantId'] ?? null) ? $body['tenantId'] : null;
-    }
-
-    /**
-     * TODO: Cleanup Task (sqs-native-overflow): remove the legacy pointer handling from this class, once messages
-     * sent by the removed `defectivecode/laravel-sqs-extended` driver have left the queues.
-     *
-     * That driver sent `{"pointer": "sqs-payloads/<uuid>.json", "tenantId": "<id>"}` in place of large payloads.
-     */
-    protected function legacyPointer(): ?string
-    {
-        $body = json_decode($this->job['Body'] ?? '', true);
-
-        if (! is_array($body) || ! is_string($body['pointer'] ?? null) || isset($body['job'])) {
-            return null;
-        }
-
-        return $body['pointer'];
     }
 
     protected function overflowStorage(): SqsOverflowStorage
