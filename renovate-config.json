@@ -87,6 +87,12 @@
             "minimumReleaseAge": "7 days"
         },
         {
+            "description": "Group Docker digest updates into a single PR",
+            "matchDatasources": ["docker"],
+            "matchUpdateTypes": ["digest"],
+            "groupName": "docker-digests"
+        },
+        {
             "description": "GHCR provides no release timestamps; disable age gating so images aren't held indefinitely",
             "matchDatasources": ["docker"],
             "matchPackageNames": ["ghcr.io/**"],

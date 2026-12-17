@@ -38,6 +38,8 @@ jobs:
 
             - name: Run Renovate
               uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
+              env:
+                  LOG_LEVEL: debug
               with:
                   configurationFile: renovate-config.json
                   token: ${{ steps.app-token.outputs.token }}
