@@ -142,7 +142,7 @@ it('deletes the message and throws when the tenant named in the message no longe
         ->and($job->isDeleted())->toBeTrue();
 });
 
-it('leaves the message to be retried when its offloaded payload exists but cannot be read', function (bool $isLegacyPointer) use ($jobWithBody, $overflowStorageWithTenantDisk): void {
+it('leaves the message to be retried when its offloaded payload exists but cannot be read', function () use ($jobWithBody, $overflowStorageWithTenantDisk): void {
     $tenant = Tenant::query()->first();
 
     // A real S3-style disk (`throw` off) whose reads fail, as a timeout, throttling or permissions error would.
@@ -157,87 +157,18 @@ it('leaves the message to be retried when its offloaded payload exists but canno
 
     $overflowStorageWithTenantDisk($tenant->getKey(), $tenantDisk);
 
-    if ($isLegacyPointer) {
-        $tenantDisk->put('sqs-payloads/legacy.json', '{"uuid":"legacy"}');
+    $pointer = 'laravel:sqs-payloads:' . Str::uuid();
 
-        $body = ['pointer' => 'sqs-payloads/legacy.json', 'tenantId' => $tenant->getKey()];
-    } else {
-        $pointer = 'laravel:sqs-payloads:' . Str::uuid();
-
-        app(SqsOverflowStorage::class)->store($tenant->getKey())->put($pointer, '{"uuid":"offloaded"}');
-
-        $body = ['@pointer' => $pointer, 'tenantId' => $tenant->getKey()];
-    }
+    app(SqsOverflowStorage::class)->store($tenant->getKey())->put($pointer, '{"uuid":"offloaded"}');
 
     $sqs = Mockery::mock(SqsClient::class);
     $sqs->shouldNotReceive('deleteMessage');
 
     assert($sqs instanceof SqsClient);
 
-    $job = $jobWithBody(json_encode($body), $sqs);
+    $job = $jobWithBody(json_encode(['@pointer' => $pointer, 'tenantId' => $tenant->getKey()]), $sqs);
 
     expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
         ->and($job->isDeleted())->toBeFalse()
         ->and($tenantDisk->allFiles())->toHaveCount(1);
-})->with([
-    'overflow pointer' => [false],
-    'legacy pointer' => [true],
-]);
-
-describe('legacy pointer messages', function () use ($jobWithBody, $sqsClientExpectingDeletion, $overflowStorageWithTenantDisk): void {
-    it('reads a landlord payload from the landlord S3 root', function () use ($jobWithBody): void {
-        Storage::fake('sqs-overflow');
-        Storage::disk('sqs-overflow')->put('sqs-payloads/legacy.json', '{"uuid":"legacy"}');
-
-        $job = $jobWithBody(json_encode(['pointer' => 'sqs-payloads/legacy.json']));
-
-        expect($job->getRawBody())->toBe('{"uuid":"legacy"}');
-    });
-
-    it('reads a tenant payload from the S3 root of that tenant', function () use ($jobWithBody, $overflowStorageWithTenantDisk): void {
-        $tenant = Tenant::query()->first();
-
-        $tenantDisk = Storage::fake('tenant-sqs-overflow');
-        $tenantDisk->put('sqs-payloads/legacy.json', '{"uuid":"legacy"}');
-
-        Storage::fake('sqs-overflow');
-
-        $overflowStorageWithTenantDisk($tenant->getKey(), $tenantDisk);
-
-        $job = $jobWithBody(json_encode([
-            'pointer' => 'sqs-payloads/legacy.json',
-            'tenantId' => $tenant->getKey(),
-        ]));
-
-        expect($job->getRawBody())->toBe('{"uuid":"legacy"}');
-    });
-
-    it('deletes the payload file when the job is deleted', function () use ($jobWithBody, $sqsClientExpectingDeletion): void {
-        Storage::fake('sqs-overflow');
-        Storage::disk('sqs-overflow')->put('sqs-payloads/legacy.json', '{"uuid":"legacy"}');
-
-        $job = $jobWithBody(
-            json_encode(['pointer' => 'sqs-payloads/legacy.json']),
-            $sqsClientExpectingDeletion(),
-        );
-
-        Storage::disk('sqs-overflow')->assertExists('sqs-payloads/legacy.json');
-
-        $job->delete();
-
-        Storage::disk('sqs-overflow')->assertMissing('sqs-payloads/legacy.json');
-    });
-
-    it('deletes the message and throws when its tenant no longer exists', function () use ($jobWithBody, $sqsClientExpectingDeletion): void {
-        $job = $jobWithBody(
-            json_encode([
-                'pointer' => 'sqs-payloads/legacy.json',
-                'tenantId' => (string) Str::uuid(),
-            ]),
-            $sqsClientExpectingDeletion(),
-        );
-
-        expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class)
-            ->and($job->isDeleted())->toBeTrue();
-    });
 });

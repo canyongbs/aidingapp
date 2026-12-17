@@ -91,10 +91,8 @@ class SqsOverflowStorage
     /**
      * Whether a payload is confirmed gone, as opposed to unreadable for now: its tenant no longer exists, or the disk
      * reports no file. A failed existence check throws instead of answering.
-     *
-     * @param string $key A key in the overflow store, or a file path when `$isLegacyPath` is true.
      */
-    public function isMissing(?string $tenantId, string $key, bool $isLegacyPath = false): bool
+    public function isMissing(?string $tenantId, string $key): bool
     {
         $disk = $this->disk($tenantId);
 
@@ -102,7 +100,7 @@ class SqsOverflowStorage
             return true;
         }
 
-        return ! $disk->exists($isLegacyPath ? $key : $this->storageStore($disk)->path($key));
+        return ! $disk->exists($this->storageStore($disk)->path($key));
     }
 
     protected function storageStore(Filesystem $disk): StorageStore
