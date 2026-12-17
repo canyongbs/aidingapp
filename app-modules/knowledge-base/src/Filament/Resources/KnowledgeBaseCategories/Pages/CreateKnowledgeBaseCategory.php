@@ -42,6 +42,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 
 class CreateKnowledgeBaseCategory extends CreateRecord
@@ -65,7 +66,7 @@ class CreateKnowledgeBaseCategory extends CreateRecord
                     })
                     ->maxLength(255)
                     ->required()
-                    ->dehydrateStateUsing(fn (string $state): string => strtolower($state)),
+                    ->dehydrateStateUsing(fn (string $state): string => Str::lower($state)),
                 Textarea::make('description')
                     ->label('Description')
                     ->nullable()
