@@ -38,7 +38,6 @@ namespace AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Sch
 
 use AidingApp\Department\Models\Department;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
-use AidingApp\ServiceManagement\Models\ServiceRequestTypeDepartmentManager;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -46,9 +45,7 @@ class ExcludedDepartmentsSelect
 {
     public static function make(ServiceRequestType $record): Select
     {
-        $managerDepartmentIds = fn (): Builder => ServiceRequestTypeDepartmentManager::query()
-            ->select('department_id')
-            ->where('service_request_type_id', $record->getKey());
+        $managerDepartmentIds = fn () => $record->managerDepartments()->select('departments.id');
 
         return Select::make('excludedDepartments')
             ->label('Excluded Departments')

@@ -38,7 +38,6 @@ namespace AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Sch
 
 use AidingApp\Group\Models\Group;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
-use AidingApp\ServiceManagement\Models\ServiceRequestTypeManagerGroup;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -46,9 +45,7 @@ class ExcludedGroupsSelect
 {
     public static function make(ServiceRequestType $record): Select
     {
-        $managerGroupIds = fn (): Builder => ServiceRequestTypeManagerGroup::query()
-            ->select('group_id')
-            ->where('service_request_type_id', $record->getKey());
+        $managerGroupIds = fn () => $record->managerGroups()->select('groups.id');
 
         return Select::make('excludedGroups')
             ->label('Excluded Groups')
