@@ -35,44 +35,49 @@
 */
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('service_request_type_excluded_users', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('service_request_type_id')->constrained('service_request_types')->cascadeOnDelete();
-            $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
-            $table->timestamps();
+        DB::transaction(function (): void {
+            Schema::create('service_request_type_excluded_users', function (Blueprint $table): void {
+                $table->uuid('id')->primary();
+                $table->foreignUuid('service_request_type_id')->constrained('service_request_types')->cascadeOnDelete();
+                $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
+                $table->timestamps();
 
-            $table->uniqueIndex(['service_request_type_id', 'user_id']);
-        });
+                $table->uniqueIndex(['service_request_type_id', 'user_id']);
+            });
 
-        Schema::create('service_request_type_excluded_departments', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('service_request_type_id')->constrained('service_request_types')->cascadeOnDelete();
-            $table->foreignUuid('department_id')->constrained('departments')->cascadeOnDelete();
-            $table->timestamps();
+            Schema::create('service_request_type_excluded_departments', function (Blueprint $table): void {
+                $table->uuid('id')->primary();
+                $table->foreignUuid('service_request_type_id')->constrained('service_request_types')->cascadeOnDelete();
+                $table->foreignUuid('department_id')->constrained('departments')->cascadeOnDelete();
+                $table->timestamps();
 
-            $table->uniqueIndex(['service_request_type_id', 'department_id']);
-        });
+                $table->uniqueIndex(['service_request_type_id', 'department_id']);
+            });
 
-        Schema::create('service_request_type_excluded_groups', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('service_request_type_id')->constrained('service_request_types')->cascadeOnDelete();
-            $table->foreignUuid('group_id')->constrained('groups')->cascadeOnDelete();
-            $table->timestamps();
+            Schema::create('service_request_type_excluded_groups', function (Blueprint $table): void {
+                $table->uuid('id')->primary();
+                $table->foreignUuid('service_request_type_id')->constrained('service_request_types')->cascadeOnDelete();
+                $table->foreignUuid('group_id')->constrained('groups')->cascadeOnDelete();
+                $table->timestamps();
 
-            $table->uniqueIndex(['service_request_type_id', 'group_id']);
+                $table->uniqueIndex(['service_request_type_id', 'group_id']);
+            });
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('service_request_type_excluded_groups');
-        Schema::dropIfExists('service_request_type_excluded_departments');
-        Schema::dropIfExists('service_request_type_excluded_users');
+        DB::transaction(function (): void {
+            Schema::dropIfExists('service_request_type_excluded_groups');
+            Schema::dropIfExists('service_request_type_excluded_departments');
+            Schema::dropIfExists('service_request_type_excluded_users');
+        });
     }
 };
