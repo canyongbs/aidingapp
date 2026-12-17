@@ -36,7 +36,7 @@
 
 namespace AidingApp\ServiceManagement\Services\ServiceRequestType;
 
-use AidingApp\ServiceManagement\Models\Scopes\ManagesServiceRequestType;
+use AidingApp\ServiceManagement\Models\Scopes\EligibleForAutomatedAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\User;
@@ -56,14 +56,14 @@ class RoundRobinAssigner extends ServiceRequestTypeAssigner
 
         if ($lastAssignee) {
             $user = User::query()
-                ->tap(new ManagesServiceRequestType($serviceRequestType->getKey()))
+                ->tap(new EligibleForAutomatedAssignment($serviceRequestType->getKey()))
                 ->whereRaw('(users.first_name, users.last_name, users.id) > (?, ?, ?)', [$lastAssignee->first_name, $lastAssignee->last_name, $lastAssignee->getKey()])
                 ->tap(new OrderByFullName())->orderBy('id')->first();
         }
 
         if ($user === null) {
             $user = User::query()
-                ->tap(new ManagesServiceRequestType($serviceRequestType->getKey()))
+                ->tap(new EligibleForAutomatedAssignment($serviceRequestType->getKey()))
                 ->tap(new OrderByFullName())->orderBy('id')->first();
         }
 

@@ -38,7 +38,7 @@ namespace AidingApp\ServiceManagement\Services\ServiceRequestType;
 
 use AidingApp\ServiceManagement\Enums\ServiceRequestAssignmentStatus;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
-use AidingApp\ServiceManagement\Models\Scopes\ManagesServiceRequestType;
+use AidingApp\ServiceManagement\Models\Scopes\EligibleForAutomatedAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\User;
@@ -60,7 +60,7 @@ class WorkloadAssigner extends ServiceRequestTypeAssigner
 
         if ($lastAssignee) {
             $lowestServiceRequest = User::query()
-                ->tap(new ManagesServiceRequestType($serviceRequestType->getKey()))
+                ->tap(new EligibleForAutomatedAssignment($serviceRequestType->getKey()))
                 ->withCount([
                     'serviceRequests as service_request_count' => function (Builder $query): void {
                         $query->whereRelation('status', 'classification', '!=', SystemServiceRequestClassification::Closed);
@@ -70,7 +70,7 @@ class WorkloadAssigner extends ServiceRequestTypeAssigner
                 ->first()?->getAttributeValue('service_request_count') ?? 0;
 
             $user = User::query()
-                ->tap(new ManagesServiceRequestType($serviceRequestType->getKey()))
+                ->tap(new EligibleForAutomatedAssignment($serviceRequestType->getKey()))
                 ->where(function (QueryBuilder $query): void {
                     $query->selectRaw('count(*)')
                         ->from('service_requests')
@@ -93,7 +93,7 @@ class WorkloadAssigner extends ServiceRequestTypeAssigner
 
         if ($user === null) {
             $user = User::query()
-                ->tap(new ManagesServiceRequestType($serviceRequestType->getKey()))
+                ->tap(new EligibleForAutomatedAssignment($serviceRequestType->getKey()))
                 ->withCount([
                     'serviceRequests as service_request_count' => function (Builder $query): void {
                         $query->whereRelation('status', 'classification', '!=', SystemServiceRequestClassification::Closed);
