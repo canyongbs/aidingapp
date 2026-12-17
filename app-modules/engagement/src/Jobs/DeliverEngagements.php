@@ -36,6 +36,7 @@
 
 namespace AidingApp\Engagement\Jobs;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Engagement\Models\Engagement;
 use AidingApp\Engagement\Notifications\EngagementNotification;
 use App\Models\Tenant;
@@ -72,7 +73,11 @@ class DeliverEngagements implements ShouldQueue
                         return;
                     }
 
-                    $engagement->recipient->notify(new EngagementNotification($engagement));
+                    $recipient = $engagement->recipient;
+
+                    assert($recipient instanceof Contact);
+
+                    $recipient->notify(new EngagementNotification($engagement));
                 }),
                 250,
             );

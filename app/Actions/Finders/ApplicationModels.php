@@ -36,7 +36,6 @@
 
 namespace App\Actions\Finders;
 
-use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -55,7 +54,7 @@ class ApplicationModels
                 $path = $item->getRelativePathName();
                 $class = sprintf(
                     '\%s%s',
-                    Container::getInstance()->getNamespace(),
+                    app()->getNamespace(),
                     strtr(substr($path, 0, strrpos($path, '.')), '/', '\\')
                 );
 
