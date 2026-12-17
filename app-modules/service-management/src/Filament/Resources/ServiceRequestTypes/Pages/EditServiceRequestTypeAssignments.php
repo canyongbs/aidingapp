@@ -93,6 +93,8 @@ class EditServiceRequestTypeAssignments extends EditRecord
             ->orderBy('sort')
             ->value('id');
 
+        $usesAutomatedAssignment = fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true);
+
         return $schema
             ->components([
                 Section::make()
@@ -134,13 +136,13 @@ class EditServiceRequestTypeAssignments extends EditRecord
                         ...(AutomatedAssignmentExclusionsFeature::active() ? [
                             ExcludedUsersSelect::make($record)
                                 ->columnSpanFull()
-                                ->visible(fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)),
+                                ->visible($usesAutomatedAssignment),
                             ExcludedDepartmentsSelect::make($record)
                                 ->columnSpanFull()
-                                ->visible(fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)),
+                                ->visible($usesAutomatedAssignment),
                             ExcludedGroupsSelect::make($record)
                                 ->columnSpanFull()
-                                ->visible(fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true)),
+                                ->visible($usesAutomatedAssignment),
                         ] : []),
                         Toggle::make('is_automated_status_change_enabled')
                             ->label('Automated Status Change')
