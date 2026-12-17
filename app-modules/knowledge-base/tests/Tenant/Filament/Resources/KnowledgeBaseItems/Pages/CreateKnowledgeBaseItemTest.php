@@ -57,8 +57,6 @@ use function Pest\Laravel\assertDatabaseHas;
 // Permission Tests
 
 test('CreateKnowledgeBaseItem is gated with proper access control', function (): void {
-    KnowledgeBaseItemNotesFeature::deactivate();
-
     $user = User::factory()->create();
 
     actingAs($user);
@@ -84,8 +82,6 @@ test('CreateKnowledgeBaseItem is gated with proper access control', function ():
 });
 
 test('CreateKnowledgeBaseItem is gated with proper feature access control', function (): void {
-    KnowledgeBaseItemNotesFeature::deactivate();
-
     $settings = app(LicenseSettings::class);
 
     $settings->data->addons->knowledgeManagement = false;
@@ -166,7 +162,9 @@ test('manager_ids UserSelect shows all users when filter_admins_from_selection c
 });
 
 it('shows the legacy notes field on CreateKnowledgeBaseItem only while the notes feature is inactive', function (bool $isFeatureActive): void {
-    $isFeatureActive ? KnowledgeBaseItemNotesFeature::activate() : KnowledgeBaseItemNotesFeature::deactivate();
+    if (! $isFeatureActive) {
+        KnowledgeBaseItemNotesFeature::deactivate();
+    }
 
     $user = User::factory()->create();
     $user->givePermissionTo('knowledge_base_item.view-any');

@@ -253,7 +253,9 @@ test('file attachments can be uploaded and saved on the edit page', function ():
 });
 
 it('shows the legacy notes field on EditKnowledgeBaseItem only while the notes feature is inactive', function (bool $isFeatureActive): void {
-    $isFeatureActive ? KnowledgeBaseItemNotesFeature::activate() : KnowledgeBaseItemNotesFeature::deactivate();
+    if (! $isFeatureActive) {
+        KnowledgeBaseItemNotesFeature::deactivate();
+    }
 
     $user = User::factory()->create();
     $user->givePermissionTo('knowledge_base_item.view-any');
@@ -263,21 +265,18 @@ it('shows the legacy notes field on EditKnowledgeBaseItem only while the notes f
 
     $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['notes' => 'Legacy notes.']);
 
-    $component = Livewire::withQueryParams(['tab' => 'properties'])
-        ->test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+    $component = Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
         ->assertSuccessful();
 
     $isFeatureActive
-        ? expect($component->html())->not->toContain('data.notes')
-        : expect($component->html())->toContain('data.notes');
+        ? $component->assertFormFieldHidden('properties.notes')
+        : $component->assertFormFieldVisible('properties.notes');
 })->with([
     'feature active' => true,
     'feature inactive' => false,
 ]);
 
 it('leaves the legacy notes column untouched when saving while the notes feature is active', function (): void {
-    KnowledgeBaseItemNotesFeature::activate();
-
     $user = User::factory()->create();
     $user->givePermissionTo('knowledge_base_item.view-any');
     $user->givePermissionTo('knowledge_base_item.*.update');

@@ -51,23 +51,21 @@ return new class () extends Migration {
                     ->withTrashed()
                     ->whereNotNull('notes')
                     ->whereRaw("notes ~ '\\S'")
-                    ->lockForUpdate()
-                    ->chunkById(200, function (Collection $articles): void {
-                        foreach ($articles as $article) {
-                            $noteId = $this->backfilledNoteId($article->getKey());
+                    ->lazyById()
+                    ->each(function (KnowledgeBaseItem $article): void {
+                        $noteId = $this->backfilledNoteId($article->getKey());
 
-                            if (KnowledgeBaseItemNote::query()->withTrashed()->whereKey($noteId)->exists()) {
-                                continue;
-                            }
-
-                            $note = new KnowledgeBaseItemNote();
-                            $note->id = $noteId;
-                            $note->content = $article->notes;
-                            $note->created_at = $article->updated_at;
-                            $note->updated_at = $article->updated_at;
-                            $note->knowledgeBaseItem()->associate($article);
-                            $note->save();
+                        if (KnowledgeBaseItemNote::query()->withTrashed()->whereKey($noteId)->exists()) {
+                            return;
                         }
+
+                        $note = new KnowledgeBaseItemNote();
+                        $note->id = $noteId;
+                        $note->content = $article->notes;
+                        $note->created_at = $article->updated_at;
+                        $note->updated_at = $article->updated_at;
+                        $note->knowledgeBaseItem()->associate($article);
+                        $note->save();
                     });
             });
 

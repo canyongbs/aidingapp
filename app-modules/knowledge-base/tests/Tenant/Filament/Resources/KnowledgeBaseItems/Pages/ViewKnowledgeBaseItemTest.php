@@ -341,8 +341,6 @@ test('Health tab no_broken_images shows correct state', function (): void {
 it('shows the notes tab when the notes feature is active', function (): void {
     asSuperAdmin();
 
-    KnowledgeBaseItemNotesFeature::activate();
-
     $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
 
     Livewire::withQueryParams(['tab' => 'notes'])
@@ -365,7 +363,9 @@ it('does not show the notes tab when the notes feature is inactive', function ()
 it('shows the legacy notes entry on the properties tab only while the notes feature is inactive', function (bool $isFeatureActive): void {
     asSuperAdmin();
 
-    $isFeatureActive ? KnowledgeBaseItemNotesFeature::activate() : KnowledgeBaseItemNotesFeature::deactivate();
+    if (! $isFeatureActive) {
+        KnowledgeBaseItemNotesFeature::deactivate();
+    }
 
     $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['notes' => 'Legacy notes.']);
 
