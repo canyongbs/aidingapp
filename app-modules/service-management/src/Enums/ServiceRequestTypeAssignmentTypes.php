@@ -68,6 +68,11 @@ enum ServiceRequestTypeAssignmentTypes: string implements HasLabel
         };
     }
 
+    public function usesAutomatedAssignment(): bool
+    {
+        return in_array($this, [self::RoundRobin, self::Workload], true);
+    }
+
     public function getDescription(): string
     {
         return match ($this) {

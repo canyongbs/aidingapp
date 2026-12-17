@@ -93,7 +93,11 @@ class EditServiceRequestTypeAssignments extends EditRecord
             ->orderBy('sort')
             ->value('id');
 
-        $usesAutomatedAssignment = fn (Get $get): bool => in_array($get('assignment_type'), [ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload], true);
+        $usesAutomatedAssignment = function (Get $get): bool {
+            $assignmentType = $get('assignment_type');
+
+            return $assignmentType instanceof ServiceRequestTypeAssignmentTypes && $assignmentType->usesAutomatedAssignment();
+        };
 
         return $schema
             ->components([
