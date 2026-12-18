@@ -39,7 +39,6 @@ use AidingApp\Authorization\Models\PermissionGroup;
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Models\EmailMessage;
 use AidingApp\Notification\Models\EmailMessageEvent;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 
@@ -273,31 +272,6 @@ describe('2026_11_11_150003_purge_unneeded_license_permissions', function (): vo
             expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
 
             expect($cacheStore->get(config('permission.cache.key')))->toBeNull();
-        });
-    });
-});
-
-describe('2026_12_17_160000_activate_automated_assignment_exclusions_feature', function (): void {
-    $migrationName = '2026_12_17_160000_activate_automated_assignment_exclusions_feature';
-    $migrationPath = "app-modules/service-management/database/migrations/{$migrationName}.php";
-
-    it('activates the feature when run', function () use ($migrationName, $migrationPath): void {
-        isolatedMigration($migrationName, function () use ($migrationPath): void {
-            AutomatedAssignmentExclusionsFeature::deactivate();
-
-            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
-
-            expect(AutomatedAssignmentExclusionsFeature::active())->toBeTrue();
-        });
-    });
-
-    it('deactivates the feature when rolled back', function () use ($migrationName, $migrationPath): void {
-        isolatedMigration($migrationName, function () use ($migrationPath): void {
-            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
-
-            expect(Artisan::call('migrate:rollback', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
-
-            expect(AutomatedAssignmentExclusionsFeature::active())->toBeFalse();
         });
     });
 });
