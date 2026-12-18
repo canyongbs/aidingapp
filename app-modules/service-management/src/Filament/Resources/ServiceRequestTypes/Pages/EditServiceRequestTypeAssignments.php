@@ -48,6 +48,7 @@ use AidingApp\ServiceManagement\Models\Scopes\SelectableServiceRequestStatuses;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Rules\ServiceRequestTypeAssignmentsIndividualUserMustBeAManager;
+use AidingApp\ServiceManagement\Services\ServiceRequestType\NoEligibleAssigneeWarning;
 use App\Enums\Feature;
 use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Filament\Forms\Components\Heading;
@@ -212,5 +213,14 @@ class EditServiceRequestTypeAssignments extends EditRecord
         unset($data['is_automated_status_change_enabled']);
 
         return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        $record = $this->getRecord();
+
+        assert($record instanceof ServiceRequestType);
+
+        NoEligibleAssigneeWarning::sendIfNeeded($record);
     }
 }

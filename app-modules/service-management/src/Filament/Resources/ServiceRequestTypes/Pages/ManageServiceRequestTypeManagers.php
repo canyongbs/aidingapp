@@ -37,6 +37,8 @@
 namespace AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Pages;
 
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\ServiceRequestTypeResource;
+use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use AidingApp\ServiceManagement\Services\ServiceRequestType\NoEligibleAssigneeWarning;
 use App\Filament\Forms\Components\UserSelect;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Pages\EditRecord;
@@ -86,5 +88,14 @@ class ManageServiceRequestTypeManagers extends EditRecord
                     ])
                     ->columns(3),
             ]);
+    }
+
+    protected function afterSave(): void
+    {
+        $record = $this->getRecord();
+
+        assert($record instanceof ServiceRequestType);
+
+        NoEligibleAssigneeWarning::sendIfNeeded($record);
     }
 }

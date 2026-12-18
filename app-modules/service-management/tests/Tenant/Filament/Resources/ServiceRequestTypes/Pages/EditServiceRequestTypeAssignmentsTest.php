@@ -48,6 +48,9 @@ use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -640,5 +643,94 @@ describe('exclusion selectors', function (): void {
                 ->and($serviceRequestType->excludedDepartments()->count())->toBe(1)
                 ->and($serviceRequestType->excludedGroups()->count())->toBe(1);
         });
+    });
+});
+
+describe('no eligible assignee warning', function (): void {
+    beforeEach(function (): void {
+        AutomatedAssignmentExclusionsFeature::activate();
+    });
+
+    $title = 'No one is eligible for automatic assignment';
+
+    $warningCount = function () use ($title): int {
+        app(NotificationMailbox::class)->flush();
+
+        $notifications = new Notifications();
+        $notifications->mount();
+        $notifications->pullNotifications();
+
+        return $notifications->notifications->filter(fn (Notification $notification): bool => $notification->getTitle() === $title)->count();
+    };
+
+    it('warns when no one is eligible after saving', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+        $manager = User::factory()->create();
+        $serviceRequestType->managerUsers()->attach($manager);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm([
+                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin->value,
+                'excludedUsers' => [$manager->getKey()],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified($title);
+
+        expect($serviceRequestType->excludedUsers()->count())->toBe(1);
+    });
+
+    it('does not warn when someone is eligible after saving', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+        $serviceRequestType->managerUsers()->attach(User::factory()->create());
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin->value])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotNotified($title);
+    });
+
+    it('warns when switching to Round Robin with every manager excluded', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::None]);
+        $manager = User::factory()->create();
+        $serviceRequestType->managerUsers()->attach($manager);
+        $serviceRequestType->excludedUsers()->attach($manager);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin->value])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified($title);
+    });
+
+    it('does not warn after switching to None', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm(['assignment_type' => ServiceRequestTypeAssignmentTypes::None->value])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotNotified($title);
+    });
+
+    it('warns once when saving with no change and an empty pool', function () use ($warningCount): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($warningCount())->toBe(1);
     });
 });
