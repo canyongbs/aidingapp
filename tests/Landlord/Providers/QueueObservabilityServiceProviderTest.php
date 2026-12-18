@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\QueueMonitoringFeature;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Providers\QueueObservabilityServiceProvider;
@@ -104,32 +103,6 @@ it('records no tenant on jobs monitored outside a tenant context', function (): 
     $jobMonitor = JobMonitor::factory()->create();
 
     expect($jobMonitor->refresh()->getAttribute('tenant_id'))->toBeNull();
-});
-
-it('disables the queue monitor while `QueueMonitoringFeature` is inactive', function () use ($bootQueueObservabilityServiceProvider): void {
-    QueueMonitoringFeature::deactivate();
-
-    config(['queue-monitor.configured_enabled' => true, 'queue-monitor.enabled' => true]);
-
-    $bootQueueObservabilityServiceProvider();
-
-    expect(config('queue-monitor.enabled'))->toBeFalse();
-});
-
-it('enables the queue monitor once `QueueMonitoringFeature` is active, even when the cached config has it disabled', function () use ($bootQueueObservabilityServiceProvider): void {
-    config(['queue-monitor.configured_enabled' => true, 'queue-monitor.enabled' => false]);
-
-    $bootQueueObservabilityServiceProvider();
-
-    expect(config('queue-monitor.enabled'))->toBeTrue();
-});
-
-it('keeps the queue monitor disabled when it is configured off', function () use ($bootQueueObservabilityServiceProvider): void {
-    config(['queue-monitor.configured_enabled' => false, 'queue-monitor.enabled' => true]);
-
-    $bootQueueObservabilityServiceProvider();
-
-    expect(config('queue-monitor.enabled'))->toBeFalse();
 });
 
 describe('worker count sampling', function () use ($bootQueueObservabilityServiceProvider, $dispatchWorkerCountEvents): void {

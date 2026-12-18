@@ -36,7 +36,6 @@
 
 namespace App\Providers;
 
-use App\Features\QueueMonitoringFeature;
 use App\Listeners\RecordWorkerCountSample;
 use App\Models\Authenticatable;
 use App\Models\Tenant;
@@ -102,14 +101,6 @@ class QueueObservabilityServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Must boot before the queue monitor's provider, which only registers its listeners while it is enabled. Recomputed
-        // from the configured switch every boot, because startup caches the config, possibly before the flag is active.
-        // TODO: Cleanup Task (queue-monitoring): remove this.
-        config([
-            'queue-monitor.enabled' => Config::boolean('queue-monitor.configured_enabled')
-                && rescue(fn (): bool => QueueMonitoringFeature::active(), false, report: false),
-        ]);
-
         JobMonitor::creating(function (JobMonitor $jobMonitor): void {
             $jobMonitor->setAttribute('tenant_id', $jobMonitor->getAttribute('tenant_id') ?? Tenant::current()?->getKey());
         });

@@ -76,15 +76,9 @@ return [
     |
     | This option controls whether the queue monitor package is active.
     | Set to false to completely disable job monitoring without uninstalling.
-    | Also forced off until App\Features\QueueMonitoringFeature is active (App\Providers\QueueObservabilityServiceProvider).
     |
     */
-    // TODO: Cleanup Task (queue-monitoring): remove the QueueMonitoringFeature line from the comment above and the `configured_enabled` key below.
     'enabled' => env('QUEUE_MONITOR_ENABLED', true),
-
-    // The switch as configured, which `enabled` is recomputed from on every boot. Startup can cache the config while the
-    // flag is still inactive, and `enabled` would then be cached as false even after the flag is activated.
-    'configured_enabled' => env('QUEUE_MONITOR_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
