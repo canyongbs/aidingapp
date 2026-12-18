@@ -35,11 +35,14 @@
 */
 
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\KnowledgeBaseStatusResource;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseStatuses\Pages\ViewKnowledgeBaseStatus;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Tests\asSuperAdmin;
 
 // TODO: Write ViewKnowledgeBaseStatus tests
 //test('The correct details are displayed on the ViewKnowledgeBaseStatus page', function () {});
@@ -100,4 +103,26 @@ test('ViewKnowledgeBaseStatus is gated with proper feature access control', func
                 'record' => $knowledgeBaseStatus,
             ])
         )->assertSuccessful();
+});
+
+it('displays the edit action and not the lock icon when the status is not system protected', function (): void {
+    $knowledgeBaseStatus = KnowledgeBaseStatus::factory()->create();
+
+    asSuperAdmin();
+
+    $component = Livewire::test(ViewKnowledgeBaseStatus::class, ['record' => $knowledgeBaseStatus->getRouteKey()]);
+
+    $component->assertDontSeeHtml('data-identifier="knowledge_base_status_system_protected"'); // @phpstan-ignore Common.noAssertSee
+    $component->assertActionVisible('edit');
+});
+
+it('displays the lock icon rather than the edit action when the status is system protected', function (): void {
+    $knowledgeBaseStatus = KnowledgeBaseStatus::factory()->systemProtected()->create();
+
+    asSuperAdmin();
+
+    $component = Livewire::test(ViewKnowledgeBaseStatus::class, ['record' => $knowledgeBaseStatus->getRouteKey()]);
+
+    $component->assertSeeHtml('data-identifier="knowledge_base_status_system_protected"'); // @phpstan-ignore Common.noAssertSee
+    $component->assertActionHidden('edit');
 });
