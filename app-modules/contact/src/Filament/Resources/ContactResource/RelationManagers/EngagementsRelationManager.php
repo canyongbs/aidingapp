@@ -93,7 +93,13 @@ class EngagementsRelationManager extends RelationManager
                                         TextEntry::make('body')
                                             ->html()
                                             ->extraAttributes(['class' => 'fi-prose'])
-                                            ->getStateUsing(fn (Timeline $record): HtmlString => $record->timelineable->getBody())
+                                            ->getStateUsing(function (Timeline $record): HtmlString {
+                                                $engagement = $record->timelineable;
+
+                                                assert($engagement instanceof Engagement);
+
+                                                return $engagement->getBody();
+                                            })
                                             ->columnSpanFull(),
                                     ]),
                                 Fieldset::make('delivery')
@@ -148,7 +154,13 @@ class EngagementsRelationManager extends RelationManager
                         TextEntry::make('body')
                             ->html()
                             ->extraAttributes(['class' => 'fi-prose'])
-                            ->getStateUsing(fn (Timeline $record): HtmlString => $record->timelineable->getBody())
+                            ->getStateUsing(function (Timeline $record): HtmlString {
+                                $engagementResponse = $record->timelineable;
+
+                                assert($engagementResponse instanceof EngagementResponse);
+
+                                return $engagementResponse->getBody();
+                            })
                             ->columnSpanFull(),
                     ]),
                     Section::make([

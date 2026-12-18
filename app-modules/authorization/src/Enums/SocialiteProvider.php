@@ -39,12 +39,11 @@ namespace AidingApp\Authorization\Enums;
 use AidingApp\Authorization\Exceptions\InvalidAzureMatchingProperty;
 use AidingApp\Authorization\Settings\AzureSsoSettings;
 use AidingApp\Authorization\Settings\GoogleSsoSettings;
-use App\Models\User;
 use Exception;
-use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
-use Mockery\MockInterface;
+use SocialiteProviders\Azure\User as AzureUser;
 use SocialiteProviders\Manager\Config;
+use SocialiteProviders\Manager\OAuth2\AbstractProvider;
 
 enum SocialiteProvider: string
 {
@@ -54,15 +53,19 @@ enum SocialiteProvider: string
 
     case Google = 'google';
 
-    public function driver(): Provider|MockInterface
+    public function driver(): AbstractProvider
     {
-        return Socialite::driver(
+        $driver = Socialite::driver(
             match ($this->value) {
                 'azure', 'azure_calendar' => 'azure',
                 'google' => 'google',
                 default => throw new Exception('Invalid socialite provider'),
             }
         );
+
+        assert($driver instanceof AbstractProvider);
+
+        return $driver;
     }
 
     public function config(): Config
@@ -91,7 +94,7 @@ enum SocialiteProvider: string
     {
         return match ($this->value) {
             'azure', 'azure_calendar' => (function () use ($user) {
-                /** @var User $user */
+                assert($user instanceof AzureUser);
 
                 return match (app(AzureSsoSettings::class)->matching_property) {
                     AzureMatchingProperty::UserPrincipalName => $user->getPrincipalName(),

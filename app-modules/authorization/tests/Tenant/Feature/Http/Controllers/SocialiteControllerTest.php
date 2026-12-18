@@ -48,6 +48,7 @@ use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\get;
 
 use SocialiteProviders\Azure\User as AzureUser;
+use SocialiteProviders\Manager\OAuth2\AbstractProvider;
 
 $fakeAzureSocialiteDriver = function (string $email): void {
     $socialiteUser = new AzureUser();
@@ -56,7 +57,7 @@ $fakeAzureSocialiteDriver = function (string $email): void {
     $socialiteUser->token = 'fake-token';
     $socialiteUser->name = 'External User';
     $socialiteUser->avatar = 'https://example.com/avatar.png';
-    $driver = Mockery::mock();
+    $driver = Mockery::mock(AbstractProvider::class);
     $driver->shouldReceive('setConfig')->andReturnSelf();
     // @phpstan-ignore method.notFound
     $driver->shouldReceive('user')->andReturn($socialiteUser);
@@ -162,7 +163,7 @@ it('still logs the user in and reports the error when the Azure photo request fa
 });
 
 it('passes the login hint to the provider along with the prompt only when it is a valid email', function (string $loginHint, array $expectedParameters): void {
-    $driver = Mockery::mock();
+    $driver = Mockery::mock(AbstractProvider::class);
     $driver->shouldReceive('setConfig')->andReturnSelf();
     // @phpstan-ignore method.notFound
     $driver->shouldReceive('with')->once()->with($expectedParameters)->andReturnSelf();

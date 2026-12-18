@@ -44,8 +44,8 @@ class PortalSettingsProperty extends SettingsPropertyWithMedia
     public function registerMediaConversions(?Media $media = null): void
     {
         $this->addMediaConversion('portal_favicon')
-            ->format('png')
             ->performOnCollections('portal_favicon')
+            ->format('png')
             ->height(512)
             ->width(512);
     }

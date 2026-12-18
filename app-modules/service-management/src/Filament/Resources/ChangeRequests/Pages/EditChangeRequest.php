@@ -39,6 +39,7 @@ namespace AidingApp\ServiceManagement\Filament\Resources\ChangeRequests\Pages;
 use AidingApp\ServiceManagement\Filament\Concerns\CalculatesChangeRequestEndTime;
 use AidingApp\ServiceManagement\Filament\Resources\ChangeRequests\ChangeRequestResource;
 use AidingApp\ServiceManagement\Models\ChangeRequest;
+use AidingApp\ServiceManagement\Models\ChangeRequestStatus;
 use AidingApp\ServiceManagement\Models\ChangeRequestType;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
@@ -81,20 +82,14 @@ class EditChangeRequest extends EditRecord
                             ->columnSpanFull()
                             ->disabled(fn (ChangeRequest $record): bool => $record->isNotNew()),
                         Select::make('change_request_type_id')
-                            ->relationship('type', 'name', fn (ChangeRequest $record, Builder $query) => $query->withTrashed()
-                                ->where(fn (Builder $query) => $query
-                                    ->whereKey($record->change_request_type_id)
-                                    ->orWhereNull('deleted_at')))
+                            ->relationship('type', 'name', $this->modifyTypeOptionsQuery(...))
                             ->preload()
                             ->required()
                             ->columnSpan(1)
                             ->disabled(fn (ChangeRequest $record): bool => $record->isNotNew())
                             ->disableOptionWhen(fn (string $value) => $disabledTypes->contains($value)),
                         Select::make('change_request_status_id')
-                            ->relationship('status', 'name', fn (ChangeRequest $record, Builder $query) => $query->withTrashed()
-                                ->where(fn (Builder $query) => $query
-                                    ->whereKey($record->change_request_status_id)
-                                    ->orWhereNull('deleted_at')))
+                            ->relationship('status', 'name', $this->modifyStatusOptionsQuery(...))
                             ->searchable()
                             ->preload()
                             ->required()
@@ -167,6 +162,36 @@ class EditChangeRequest extends EditRecord
                     ])
                     ->columns(3),
             ]);
+    }
+
+    /**
+     * Includes the record's current type even if it has been soft-deleted.
+     *
+     * @param Builder<ChangeRequestType> $query
+     *
+     * @return Builder<ChangeRequestType>
+     */
+    protected function modifyTypeOptionsQuery(ChangeRequest $record, Builder $query): Builder
+    {
+        return $query->withTrashed()
+            ->where(fn (Builder $query) => $query
+                ->whereKey($record->change_request_type_id)
+                ->orWhereNull('deleted_at'));
+    }
+
+    /**
+     * Includes the record's current status even if it has been soft-deleted.
+     *
+     * @param Builder<ChangeRequestStatus> $query
+     *
+     * @return Builder<ChangeRequestStatus>
+     */
+    protected function modifyStatusOptionsQuery(ChangeRequest $record, Builder $query): Builder
+    {
+        return $query->withTrashed()
+            ->where(fn (Builder $query) => $query
+                ->whereKey($record->change_request_status_id)
+                ->orWhereNull('deleted_at'));
     }
 
     protected function getHeaderActions(): array
