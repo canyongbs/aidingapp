@@ -39,6 +39,9 @@ use AidingApp\KnowledgeBase\Enums\KnowledgeBaseCategoryTabOrder;
 use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
 use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
+use App\Features\PortalHomepageRedesignFeature;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
@@ -89,5 +92,79 @@ describe('pending authentication', function () use ($enablePortal): void {
 
         expect(getJson(route('api.portal.define'))->assertOk()->json('pending_authentication'))->toBeNull()
             ->and(session()->has(PendingKnowledgeManagementPortalAuthentication::SESSION_KEY))->toBeFalse();
+    });
+});
+
+describe('homepage redesign', function () use ($enablePortal): void {
+    $addOrganizationImage = function (): void {
+        PortalSettings::getSettingsPropertyModel('portal.organization_image')
+            ->addMedia(UploadedFile::fake()->image('campus.jpg', 1600, 900))
+            ->toMediaCollection('organization_image');
+    };
+
+    $fakeTemporaryUrls = function (): void {
+        Storage::disk('s3')->buildTemporaryUrlsUsing(
+            fn (string $path, DateTimeInterface $expiration, array $options): string => "https://media.test/{$path}",
+        );
+    };
+
+    it('does not return the organization image while the portal homepage redesign is inactive', function () use ($enablePortal, $addOrganizationImage): void {
+        Storage::fake('s3');
+
+        PortalHomepageRedesignFeature::deactivate();
+
+        $enablePortal();
+        $addOrganizationImage();
+
+        $response = getJson(route('api.portal.define'))->assertOk();
+
+        expect($response->json('homepage_redesign_enabled'))->toBeFalse()
+            ->and($response->json('organization_image'))->toBeNull();
+    });
+
+    it('returns the organization image while the portal homepage redesign is active', function () use ($enablePortal, $addOrganizationImage, $fakeTemporaryUrls): void {
+        Storage::fake('s3');
+        $fakeTemporaryUrls();
+
+        PortalHomepageRedesignFeature::activate();
+
+        $enablePortal();
+        $addOrganizationImage();
+
+        $organizationImage = PortalSettings::getSettingsPropertyModel('portal.organization_image')->getFirstMedia('organization_image');
+
+        expect($organizationImage->hasGeneratedConversion('organization_image'))->toBeTrue();
+
+        $response = getJson(route('api.portal.define'))->assertOk();
+
+        expect($response->json('homepage_redesign_enabled'))->toBeTrue()
+            ->and($response->json('organization_image'))->toBe('https://media.test/' . $organizationImage->getPathRelativeToRoot('organization_image'));
+    });
+
+    it('returns the original organization image until its conversion is generated', function () use ($enablePortal, $addOrganizationImage, $fakeTemporaryUrls): void {
+        Storage::fake('s3');
+        $fakeTemporaryUrls();
+
+        PortalHomepageRedesignFeature::activate();
+
+        $enablePortal();
+        $addOrganizationImage();
+
+        $organizationImage = PortalSettings::getSettingsPropertyModel('portal.organization_image')->getFirstMedia('organization_image');
+        $organizationImage->markAsConversionNotGenerated('organization_image')->save();
+
+        expect(getJson(route('api.portal.define'))->assertOk()->json('organization_image'))
+            ->toBe('https://media.test/' . $organizationImage->getPathRelativeToRoot());
+    });
+
+    it('returns no organization image when none has been uploaded', function () use ($enablePortal): void {
+        PortalHomepageRedesignFeature::activate();
+
+        $enablePortal();
+
+        $response = getJson(route('api.portal.define'))->assertOk();
+
+        expect($response->json('homepage_redesign_enabled'))->toBeTrue()
+            ->and($response->json('organization_image'))->toBeNull();
     });
 });

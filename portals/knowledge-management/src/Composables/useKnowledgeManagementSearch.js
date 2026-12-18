@@ -228,22 +228,31 @@ export function useKnowledgeManagementSearch() {
     }
 
     let timerId;
+
+    function applySearch(newSearch, newTags) {
+        const searchChanged = newSearch !== activeSearchQuery.value;
+        const tagsChanged = newTags.join(',') !== activeTags.value.join(',');
+
+        if (searchChanged || tagsChanged) {
+            shownEnvelope.value = null;
+            activeSearchQuery.value = newSearch;
+            activeTags.value = newTags;
+            currentPage.value = 1;
+            syncUrl();
+        }
+    }
+
+    function submitSearch() {
+        if (timerId) clearTimeout(timerId);
+
+        applySearch(searchQuery.value, [...selectedTags.value]);
+    }
+
     watch(
         () => [searchQuery.value, [...selectedTags.value]],
         ([newSearch, newTags]) => {
             if (timerId) clearTimeout(timerId);
-            timerId = setTimeout(() => {
-                const searchChanged = newSearch !== activeSearchQuery.value;
-                const tagsChanged = newTags.join(',') !== activeTags.value.join(',');
-
-                if (searchChanged || tagsChanged) {
-                    shownEnvelope.value = null;
-                    activeSearchQuery.value = newSearch;
-                    activeTags.value = newTags;
-                    currentPage.value = 1;
-                    syncUrl();
-                }
-            }, 500);
+            timerId = setTimeout(() => applySearch(newSearch, newTags), 500);
         },
     );
 
@@ -290,6 +299,7 @@ export function useKnowledgeManagementSearch() {
         fromArticle,
         toArticle,
         toggleTag,
+        submitSearch,
         changeSearchFilter,
         fetchPage,
         fetchNextPage,
