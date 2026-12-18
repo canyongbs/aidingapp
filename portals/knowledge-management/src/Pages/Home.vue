@@ -37,17 +37,29 @@
     import Breadcrumbs from '@common/portal/Breadcrumbs.vue';
     import HeroSearch from '@common/portal/HeroSearch.vue';
     import HelpCenter from '@common/portal/home/HelpCenter.vue';
+    import QuickActions from '@common/portal/home/QuickActions.vue';
     import Page from '@common/portal/Page.vue';
     import SearchResults from '@common/portal/SearchResults.vue';
     import { ArrowRightIcon } from '@heroicons/vue/16/solid';
+    import {
+        BellIcon,
+        DocumentDuplicateIcon,
+        ExclamationTriangleIcon,
+        PlusCircleIcon,
+        SignalIcon,
+    } from '@heroicons/vue/24/outline';
     import { storeToRefs } from 'pinia';
     import { computed } from 'vue';
-    import { describeActiveAdvisoryCount } from '../Components/Advisories/advisoryPresentation.js';
+    import {
+        describeActiveAdvisoryCount,
+        summarizeActiveAdvisoryCount,
+    } from '../Components/Advisories/advisoryPresentation.js';
     import { useActiveAdvisoryCount } from '../Composables/useActiveAdvisoryCount.js';
     import { useKnowledgeManagementSearch } from '../Composables/useKnowledgeManagementSearch.js';
     import { categoryRoute } from '../Services/KnowledgeBaseRoutes.js';
     import { useAuthStore } from '../Stores/auth.js';
     import { useConfigStore } from '../Stores/config.js';
+    import { useFeatureStore } from '../Stores/feature.js';
     import { useCategoriesData, useTagsData } from './loaders.js';
 
     const { data: categories } = useCategoriesData();
@@ -55,6 +67,7 @@
 
     const { homepageRedesignEnabled, organizationImage } = storeToRefs(useConfigStore());
     const { user } = storeToRefs(useAuthStore());
+    const { hasServiceManagement, isStatusEnabled, isAdvisoryEnabled } = storeToRefs(useFeatureStore());
 
     const greeting = computed(() => {
         const firstName = user.value?.first_name?.trim();
@@ -63,6 +76,44 @@
     });
 
     const activeAdvisoryCount = useActiveAdvisoryCount();
+
+    const quickActions = computed(() =>
+        [
+            {
+                key: 'new-request',
+                label: 'New request',
+                description: 'Get help from our team',
+                to: { name: 'create-service-request' },
+                icon: PlusCircleIcon,
+                visible: hasServiceManagement.value && user.value !== null,
+            },
+            {
+                key: 'my-requests',
+                label: 'My requests',
+                description: 'Track your requests',
+                to: { name: 'service' },
+                icon: DocumentDuplicateIcon,
+                visible: hasServiceManagement.value && user.value !== null,
+            },
+            {
+                key: 'service-status',
+                label: 'Service status',
+                description: 'Check availability',
+                to: { name: 'status' },
+                icon: SignalIcon,
+                visible: isStatusEnabled.value && user.value !== null,
+            },
+            {
+                key: 'advisories',
+                label: 'Advisories',
+                description: summarizeActiveAdvisoryCount(activeAdvisoryCount.value),
+                to: { name: 'advisories' },
+                icon: activeAdvisoryCount.value > 0 ? ExclamationTriangleIcon : BellIcon,
+                tone: activeAdvisoryCount.value > 0 ? 'warning' : 'primary',
+                visible: isAdvisoryEnabled.value,
+            },
+        ].filter((action) => action.visible),
+    );
 
     const categoriesWithRoutes = computed(() =>
         Object.values(categories.value ?? {}).map((category) => ({
@@ -127,8 +178,12 @@
             />
         </template>
 
+        <template v-if="homepageRedesignEnabled && quickActions.length > 0" #overlap>
+            <QuickActions :actions="quickActions" />
+        </template>
+
         <BaseCallout
-            v-if="activeAdvisoryCount > 0"
+            v-if="!homepageRedesignEnabled && activeAdvisoryCount > 0"
             tone="warning"
             title="Active advisories"
             :description="describeActiveAdvisoryCount(activeAdvisoryCount)"
