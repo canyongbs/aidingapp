@@ -38,9 +38,12 @@ use AidingApp\Ai\Settings\AiSupportAssistantSettings;
 use AidingApp\Portal\Filament\Pages\ManagePortalSettings;
 use AidingApp\Portal\Settings\AiDisclaimerSettings;
 use AidingApp\Portal\Settings\PortalSettings;
+use App\Features\PortalHomepageRedesignFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -146,6 +149,93 @@ it('saves portal settings before the AI disclaimer settings exist', function ():
 
     Livewire::test(ManagePortalSettings::class)
         ->assertFormFieldHidden('ai_disclaimer_enabled')
+        ->fillForm(['page_title' => 'Updated Help Center'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(PortalSettings::class)->page_title)->toBe('Updated Help Center');
+});
+
+it('shows the organization image field only while the portal homepage redesign is active and the portal is enabled', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('settings.view-any');
+
+    actingAs($user);
+
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = true;
+    $portalSettings->save();
+
+    PortalHomepageRedesignFeature::deactivate();
+
+    Livewire::test(ManagePortalSettings::class)
+        ->assertFormFieldHidden('organization_image');
+
+    PortalHomepageRedesignFeature::activate();
+
+    Livewire::test(ManagePortalSettings::class)
+        ->assertFormFieldVisible('organization_image');
+
+    $portalSettings->knowledge_management_portal_enabled = false;
+    $portalSettings->save();
+
+    Livewire::test(ManagePortalSettings::class)
+        ->assertFormFieldHidden('organization_image');
+});
+
+it('saves an organization image', function (): void {
+    Storage::fake('s3');
+
+    PortalHomepageRedesignFeature::activate();
+
+    $licenseSettings = app(LicenseSettings::class);
+    $licenseSettings->data->addons->knowledgeManagement = true;
+    $licenseSettings->save();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['settings.view-any', 'settings.*.update']);
+
+    actingAs($user);
+
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = true;
+    $portalSettings->save();
+
+    $organizationImageProperty = PortalSettings::getSettingsPropertyModel('portal.organization_image');
+
+    expect($organizationImageProperty->getFirstMedia('organization_image'))->toBeNull();
+
+    Livewire::test(ManagePortalSettings::class)
+        ->fillForm(['organization_image' => UploadedFile::fake()->image('campus.jpg', 1600, 900)])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($organizationImageProperty->refresh()->getFirstMedia('organization_image')?->name)->toBe('campus');
+});
+
+it('saves portal settings before the organization image setting exists', function (): void {
+    DB::table('settings')
+        ->where('group', 'portal')
+        ->where('name', 'organization_image')
+        ->delete();
+
+    PortalHomepageRedesignFeature::deactivate();
+
+    $licenseSettings = app(LicenseSettings::class);
+    $licenseSettings->data->addons->knowledgeManagement = true;
+    $licenseSettings->save();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['settings.view-any', 'settings.*.update']);
+
+    actingAs($user);
+
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = true;
+    $portalSettings->save();
+
+    Livewire::test(ManagePortalSettings::class)
+        ->assertFormFieldHidden('organization_image')
         ->fillForm(['page_title' => 'Updated Help Center'])
         ->call('save')
         ->assertHasNoFormErrors();

@@ -37,6 +37,7 @@
 namespace AidingApp\Portal\Settings\SettingsProperties;
 
 use App\Models\SettingsPropertyWithMedia;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PortalSettingsProperty extends SettingsPropertyWithMedia
@@ -48,6 +49,11 @@ class PortalSettingsProperty extends SettingsPropertyWithMedia
             ->format('png')
             ->height(512)
             ->width(512);
+
+        $this->addMediaConversion('organization_image')
+            ->performOnCollections('organization_image')
+            ->keepOriginalImageFormat()
+            ->fit(Fit::Max, 2560, 2560);
     }
 
     public function registerMediaCollections(): void
@@ -71,6 +77,15 @@ class PortalSettingsProperty extends SettingsPropertyWithMedia
                 'image/webp',
                 'image/jpg',
                 'image/svg',
+            ]);
+
+        $this->addMediaCollection('organization_image')
+            ->singleFile()
+            ->acceptsMimeTypes([
+                'image/png',
+                'image/jpeg',
+                'image/webp',
+                'image/jpg',
             ]);
     }
 }
