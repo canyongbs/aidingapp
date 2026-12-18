@@ -211,18 +211,19 @@ class ListServiceRequests extends ListRecords
                         )
                     )),
                 SelectFilter::make('organization')
-                    ->options(Organization::query()->withoutArchived()->pluck('name', 'id')->all())
-                    ->modifyQueryUsing(fn (Builder $query, $state): Builder => $query->when(
-                        ! empty($state['value']),
+                    ->options(fn (): array => Organization::query()->withoutArchived()->orderBy('name')->pluck('name', 'id')->all())
+                    ->modifyQueryUsing(fn (Builder $query, array $state): Builder => $query->when(
+                        filled($state['values'] ?? null),
                         fn (Builder $query) => $query->whereHas(
                             'respondent',
-                            fn (Builder $query): Builder => $query->whereRelation(
+                            fn (Builder $query): Builder => $query->whereHas(
                                 'organization',
-                                (new Organization())->getKeyName(),
-                                $state['value']
+                                fn (Builder $query): Builder => $query->whereKey($state['values'])
                             )
                         )
                     ))
+                    ->multiple()
+                    ->searchable()
                     ->preload(),
                 SelectFilter::make('assignedTo')
                     ->searchable()
