@@ -36,11 +36,13 @@
 
 namespace AidingApp\ServiceManagement\Models\Scopes;
 
+use AidingApp\ServiceManagement\Models\ServiceRequestTypeExcludedDepartment;
+use AidingApp\ServiceManagement\Models\ServiceRequestTypeExcludedGroup;
+use AidingApp\ServiceManagement\Models\ServiceRequestTypeExcludedUser;
 use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
 
 class EligibleForAutomatedAssignment
 {
@@ -59,20 +61,25 @@ class EligibleForAutomatedAssignment
             return;
         }
 
+        $excludedUser = new ServiceRequestTypeExcludedUser();
+        $excludedDepartment = new ServiceRequestTypeExcludedDepartment();
+        $excludedGroup = new ServiceRequestTypeExcludedGroup();
+
         $query
-            ->whereNotIn('users.id', $this->excluded('service_request_type_excluded_users', 'user_id'))
-            ->whereDoesntHave('department', function (Builder $query): void {
-                $query->whereIn('departments.id', $this->excluded('service_request_type_excluded_departments', 'department_id'));
+            ->whereNotIn('users.id', $this->excluded($excludedUser, $excludedUser->user()->getForeignKeyName()))
+            ->whereDoesntHave('department', function (Builder $query) use ($excludedDepartment): void {
+                $query->whereIn('departments.id', $this->excluded($excludedDepartment, $excludedDepartment->department()->getForeignKeyName()));
             })
-            ->whereDoesntHave('groups', function (Builder $query): void {
-                $query->whereIn('groups.id', $this->excluded('service_request_type_excluded_groups', 'group_id'));
+            ->whereDoesntHave('groups', function (Builder $query) use ($excludedGroup): void {
+                $query->whereIn('groups.id', $this->excluded($excludedGroup, $excludedGroup->group()->getForeignKeyName()));
             });
     }
 
-    protected function excluded(string $table, string $column): QueryBuilder
+    protected function excluded(ServiceRequestTypeExcludedUser|ServiceRequestTypeExcludedDepartment|ServiceRequestTypeExcludedGroup $pivot, string $column): QueryBuilder
     {
-        return DB::table($table)
+        return $pivot->newQuery()
             ->select($column)
-            ->where('service_request_type_id', $this->serviceRequestTypeId);
+            ->where($pivot->serviceRequestType()->getForeignKeyName(), $this->serviceRequestTypeId)
+            ->toBase();
     }
 }
