@@ -352,6 +352,7 @@
                     :requires-authentication="requiresAuthentication || hasServiceManagement"
                     :menu-items="menuItems"
                     :hide-search="hideHeaderSearch"
+                    :account-menu="homepageRedesignEnabled"
                     @show-login="showLogin = true"
                     @logout="logout"
                     @search="onHeaderSearch"
