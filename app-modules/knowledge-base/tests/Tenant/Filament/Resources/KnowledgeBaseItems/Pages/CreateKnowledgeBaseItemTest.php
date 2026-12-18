@@ -161,6 +161,7 @@ test('manager_ids UserSelect shows all users when filter_admins_from_selection c
         });
 });
 
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
 it('shows the legacy notes field on CreateKnowledgeBaseItem only while the notes feature is inactive', function (bool $isFeatureActive): void {
     if (! $isFeatureActive) {
         KnowledgeBaseItemNotesFeature::deactivate();

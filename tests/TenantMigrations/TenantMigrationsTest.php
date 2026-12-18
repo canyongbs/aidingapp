@@ -364,6 +364,26 @@ describe('2026_12_14_111102_tmp_backfill_knowledge_base_item_notes', function ()
         });
     });
 
+    it('keeps a backfilled note that a user edited when the editor has since been deleted', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $article = KnowledgeBaseItem::factory()->create(['notes' => 'Filled notes.']);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            $editor = User::factory()->create();
+            $note = KnowledgeBaseItemNote::query()->where('knowledge_base_item_id', $article->getKey())->sole();
+            $note->update(['content' => 'Edited by a user.', 'last_updated_by_id' => $editor->getKey()]);
+            $editor->forceDelete();
+
+            expect($note->refresh()->last_updated_by_id)->toBeNull()
+                ->and($note->content)->toBe('Edited by a user.');
+
+            expect(Artisan::call('migrate:rollback', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            expect(KnowledgeBaseItemNote::query()->whereKey($note->getKey())->exists())->toBeTrue();
+        });
+    });
+
     it('does not overwrite a backfilled note that a user has since edited when run again', function () use ($migrationName, $migrationPath): void {
         isolatedMigration($migrationName, function () use ($migrationPath): void {
             $article = KnowledgeBaseItem::factory()->create(['notes' => 'Filled notes.']);

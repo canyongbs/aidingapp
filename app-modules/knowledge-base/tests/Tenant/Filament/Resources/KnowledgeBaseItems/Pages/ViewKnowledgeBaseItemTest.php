@@ -360,6 +360,7 @@ it('does not show the notes tab when the notes feature is inactive', function ()
         ->assertDontSeeLivewire(KnowledgeBaseItemNotes::class);
 });
 
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
 it('shows the legacy notes entry on the properties tab only while the notes feature is inactive', function (bool $isFeatureActive): void {
     asSuperAdmin();
 

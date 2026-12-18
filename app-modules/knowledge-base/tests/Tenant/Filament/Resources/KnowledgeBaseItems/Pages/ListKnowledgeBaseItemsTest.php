@@ -860,12 +860,14 @@ test('an authorised user can duplicate a knowledge base article', function (): v
     expect($replicatedKnowledgeBaseItem->public_id)->not->toBe($knowledgeBaseItem->public_id);
     expect($replicatedKnowledgeBaseItem->title)->toBe($knowledgeBaseItem->title);
     expect($replicatedKnowledgeBaseItem->public)->toBe($knowledgeBaseItem->public);
+    // TODO: Cleanup Task (knowledge-base-item-notes): Delete this assertion; the legacy notes column is dropped when the flag is removed.
     expect($replicatedKnowledgeBaseItem->notes)->toBeNull();
     expect($replicatedKnowledgeBaseItem->status_id)->toBe($knowledgeBaseItem->status_id);
     expect($replicatedKnowledgeBaseItem->category_id)->toBe($knowledgeBaseItem->category_id);
     expect($replicatedKnowledgeBaseItem->tags->pluck('id'))->toEqual($knowledgeBaseItem->tags->pluck('id'));
 });
 
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
 test('duplicating a knowledge base article copies the legacy notes while the notes feature is inactive', function (): void {
     KnowledgeBaseItemNotesFeature::deactivate();
 

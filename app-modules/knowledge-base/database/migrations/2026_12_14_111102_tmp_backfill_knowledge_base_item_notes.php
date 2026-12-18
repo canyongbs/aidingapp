@@ -87,6 +87,16 @@ return new class () extends Migration {
                         ->whereKey($articles->map(fn (KnowledgeBaseItem $article): string => $this->backfilledNoteId($article->getKey()))->all())
                         ->whereNull('created_by_id')
                         ->whereNull('last_updated_by_id')
+                        ->whereIn(
+                            'knowledge_base_item_id',
+                            KnowledgeBaseItem::query()
+                                ->withTrashed()
+                                ->select('id')
+                                ->whereColumn(
+                                    (new KnowledgeBaseItem())->qualifyColumn('notes'),
+                                    (new KnowledgeBaseItemNote())->qualifyColumn('content'),
+                                ),
+                        )
                         ->forceDelete();
                 });
         });
