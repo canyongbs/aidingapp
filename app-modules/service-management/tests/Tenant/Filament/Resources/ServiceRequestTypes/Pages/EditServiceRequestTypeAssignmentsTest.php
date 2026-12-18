@@ -669,13 +669,17 @@ describe('no eligible assignee warning', function (): void {
         $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
         $manager = User::factory()->create();
         $serviceRequestType->managerUsers()->attach($manager);
-        $serviceRequestType->excludedUsers()->attach($manager);
 
         Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
-            ->fillForm(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin->value])
+            ->fillForm([
+                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin->value,
+                'excludedUsers' => [$manager->getKey()],
+            ])
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertNotified($title);
+
+        expect($serviceRequestType->excludedUsers()->count())->toBe(1);
     });
 
     it('does not warn when someone is eligible after saving', function () use ($title): void {
