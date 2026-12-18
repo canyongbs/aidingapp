@@ -1,7 +1,7 @@
 ---
 title: Automated Assignment Exclusions Feature
 created: 2026-12-17
-ready: false
+ready: true
 ---
 
 ## Feature Flags

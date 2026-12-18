@@ -43,10 +43,6 @@ use Filament\Notifications\Notification;
 
 $title = 'No one is eligible for automatic assignment';
 
-beforeEach(function (): void {
-    AutomatedAssignmentExclusionsFeature::activate();
-});
-
 it('warns when a round robin type has no eligible user', function () use ($title): void {
     $type = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
 
