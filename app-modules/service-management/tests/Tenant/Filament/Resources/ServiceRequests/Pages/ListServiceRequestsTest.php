@@ -276,9 +276,14 @@ test('can filter service request by category', function (): void {
 
     Livewire::test(ListServiceRequests::class)
         ->assertCanSeeTableRecords($incidentServiceRequests->merge($requestServiceRequests))
-        ->filterTable('category', ServiceRequestCategory::Incident->value)
+        ->filterTable('category', ['category' => ServiceRequestCategory::Incident->value])
         ->assertCanSeeTableRecords($incidentServiceRequests)
-        ->assertCanNotSeeTableRecords($requestServiceRequests);
+        ->assertCanNotSeeTableRecords($requestServiceRequests)
+        ->filterTable('category', ['category' => ServiceRequestCategory::Request->value])
+        ->assertCanSeeTableRecords($requestServiceRequests)
+        ->assertCanNotSeeTableRecords($incidentServiceRequests)
+        ->filterTable('category', ['category' => null])
+        ->assertCanSeeTableRecords($incidentServiceRequests->merge($requestServiceRequests));
 });
 
 test('can sort service requests by type', function (): void {

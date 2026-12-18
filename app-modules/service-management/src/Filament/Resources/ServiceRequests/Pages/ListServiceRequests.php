@@ -59,6 +59,7 @@ use CodeWithDennis\FilamentSelectTree\SelectTree;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
@@ -200,16 +201,26 @@ class ListServiceRequests extends ListRecords
                     )
                     ->multiple()
                     ->preload(),
-                SelectFilter::make('category')
+                Filter::make('category')
                     ->label('Category')
-                    ->options(ServiceRequestCategory::class)
+                    ->schema([
+                        ToggleButtons::make('category')
+                            ->label('Category')
+                            ->options(ServiceRequestCategory::class)
+                            ->grouped(),
+                    ])
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
-                        filled($data['value']),
+                        filled($data['category'] ?? null),
                         fn (Builder $query) => $query->where(
                             'category',
-                            $data['value']
+                            $data['category']
                         )
-                    )),
+                    ))
+                    ->indicateUsing(
+                        fn (array $data): ?string => filled($data['category'] ?? null)
+                            ? 'Category: ' . ServiceRequestCategory::from($data['category'])->getLabel()
+                            : null
+                    ),
                 SelectFilter::make('organization')
                     ->options(Organization::query()->withoutArchived()->pluck('name', 'id')->all())
                     ->modifyQueryUsing(fn (Builder $query, $state): Builder => $query->when(
