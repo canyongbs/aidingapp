@@ -387,11 +387,39 @@ test('can filter service request by organization', function (): void {
 
     Livewire::test(ListServiceRequests::class)
         ->assertCanSeeTableRecords($serviceRequestsInOrganization->merge($serviceRequestsNotInOrganization))
-        ->filterTable('organization', $organization->id)
+        ->filterTable('organization', [$organization->id])
         ->assertCanSeeTableRecords(
             $serviceRequestsInOrganization
         )
         ->assertCanNotSeeTableRecords($serviceRequestsNotInOrganization);
+});
+
+it('can filter service requests by multiple organizations', function (): void {
+    asSuperAdmin();
+
+    $openStatus = ServiceRequestStatus::factory()->open()->create();
+
+    [$firstOrganization, $secondOrganization, $otherOrganization] = Organization::factory()->count(3)->create();
+
+    $serviceRequestsInFirstOrganization = ServiceRequest::factory()
+        ->count(2)
+        ->for(Contact::factory()->for($firstOrganization, 'organization'), 'respondent')
+        ->create(['status_id' => $openStatus->getKey()]);
+
+    $serviceRequestsInSecondOrganization = ServiceRequest::factory()
+        ->count(2)
+        ->for(Contact::factory()->for($secondOrganization, 'organization'), 'respondent')
+        ->create(['status_id' => $openStatus->getKey()]);
+
+    $serviceRequestsInOtherOrganization = ServiceRequest::factory()
+        ->count(2)
+        ->for(Contact::factory()->for($otherOrganization, 'organization'), 'respondent')
+        ->create(['status_id' => $openStatus->getKey()]);
+
+    Livewire::test(ListServiceRequests::class)
+        ->filterTable('organization', [$firstOrganization->getKey(), $secondOrganization->getKey()])
+        ->assertCanSeeTableRecords($serviceRequestsInFirstOrganization->merge($serviceRequestsInSecondOrganization))
+        ->assertCanNotSeeTableRecords($serviceRequestsInOtherOrganization);
 });
 
 test('service requests only visible to service request type managers', function (): void {
@@ -1219,7 +1247,7 @@ it('does not offer archived organizations in the organization filter', function 
     $select = Livewire::test(ListServiceRequests::class)
         ->instance()
         ->getTableFiltersForm()
-        ->getComponentByStatePath('organization.value');
+        ->getComponentByStatePath('organization.values');
 
     assert($select instanceof Select);
 
