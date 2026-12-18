@@ -36,12 +36,14 @@
 
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Department\Models\Department;
+use AidingApp\Group\Models\Group;
 use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Pages\EditServiceRequestTypeAssignments;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Rules\ServiceRequestTypeAssignmentsIndividualUserMustBeAManager;
 use AidingApp\ServiceManagement\Tests\Tenant\RequestFactories\EditServiceRequestTypeAssignmentsRequestFactory;
+use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Forms\Components\Select;
@@ -415,5 +417,228 @@ describe('archiving', function (): void {
 
                 return in_array($archivedStatus->getKey(), $optionIds, true);
             });
+    });
+});
+
+describe('exclusion selectors', function (): void {
+    beforeEach(function (): void {
+        AutomatedAssignmentExclusionsFeature::activate();
+    });
+
+    $optionIds = fn (Select $field): array => collect($field->getOptions())
+        ->flatMap(fn (mixed $option, string|int $key): array => is_array($option) ? array_keys($option) : [$key])
+        ->all();
+
+    it('offers only manager pool members, manager departments and manager groups for exclusion', function () use ($optionIds): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create();
+
+        $managerUser = User::factory()->create();
+        $nonManagerUser = User::factory()->create();
+        $managerDepartment = Department::factory()->create();
+        $otherDepartment = Department::factory()->create();
+        $managerGroup = Group::factory()->create();
+        $otherGroup = Group::factory()->create();
+
+        $serviceRequestType->managerUsers()->attach($managerUser);
+        $serviceRequestType->managerDepartments()->attach($managerDepartment);
+        $serviceRequestType->managerGroups()->attach($managerGroup);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->assertFormFieldExists('excludedUsers', fn (Select $field): bool => in_array($managerUser->getKey(), $optionIds($field), true)
+                && ! in_array($nonManagerUser->getKey(), $optionIds($field), true))
+            ->assertFormFieldExists('excludedDepartments', fn (Select $field): bool => in_array($managerDepartment->getKey(), $optionIds($field), true)
+                && ! in_array($otherDepartment->getKey(), $optionIds($field), true))
+            ->assertFormFieldExists('excludedGroups', fn (Select $field): bool => in_array($managerGroup->getKey(), $optionIds($field), true)
+                && ! in_array($otherGroup->getKey(), $optionIds($field), true));
+    });
+
+    it('saves excluded users, departments and groups when the type is Round Robin', function (): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create();
+
+        $user = User::factory()->create();
+        $department = Department::factory()->create();
+        $group = Group::factory()->create();
+
+        $serviceRequestType->managerUsers()->attach($user);
+        $serviceRequestType->managerDepartments()->attach($department);
+        $serviceRequestType->managerGroups()->attach($group);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm([
+                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin->value,
+                'excludedUsers' => [$user->getKey()],
+                'excludedDepartments' => [$department->getKey()],
+                'excludedGroups' => [$group->getKey()],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $serviceRequestType->refresh();
+
+        expect($serviceRequestType->excludedUsers()->pluck('users.id')->all())->toBe([$user->getKey()])
+            ->and($serviceRequestType->excludedDepartments()->pluck('departments.id')->all())->toBe([$department->getKey()])
+            ->and($serviceRequestType->excludedGroups()->pluck('groups.id')->all())->toBe([$group->getKey()]);
+    });
+
+    it('shows the exclusion fields only for Round Robin and Workload', function (): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create();
+
+        $component = Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()]);
+
+        foreach ([ServiceRequestTypeAssignmentTypes::RoundRobin, ServiceRequestTypeAssignmentTypes::Workload] as $type) {
+            $component->fillForm(['assignment_type' => $type->value]);
+
+            foreach (['excludedUsers', 'excludedDepartments', 'excludedGroups'] as $field) {
+                $component->assertFormFieldExists($field, fn (Select $select): bool => $select->isVisible());
+            }
+        }
+
+        foreach ([ServiceRequestTypeAssignmentTypes::None, ServiceRequestTypeAssignmentTypes::Individual] as $type) {
+            $component->fillForm(['assignment_type' => $type->value]);
+
+            foreach (['excludedUsers', 'excludedDepartments', 'excludedGroups'] as $field) {
+                $component->assertFormFieldExists($field, fn (Select $select): bool => $select->isHidden());
+            }
+        }
+    });
+
+    it('drops excluded values that are no longer offered when the form loads', function (): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create([
+            'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
+        ]);
+
+        $validUser = User::factory()->create();
+        $orphanUser = User::factory()->create();
+        $serviceRequestType->managerUsers()->attach($validUser);
+        $serviceRequestType->excludedUsers()->attach([$validUser->getKey(), $orphanUser->getKey()]);
+
+        $orphanDepartment = Department::factory()->create();
+        $serviceRequestType->excludedDepartments()->attach($orphanDepartment);
+
+        $orphanGroup = Group::factory()->create();
+        $serviceRequestType->excludedGroups()->attach($orphanGroup);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->assertFormSet([
+                'excludedUsers' => [$validUser->getKey()],
+                'excludedDepartments' => [],
+                'excludedGroups' => [],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $serviceRequestType->refresh();
+
+        expect($serviceRequestType->excludedUsers()->pluck('users.id')->all())->toBe([$validUser->getKey()])
+            ->and($serviceRequestType->excludedDepartments()->count())->toBe(0)
+            ->and($serviceRequestType->excludedGroups()->count())->toBe(0);
+    });
+
+    it('still saves when the type is Individual and exclusions are stored', function (): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create([
+            'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
+        ]);
+
+        $manager = User::factory()->create();
+        $serviceRequestType->managerUsers()->attach($manager);
+
+        // Orphaned rows: if the hidden selectors saved, their load-time orphan filtering would wipe them.
+        $excludedUser = User::factory()->create();
+        $department = Department::factory()->create();
+        $group = Group::factory()->create();
+
+        $serviceRequestType->excludedUsers()->attach($excludedUser);
+        $serviceRequestType->excludedDepartments()->attach($department);
+        $serviceRequestType->excludedGroups()->attach($group);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm([
+                'assignment_type' => ServiceRequestTypeAssignmentTypes::Individual->value,
+                'assignment_type_individual_id' => $manager->getKey(),
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $serviceRequestType->refresh();
+
+        expect($serviceRequestType->assignment_type)->toBe(ServiceRequestTypeAssignmentTypes::Individual)
+            ->and($serviceRequestType->excludedUsers()->count())->toBe(1)
+            ->and($serviceRequestType->excludedDepartments()->count())->toBe(1)
+            ->and($serviceRequestType->excludedGroups()->count())->toBe(1);
+    });
+
+    it('keeps a saved exclusion that is beyond the first 50 offered options', function (): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create([
+            'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
+        ]);
+
+        $managers = collect(range(1, 60))->map(fn (int $number): User => User::factory()->create([
+            'first_name' => 'Manager',
+            'last_name' => sprintf('Zz%03d', $number),
+        ]));
+
+        $serviceRequestType->managerUsers()->attach($managers->pluck('id')->all());
+
+        $lastManager = $managers->last();
+        $serviceRequestType->excludedUsers()->attach($lastManager);
+
+        Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->assertFormSet(['excludedUsers' => [$lastManager->getKey()]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($serviceRequestType->excludedUsers()->pluck('users.id')->all())->toBe([$lastManager->getKey()]);
+    });
+
+    describe('with the automated assignment exclusions feature inactive', function (): void {
+        it('does not add the exclusion fields', function (): void {
+            AutomatedAssignmentExclusionsFeature::deactivate();
+
+            asSuperAdmin();
+
+            $serviceRequestType = ServiceRequestType::factory()->create([
+                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
+            ]);
+
+            Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+                ->assertFormFieldDoesNotExist('excludedUsers')
+                ->assertFormFieldDoesNotExist('excludedDepartments')
+                ->assertFormFieldDoesNotExist('excludedGroups');
+        });
+
+        it('keeps stored exclusions when the page is saved', function (): void {
+            AutomatedAssignmentExclusionsFeature::deactivate();
+
+            asSuperAdmin();
+
+            $serviceRequestType = ServiceRequestType::factory()->create([
+                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
+            ]);
+
+            $serviceRequestType->excludedUsers()->attach(User::factory()->create());
+            $serviceRequestType->excludedDepartments()->attach(Department::factory()->create());
+            $serviceRequestType->excludedGroups()->attach(Group::factory()->create());
+
+            Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
+                ->fillForm(['is_live_chat_enabled' => false])
+                ->call('save')
+                ->assertHasNoFormErrors();
+
+            expect($serviceRequestType->excludedUsers()->count())->toBe(1)
+                ->and($serviceRequestType->excludedDepartments()->count())->toBe(1)
+                ->and($serviceRequestType->excludedGroups()->count())->toBe(1);
+        });
     });
 });

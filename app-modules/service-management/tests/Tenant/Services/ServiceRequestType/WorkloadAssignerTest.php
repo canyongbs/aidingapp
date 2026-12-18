@@ -44,12 +44,58 @@ use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\WorkloadAssigner;
+use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\User;
 
 use function Pest\Laravel\travelBack;
 use function Pest\Laravel\travelTo;
 use function Tests\asSuperAdmin;
+
+/**
+ * @param array<int, User> $managers
+ */
+$workloadTypeWithManagers = function (array $managers): ServiceRequestType {
+    $serviceRequestType = ServiceRequestType::factory()
+        ->state(['assignment_type' => ServiceRequestTypeAssignmentTypes::Workload])
+        ->create();
+    $serviceRequestType->managerUsers()->attach(collect($managers)->map->getKey()->all());
+
+    return $serviceRequestType;
+};
+
+$giveWorkloadActiveRequests = function (ServiceRequestType $serviceRequestType, User $user, int $count): void {
+    foreach (range(1, $count) as $ignored) {
+        $serviceRequest = ServiceRequest::factory()->state([
+            'status_id' => ServiceRequestStatus::factory()->create([
+                'classification' => SystemServiceRequestClassification::Open,
+            ])->getKey(),
+            'priority_id' => ServiceRequestPriority::factory()->create([
+                'type_id' => $serviceRequestType->getKey(),
+            ])->getKey(),
+        ])->create();
+
+        $serviceRequest->assignments()->create([
+            'user_id' => $user->getKey(),
+            'assigned_at' => now(),
+            'status' => ServiceRequestAssignmentStatus::Active,
+        ]);
+    }
+};
+
+$assignWorkloadRequest = function (ServiceRequestType $serviceRequestType): ServiceRequest {
+    $serviceRequest = ServiceRequest::factory()->state([
+        'status_id' => ServiceRequestStatus::factory()->create([
+            'classification' => SystemServiceRequestClassification::Open,
+        ])->getKey(),
+        'priority_id' => ServiceRequestPriority::factory()->create([
+            'type_id' => $serviceRequestType->getKey(),
+        ])->getKey(),
+    ])->create();
+    app(WorkloadAssigner::class)->execute($serviceRequest);
+
+    return $serviceRequest;
+};
 
 test('workload assigner assigns to user with fewest active requests', function (): void {
     asSuperAdmin();
@@ -242,4 +288,75 @@ test('workload assigner does not assign when no managers exist', function (): vo
     app(WorkloadAssigner::class)->execute($serviceRequest);
 
     expect($serviceRequest->assignments()->count())->toBe(0);
+});
+
+test('workload assigner skips users excluded directly', function () use ($workloadTypeWithManagers, $assignWorkloadRequest): void {
+    asSuperAdmin();
+    AutomatedAssignmentExclusionsFeature::activate();
+
+    $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
+    $eligible = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+
+    $serviceRequestType = $workloadTypeWithManagers([$excluded, $eligible]);
+    $serviceRequestType->excludedUsers()->attach($excluded);
+
+    foreach (range(1, 2) as $ignored) {
+        expect($assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($eligible->getKey());
+    }
+});
+
+test('workload assigner assigns nobody when every manager is excluded', function () use ($workloadTypeWithManagers, $assignWorkloadRequest): void {
+    asSuperAdmin();
+    AutomatedAssignmentExclusionsFeature::activate();
+
+    $managers = User::factory()->count(2)->create()->all();
+
+    $serviceRequestType = $workloadTypeWithManagers($managers);
+    $serviceRequestType->last_assigned_id = $managers[0]->getKey();
+    $serviceRequestType->save();
+    $serviceRequestType->excludedUsers()->attach(collect($managers)->map->getKey()->all());
+
+    $serviceRequest = $assignWorkloadRequest($serviceRequestType);
+
+    expect($serviceRequest->assignedTo)->toBeNull()
+        ->and($serviceRequestType->refresh()->last_assigned_id)->toBe($managers[0]->getKey());
+});
+
+test('workload assigner baseline ignores excluded users', function () use ($workloadTypeWithManagers, $giveWorkloadActiveRequests, $assignWorkloadRequest): void {
+    asSuperAdmin();
+    AutomatedAssignmentExclusionsFeature::activate();
+
+    $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
+    $earlierEligible = User::factory()->create(['first_name' => 'Abby', 'last_name' => 'Adams']);
+    $lastAssigned = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+    $laterEligible = User::factory()->create(['first_name' => 'Carl', 'last_name' => 'Cole']);
+
+    $serviceRequestType = $workloadTypeWithManagers([$excluded, $earlierEligible, $lastAssigned, $laterEligible]);
+    $serviceRequestType->excludedUsers()->attach($excluded);
+    $serviceRequestType->last_assigned_id = $lastAssigned->getKey();
+    $serviceRequestType->save();
+
+    $giveWorkloadActiveRequests($serviceRequestType, $earlierEligible, 2);
+    $giveWorkloadActiveRequests($serviceRequestType, $lastAssigned, 5);
+    $giveWorkloadActiveRequests($serviceRequestType, $laterEligible, 2);
+
+    expect($assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($laterEligible->getKey());
+});
+
+test('workload assigner skips users in excluded departments', function () use ($workloadTypeWithManagers, $giveWorkloadActiveRequests, $assignWorkloadRequest): void {
+    asSuperAdmin();
+    AutomatedAssignmentExclusionsFeature::activate();
+
+    $excludedDepartment = Department::factory()->create();
+
+    $excluded = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
+    $excluded->department()->associate($excludedDepartment)->save();
+    $eligible = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+
+    $serviceRequestType = $workloadTypeWithManagers([$excluded, $eligible]);
+    $serviceRequestType->excludedDepartments()->attach($excludedDepartment);
+
+    $giveWorkloadActiveRequests($serviceRequestType, $eligible, 3);
+
+    expect($assignWorkloadRequest($serviceRequestType)->assignedTo?->user_id)->toBe($eligible->getKey());
 });
