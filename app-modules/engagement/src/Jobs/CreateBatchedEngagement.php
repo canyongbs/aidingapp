@@ -43,9 +43,9 @@ use AidingApp\Engagement\Notifications\EngagementNotification;
 use AidingApp\Notification\Models\Contracts\CanBeNotified;
 use DateTimeInterface;
 use Illuminate\Bus\Batchable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\RateLimitedWithRedis;
@@ -90,9 +90,9 @@ class CreateBatchedEngagement implements ShouldQueue
 
     public function handle(): void
     {
-      $recipient = $this->recipient;
+        $recipient = $this->recipient;
 
-      assert($recipient instanceof Model);
+        assert($recipient instanceof Model);
 
         $engagement = new Engagement();
         $engagement->engagementBatch()->associate($this->engagementBatch);

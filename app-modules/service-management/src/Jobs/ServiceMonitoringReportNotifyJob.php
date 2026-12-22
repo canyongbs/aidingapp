@@ -36,9 +36,9 @@
 
 namespace AidingApp\ServiceManagement\Jobs;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Notifications\Channels\DatabaseChannel;
 use AidingApp\Notification\Notifications\Channels\MailChannel;
-use AidingApp\Contact\Models\Contact;
 use AidingApp\ServiceManagement\Models\Scopes\ServiceMonitoringTargetVisibilityScope;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringReportConfiguration;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringTarget;
@@ -89,33 +89,33 @@ class ServiceMonitoringReportNotifyJob implements ShouldQueue, ShouldBeUnique
         }
 
         $recipientUserIds = DB::table('service_monitoring_report_configuration_user')
-          ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
-          ->pluck('user_id');
+            ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
+            ->pluck('user_id');
 
         $recipientDepartmentIds = DB::table('service_monitoring_report_configuration_department')
-          ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
-          ->pluck('department_id');
+            ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
+            ->pluck('department_id');
 
         $recipientDepartmentUserIds = User::query()
-          ->whereIn('department_id', $recipientDepartmentIds)
-          ->pluck('id');
+            ->whereIn('department_id', $recipientDepartmentIds)
+            ->pluck('id');
 
         $recipientContactIds = DB::table('service_monitoring_report_configuration_contact')
-          ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
-          ->pluck('contact_id');
+            ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
+            ->pluck('contact_id');
 
         $recipientUsers = User::query()
-          ->whereKey($recipientUserIds)
-          ->orWhereIn('id', $recipientDepartmentUserIds)
-          ->get();
+            ->whereKey($recipientUserIds)
+            ->orWhereIn('id', $recipientDepartmentUserIds)
+            ->get();
 
         $recipientContacts = Contact::query()
-          ->whereKey($recipientContactIds)
-          ->get();
+            ->whereKey($recipientContactIds)
+            ->get();
 
         $reportRecipients = [
-          ...$recipientUsers->all(),
-          ...$recipientContacts->all(),
+            ...$recipientUsers->all(),
+            ...$recipientContacts->all(),
         ];
 
         $channel = match (true) {
