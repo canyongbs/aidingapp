@@ -116,9 +116,11 @@ class ViewKnowledgeBaseItem extends ViewRecord
                                             ->label('Table of Contents')
                                             ->formatStateUsing(fn (bool $state): string => $state ? 'Yes' : 'No'),
                                     ]),
+                                // TODO: Cleanup Task (knowledge-base-item-notes): Delete this entry entirely; the notes column is dropped when the flag is removed.
                                 TextEntry::make('notes')
                                     ->label('Notes')
-                                    ->columnSpanFull(),
+                                    ->columnSpanFull()
+                                    ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                                 TextEntry::make('tags')
                                     ->getStateUsing(fn (KnowledgeBaseItem $record) => $record->tags->pluck('name'))
                                     ->badge()

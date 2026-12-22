@@ -41,6 +41,7 @@ use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemConcern;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Models\Tag;
 use App\Models\User;
 use App\Settings\LicenseSettings;
@@ -823,6 +824,53 @@ test('Health column shows false when broken images are detected', function (): v
 });
 
 test('an authorised user can duplicate a knowledge base article', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->knowledgeManagement = true;
+    $settings->save();
+
+    asSuperAdmin();
+
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
+    $tags = Tag::factory()->count(3)->forClass(new KnowledgeBaseItem())->create();
+    $knowledgeBaseItem->tags()->attach($tags);
+
+    $knowledgeBaseItem->load(['tags']);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('knowledge_base_item.view-any');
+    $user->givePermissionTo('knowledge_base_item.create');
+
+    actingAs($user);
+
+    Livewire::test(ListKnowledgeBaseItems::class)
+        ->callTableAction('replicate', $knowledgeBaseItem, data: [
+            'title' => $knowledgeBaseItem->title,
+            'public' => $knowledgeBaseItem->public,
+            'status_id' => $knowledgeBaseItem->status_id,
+            'category_id' => $knowledgeBaseItem->category_id,
+            'tags' => $knowledgeBaseItem->tags->pluck('id')->toArray(),
+        ])
+        ->assertHasNoTableActionErrors();
+
+    $replicatedKnowledgeBaseItem = KnowledgeBaseItem::query()
+        ->whereKeyNot($knowledgeBaseItem->getKey())
+        ->sole();
+
+    expect(KnowledgeBaseItem::count())->toBe(2);
+    expect($replicatedKnowledgeBaseItem->public_id)->not->toBe($knowledgeBaseItem->public_id);
+    expect($replicatedKnowledgeBaseItem->title)->toBe($knowledgeBaseItem->title);
+    expect($replicatedKnowledgeBaseItem->public)->toBe($knowledgeBaseItem->public);
+    // TODO: Cleanup Task (knowledge-base-item-notes): Delete this assertion; the legacy notes column is dropped when the flag is removed.
+    expect($replicatedKnowledgeBaseItem->notes)->toBeNull();
+    expect($replicatedKnowledgeBaseItem->status_id)->toBe($knowledgeBaseItem->status_id);
+    expect($replicatedKnowledgeBaseItem->category_id)->toBe($knowledgeBaseItem->category_id);
+    expect($replicatedKnowledgeBaseItem->tags->pluck('id'))->toEqual($knowledgeBaseItem->tags->pluck('id'));
+});
+
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
+test('duplicating a knowledge base article copies the legacy notes while the notes feature is inactive', function (): void {
+    KnowledgeBaseItemNotesFeature::deactivate();
+
     $settings = app(LicenseSettings::class);
     $settings->data->addons->knowledgeManagement = true;
     $settings->save();

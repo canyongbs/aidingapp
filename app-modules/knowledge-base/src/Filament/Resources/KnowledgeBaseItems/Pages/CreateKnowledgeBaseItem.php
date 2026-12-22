@@ -40,6 +40,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseI
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Scopes\TagsForClass;
 use CodeWithDennis\FilamentSelectTree\SelectTree;
@@ -80,9 +81,11 @@ class CreateKnowledgeBaseItem extends CreateRecord
                                     ->onColor('success')
                                     ->offColor('gray'),
                             ]),
+                        // TODO: Cleanup Task (knowledge-base-item-notes): Delete this field entirely; the notes column is dropped when the flag is removed.
                         Textarea::make('notes')
                             ->label('Notes')
-                            ->string(),
+                            ->string()
+                            ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                         Select::make('tags')
                             ->relationship(
                                 'tags',
