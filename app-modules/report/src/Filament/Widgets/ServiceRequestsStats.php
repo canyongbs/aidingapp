@@ -120,7 +120,7 @@ class ServiceRequestsStats extends StatsOverviewReportWidget
         $currentOpenServiceRequests = $currentOpenServiceRequestsQuery->count();
 
         $serviceRequestsCreatedBeforeIntervalStartQuery = ServiceRequest::query()
-            ->with(['histories' => function ($query) use ($intervalStart): void {
+            ->with(['histories' => function (Builder $query) use ($intervalStart): void {
                 $query->whereBetween('created_at', [$intervalStart, now()])
                     ->whereRaw("original_values->>'status_id' IS NOT NULL")  // Checks if status_id was actually changed
                     ->orderBy('created_at', 'asc')

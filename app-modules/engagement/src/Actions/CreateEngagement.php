@@ -40,12 +40,15 @@ use AidingApp\Contact\Models\Contact;
 use AidingApp\Engagement\DataTransferObjects\EngagementCreationData;
 use AidingApp\Engagement\Models\Engagement;
 use AidingApp\Engagement\Notifications\EngagementNotification;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class CreateEngagement
 {
     public function execute(EngagementCreationData $data): Engagement
     {
+        assert($data->recipient instanceof Model);
+
         $engagement = new Engagement();
         $engagement->user()->associate($data->user);
         $engagement->recipient()->associate($data->recipient);

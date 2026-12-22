@@ -38,16 +38,19 @@ namespace AidingApp\ServiceManagement\Jobs;
 
 use AidingApp\Notification\Notifications\Channels\DatabaseChannel;
 use AidingApp\Notification\Notifications\Channels\MailChannel;
+use AidingApp\Contact\Models\Contact;
 use AidingApp\ServiceManagement\Models\Scopes\ServiceMonitoringTargetVisibilityScope;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringReportConfiguration;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringTarget;
 use AidingApp\ServiceManagement\Notifications\ServiceMonitoringReportNotification;
+use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 class ServiceMonitoringReportNotifyJob implements ShouldQueue, ShouldBeUnique
@@ -85,17 +88,35 @@ class ServiceMonitoringReportNotifyJob implements ShouldQueue, ShouldBeUnique
             return;
         }
 
-        $recipientUsers = $this->reportable->reportUsers()->get();
+        $recipientUserIds = DB::table('service_monitoring_report_configuration_user')
+          ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
+          ->pluck('user_id');
 
-        $departmentUsers = $this->reportable
-            ->reportDepartments()
-            ->with('users')
-            ->get()
-            ->pluck('users')
-            ->flatten(1);
+        $recipientDepartmentIds = DB::table('service_monitoring_report_configuration_department')
+          ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
+          ->pluck('department_id');
 
-        $recipientUsers = $recipientUsers->merge($departmentUsers)->unique('id');
-        $reportRecipients = $recipientUsers->concat($this->reportable->reportContacts()->get());
+        $recipientDepartmentUserIds = User::query()
+          ->whereIn('department_id', $recipientDepartmentIds)
+          ->pluck('id');
+
+        $recipientContactIds = DB::table('service_monitoring_report_configuration_contact')
+          ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
+          ->pluck('contact_id');
+
+        $recipientUsers = User::query()
+          ->whereKey($recipientUserIds)
+          ->orWhereIn('id', $recipientDepartmentUserIds)
+          ->get();
+
+        $recipientContacts = Contact::query()
+          ->whereKey($recipientContactIds)
+          ->get();
+
+        $reportRecipients = [
+          ...$recipientUsers->all(),
+          ...$recipientContacts->all(),
+        ];
 
         $channel = match (true) {
             $this->reportable->is_reported_via_email && $this->reportable->is_reported_via_database => 'both',
