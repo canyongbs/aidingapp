@@ -34,7 +34,7 @@ it('gives the new project the same access', function (string $relationship, stri
 
     $duplicate = app(DuplicateProject::class)($project, 'Copied Project');
 
-    expect($duplicate->{$relationship}()->get()->modelKeys())->toEqualCanonicalizing($related->modelKeys());
+    expect($duplicate->{$relationship}->modelKeys())->toEqualCanonicalizing($related->modelKeys());
 })->with([
     'manager users' => ['managerUsers', User::class],
     'manager departments' => ['managerDepartments', Department::class],
@@ -54,7 +54,7 @@ it('leaves the original project unchanged', function (): void {
     app(DuplicateProject::class)($project, 'Copied Project');
 
     expect($project->refresh()->getAttributes())->toBe($attributes)
-        ->and($project->managerUsers()->get()->modelKeys())->toBe([$manager->getKey()]);
+        ->and($project->managerUsers->modelKeys())->toBe([$manager->getKey()]);
 });
 
 it('creates the new project as the current user', function (): void {

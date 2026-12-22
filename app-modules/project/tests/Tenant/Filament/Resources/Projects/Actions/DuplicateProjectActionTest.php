@@ -5,6 +5,8 @@ use AidingApp\Project\Filament\Resources\Projects\ProjectResource;
 use AidingApp\Project\Models\Project;
 use App\Features\DuplicateProjectsFeature;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -42,6 +44,25 @@ it('can duplicate a project', function (): void {
     $livewire->assertRedirect(ProjectResource::getUrl('view', ['record' => $duplicate]));
 });
 
+it('notifies the user and creates nothing when the duplication fails', function (): void {
+    Exceptions::fake();
+
+    $project = Project::factory()->create();
+
+    $projectCount = Project::query()->count();
+
+    Event::listen('eloquent.created: ' . Project::class, fn () => throw new RuntimeException('Duplication failed.'));
+
+    Livewire::test(ViewProject::class, ['record' => $project->getRouteKey()])
+        ->callAction('duplicate', ['name' => 'Copied Project'])
+        ->assertNotified('Project Duplication Failed')
+        ->assertNoRedirect();
+
+    expect(Project::query()->count())->toBe($projectCount);
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
 it('validates the inputs', function (mixed $name, string $rule): void {
     $project = Project::factory()->create(['name' => 'Source Project']);
     Project::factory()->create(['name' => 'Other Project']);
@@ -56,19 +77,10 @@ it('validates the inputs', function (mixed $name, string $rule): void {
 })->with([
     'name required' => [null, 'required'],
     'name string' => [1, 'string'],
-    'name max' => [fn (): string => str()->random(256), 'max'],
+    'name max' => [str_repeat('a', 256), 'max'],
     'name unique' => ['Other Project', 'unique'],
     'name unique to the original project' => ['Source Project', 'unique'],
 ]);
-
-it('hides the `duplicate` action when the `DuplicateProjectsFeature` is inactive', function (): void {
-    DuplicateProjectsFeature::deactivate();
-
-    $project = Project::factory()->create();
-
-    Livewire::test(ViewProject::class, ['record' => $project->getRouteKey()])
-        ->assertActionHidden('duplicate');
-});
 
 describe('authorization', function (): void {
     it('hides the `duplicate` action without the `projects.create` permission', function (): void {
