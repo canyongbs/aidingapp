@@ -65,9 +65,8 @@ class KnowledgeManagementPortalController extends Controller
         $favicon = $settings->getSettingsPropertyModel('portal.favicon')
             ->getFirstMedia('portal_favicon');
         $isHomepageRedesignEnabled = PortalHomepageRedesignFeature::active();
-        $organizationImage = $isHomepageRedesignEnabled
-            ? $settings->getSettingsPropertyModel('portal.organization_image')->getFirstMedia('organization_image')
-            : null;
+        $hasOrganizationImage = $isHomepageRedesignEnabled
+            && $settings->getSettingsPropertyModel('portal.organization_image')->hasMedia('organization_image');
         $contact = auth()->guard('contact')->user();
 
         if (! auth()->guard('contact')->check() && ! session()->has('guest_id')) {
@@ -86,10 +85,7 @@ class KnowledgeManagementPortalController extends Controller
                 expiration: now()->addMinutes(5),
                 conversionName: 'portal_favicon',
             ),
-            'organization_image' => $organizationImage?->getTemporaryUrl(
-                expiration: now()->addMinutes(5),
-                conversionName: $organizationImage->hasGeneratedConversion('organization_image') ? 'organization_image' : '',
-            ),
+            'organization_image' => $hasOrganizationImage ? route('api.portal.organization-image') : null,
             'homepage_redesign_enabled' => $isHomepageRedesignEnabled,
             'app_name' => config('app.name'),
             'display_timezone' => app(ResolvePortalDisplayTimezone::class)(),
