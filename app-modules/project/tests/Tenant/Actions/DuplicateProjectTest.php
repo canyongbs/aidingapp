@@ -37,16 +37,21 @@
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Department\Models\Department;
+use AidingApp\InventoryManagement\Models\Asset;
 use AidingApp\Project\Actions\DuplicateProject;
 use AidingApp\Project\Models\Pipeline;
+use AidingApp\Project\Models\PipelineEntry;
 use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectGuest;
 use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
+use AidingApp\Project\Notifications\PipelineEntryAssignedToUserNotification;
+use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
 
@@ -287,5 +292,182 @@ describe('pipelines', function (): void {
         app(DuplicateProject::class)($project, 'Copied Project');
 
         expect($attributes())->toBe($before);
+    });
+});
+
+describe('tasks', function (): void {
+    it('copies the tasks into the matching stage of the new pipeline', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stageOne = PipelineStage::factory()->for($pipeline)->create(['order' => 1]);
+        $stageTwo = PipelineStage::factory()->for($pipeline)->create(['order' => 2]);
+        $taskOne = PipelineEntry::factory()->for($stageOne)->create(['is_visible_to_guests' => true]);
+        $taskTwo = PipelineEntry::factory()->for($stageTwo)->create(['is_visible_to_guests' => false]);
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        $copiedTaskOne = $copiedPipeline->stages()->where('name', $stageOne->name)->sole()->pipelineEntries()->sole();
+        $copiedTaskTwo = $copiedPipeline->stages()->where('name', $stageTwo->name)->sole()->pipelineEntries()->sole();
+
+        expect($copiedTaskOne->isNot($taskOne))->toBeTrue()
+            ->and($copiedTaskOne->name)->toBe($taskOne->name)
+            ->and($copiedTaskOne->description)->toBe($taskOne->description)
+            ->and($copiedTaskOne->start_date?->toDateTimeString())->toBe($taskOne->start_date?->toDateTimeString())
+            ->and($copiedTaskOne->due?->toDateTimeString())->toBe($taskOne->due?->toDateTimeString())
+            ->and($copiedTaskOne->assigned_to_type)->toBe($taskOne->assigned_to_type)
+            ->and($copiedTaskOne->assigned_to_id)->toBe($taskOne->assigned_to_id)
+            ->and($copiedTaskOne->is_visible_to_guests)->toBeTrue()
+            ->and($copiedTaskTwo->isNot($taskTwo))->toBeTrue()
+            ->and($copiedTaskTwo->name)->toBe($taskTwo->name)
+            ->and($copiedTaskTwo->is_visible_to_guests)->toBeFalse();
+    });
+
+    it('links the copied tasks to the matching new milestone', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $milestone = ProjectMilestone::factory()->for($pipeline)->create();
+        PipelineEntry::factory()->for($stage)->for($milestone, 'milestone')->create();
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        $copiedMilestone = $copiedPipeline->milestones()->where('title', $milestone->title)->sole();
+        $copiedTask = $copiedPipeline->stages()->sole()->pipelineEntries()->sole();
+
+        expect($copiedTask->project_milestone_id)->toBe($copiedMilestone->getKey());
+    });
+
+    it('copies a task without a milestone when its milestone is not copied', function (Closure $removeMilestone): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $milestone = ProjectMilestone::factory()->for($pipeline)->create();
+        $task = PipelineEntry::factory()->for($stage)->for($milestone, 'milestone')->create();
+
+        $removeMilestone($milestone);
+
+        $copiedTask = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole()->stages()->sole()->pipelineEntries()->sole();
+
+        expect($copiedTask->name)->toBe($task->name)
+            ->and($copiedTask->project_milestone_id)->toBeNull();
+    })->with([
+        'archived milestone' => [fn (ProjectMilestone $milestone): bool => $milestone->archive()],
+        'deleted milestone' => [fn (ProjectMilestone $milestone) => $milestone->delete()],
+    ]);
+
+    it('does not copy archived tasks or tasks in archived stages or pipelines', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $task = PipelineEntry::factory()->for($stage)->create();
+        PipelineEntry::factory()->for($stage)->create(['archived_at' => now()]);
+
+        $archivedStage = PipelineStage::factory()->for($pipeline)->create(['archived_at' => now()]);
+        PipelineEntry::factory()->for($archivedStage)->create();
+
+        $archivedPipeline = Pipeline::factory()->for($project)->create(['archived_at' => now()]);
+        PipelineEntry::factory()->for(PipelineStage::factory()->for($archivedPipeline))->create();
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        expect($copiedPipeline->entries()->pluck('pipeline_entries.name')->all())->toBe([$task->name]);
+    });
+
+    it('links the copied tasks to the same records without copying them', function (string $relationship, string $relatedModel): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $task = PipelineEntry::factory()->for($stage)->create();
+        $related = $relatedModel::factory()->count(2)->create();
+        $task->{$relationship}()->attach($related);
+
+        $relatedCount = $relatedModel::query()->count();
+
+        $copiedTask = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole()->stages()->sole()->pipelineEntries()->sole();
+
+        expect($copiedTask->{$relationship}->modelKeys())->toEqualCanonicalizing($related->modelKeys())
+            ->and($relatedModel::query()->count())->toBe($relatedCount);
+    })->with([
+        'assets' => ['assets', Asset::class],
+        'tickets' => ['serviceRequests', ServiceRequest::class],
+    ]);
+
+    it('creates the tasks as the current user', function (): void {
+        $creator = User::factory()->create();
+
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $task = PipelineEntry::factory()->for($stage)->for($creator, 'createdBy')->create();
+
+        expect($task->created_by)->toBe($creator->getKey());
+
+        $duplicator = User::factory()->create();
+        actingAs($duplicator);
+
+        $copiedTask = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole()->stages()->sole()->pipelineEntries()->sole();
+
+        expect($copiedTask->created_by)->toBe($duplicator->getKey());
+    });
+
+    it('does not notify the users assigned to the copied tasks', function (): void {
+        $assignee = User::factory()->create();
+
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        PipelineEntry::factory()->for($stage)->create([
+            'assigned_to_type' => $assignee->getMorphClass(),
+            'assigned_to_id' => $assignee->getKey(),
+        ]);
+
+        Notification::fake();
+
+        $copiedTask = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole()->stages()->sole()->pipelineEntries()->sole();
+
+        expect($copiedTask->assigned_to_id)->toBe($assignee->getKey());
+
+        Notification::assertNothingSent();
+    });
+
+    it('notifies users newly assigned to copied tasks after duplication', function (): void {
+        $originalAssignee = User::factory()->create();
+        $newAssignee = User::factory()->create();
+
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        PipelineEntry::factory()->for($stage)->create([
+            'assigned_to_type' => $originalAssignee->getMorphClass(),
+            'assigned_to_id' => $originalAssignee->getKey(),
+        ]);
+
+        Notification::fake();
+
+        $copiedTask = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole()->stages()->sole()->pipelineEntries()->sole();
+
+        $copiedTask->update([
+            'assigned_to_type' => $newAssignee->getMorphClass(),
+            'assigned_to_id' => $newAssignee->getKey(),
+        ]);
+
+        Notification::assertSentTo($newAssignee, PipelineEntryAssignedToUserNotification::class);
+    });
+
+    it('leaves the original tasks unchanged', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $milestone = ProjectMilestone::factory()->for($pipeline)->create();
+        $task = PipelineEntry::factory()->for($stage)->for($milestone, 'milestone')->create();
+        $asset = Asset::factory()->create();
+        $task->assets()->attach($asset);
+
+        $attributes = $task->refresh()->getAttributes();
+
+        app(DuplicateProject::class)($project, 'Copied Project');
+
+        expect($task->refresh()->getAttributes())->toBe($attributes)
+            ->and($task->assets->modelKeys())->toBe([$asset->getKey()]);
     });
 });
