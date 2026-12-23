@@ -526,6 +526,32 @@ describe('files', function (): void {
             ->and($copiedFile->last_updated_by_id)->toBe($duplicator->getKey());
     });
 
+    it('does not keep any copied attachments when part of the duplication fails', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $mediaOne = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+        $mediaTwo = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('budget.png'))->toMediaCollection('file');
+
+        $fileCount = ProjectFile::query()->count();
+        $copiedFileCount = 0;
+
+        Event::listen('eloquent.created: ' . ProjectFile::class, function () use (&$copiedFileCount): void {
+            if (++$copiedFileCount === 2) {
+                throw new RuntimeException('Duplication failed.');
+            }
+        });
+
+        expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
+            ->toThrow(RuntimeException::class, 'Duplication failed.');
+
+        expect(ProjectFile::query()->count())->toBe($fileCount)
+            ->and($disk->allFiles())->toEqualCanonicalizing([
+                $mediaOne->getPathRelativeToRoot(),
+                $mediaTwo->getPathRelativeToRoot(),
+            ]);
+    });
+
     it('leaves the original files unchanged', function (): void {
         $disk = Storage::fake('s3');
 
