@@ -52,7 +52,7 @@ class PortalSettingsProperty extends SettingsPropertyWithMedia
 
         $this->addMediaConversion('organization_image')
             ->performOnCollections('organization_image')
-            ->keepOriginalImageFormat()
+            ->format('webp')
             ->fit(Fit::Max, 2560, 2560);
     }
 
