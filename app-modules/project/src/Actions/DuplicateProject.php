@@ -67,14 +67,14 @@ class DuplicateProject
 
     private function duplicatePipelines(Project $project, Project $duplicate): void
     {
-        $pipelines = $project->pipelines()->withoutArchived()->tap(new ActivePipelineFirst())->get();
+        $pipelineCount = $project->pipelines()->withoutArchived()->count();
         $now = now();
 
-        $pipelines->each(function (Pipeline $pipeline, int $index) use ($duplicate, $pipelines, $now): void {
+        $project->pipelines()->withoutArchived()->tap(new ActivePipelineFirst())->lazy()->each(function (Pipeline $pipeline, int $index) use ($duplicate, $pipelineCount, $now): void {
             $copiedPipeline = $pipeline->replicate(except: ['created_by_id', 'last_updated_by_id']);
             $copiedPipeline->project()->associate($duplicate);
             // Copies would otherwise share a `created_at` second, so the active pipeline could change.
-            $copiedPipeline->created_at = $now->copy()->subSeconds($pipelines->count() - 1 - $index);
+            $copiedPipeline->created_at = $now->copy()->subSeconds($pipelineCount - 1 - $index);
             $copiedPipeline->save();
 
             $this->duplicateStages($pipeline, $copiedPipeline);
@@ -84,7 +84,7 @@ class DuplicateProject
 
     private function duplicateStages(Pipeline $pipeline, Pipeline $copiedPipeline): void
     {
-        $pipeline->stages()->withoutArchived()->get()->each(function (PipelineStage $stage) use ($copiedPipeline): void {
+        $pipeline->stages()->withoutArchived()->eachById(function (PipelineStage $stage) use ($copiedPipeline): void {
             $copiedStage = $stage->replicate(except: ['created_by_id', 'last_updated_by_id']);
             $copiedStage->pipeline()->associate($copiedPipeline);
             $copiedStage->save();
@@ -93,7 +93,7 @@ class DuplicateProject
 
     private function duplicateMilestones(Pipeline $pipeline, Pipeline $copiedPipeline): void
     {
-        $pipeline->milestones()->withoutArchived()->get()->each(function (ProjectMilestone $milestone) use ($copiedPipeline): void {
+        $pipeline->milestones()->withoutArchived()->eachById(function (ProjectMilestone $milestone) use ($copiedPipeline): void {
             $copiedMilestone = $milestone->replicate(except: ['created_by_id']);
             $copiedMilestone->pipeline()->associate($copiedPipeline);
             $copiedMilestone->save();
