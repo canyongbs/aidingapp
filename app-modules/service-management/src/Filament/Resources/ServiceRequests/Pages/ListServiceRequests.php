@@ -59,6 +59,7 @@ use CodeWithDennis\FilamentSelectTree\SelectTree;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
@@ -200,16 +201,28 @@ class ListServiceRequests extends ListRecords
                     )
                     ->multiple()
                     ->preload(),
-                SelectFilter::make('category')
+                Filter::make('category')
                     ->label('Category')
-                    ->options(ServiceRequestCategory::class)
+                    ->schema([
+                        ToggleButtons::make('category')
+                            ->label('Category')
+                            ->options(ServiceRequestCategory::class)
+                            ->grouped(),
+                    ])
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
-                        filled($data['value']),
+                        filled($data['category'] ?? null),
                         fn (Builder $query) => $query->where(
                             'category',
-                            $data['value']
+                            $data['category']
                         )
-                    )),
+                    ))
+                    ->indicateUsing(function (array $data): ?string {
+                        $category = filled($data['category'] ?? null)
+                            ? ServiceRequestCategory::tryFrom($data['category'])
+                            : null;
+
+                        return $category ? 'Category: ' . $category->getLabel() : null;
+                    }),
                 SelectFilter::make('organization')
                     ->options(fn (): array => Organization::query()->withoutArchived()->orderBy('name')->pluck('name', 'id')->all())
                     ->modifyQueryUsing(fn (Builder $query, array $state): Builder => $query->when(
