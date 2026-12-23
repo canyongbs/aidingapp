@@ -39,23 +39,15 @@ namespace App\Livewire;
 use App\Enums\Feature;
 use App\Models\Export;
 use Filament\Actions\Action;
-use Filament\Actions\Concerns\InteractsWithActions;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Forms\Contracts\HasForms;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Table;
-use Illuminate\Contracts\View\View;
+use Filament\Widgets\TableWidget;
 use Illuminate\Support\Str;
-use Livewire\Component;
 
-class ExportsTable extends Component implements HasActions, HasForms, HasTable
+class ExportsTable extends TableWidget
 {
-    use InteractsWithActions;
-    use InteractsWithForms;
-    use InteractsWithTable;
+    protected static bool $isLazy = false;
 
     public function boot(): void
     {
@@ -65,6 +57,8 @@ class ExportsTable extends Component implements HasActions, HasForms, HasTable
     public function table(Table $table): Table
     {
         return $table
+            ->heading(null)
+            ->paginationMode(PaginationMode::Default)
             ->query(Export::query()->with('user')->whereNotIn('exporter', Feature::getDisabledImporterAndExporterClasses()))
             ->defaultSort('created_at', 'desc')
             ->columns([
@@ -96,10 +90,5 @@ class ExportsTable extends Component implements HasActions, HasForms, HasTable
                     ->url(fn (Export $record) => url()->signedRoute('exports.download', $record))
                     ->visible(fn (Export $record): bool => $record->completed_at !== null && auth()->user()->can('import_export.import')),
             ]);
-    }
-
-    public function render(): View
-    {
-        return view('livewire.import-export-table');
     }
 }

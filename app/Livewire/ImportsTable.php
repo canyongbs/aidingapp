@@ -39,24 +39,16 @@ namespace App\Livewire;
 use App\Enums\Feature;
 use App\Models\Import;
 use Filament\Actions\Action;
-use Filament\Actions\Concerns\InteractsWithActions;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Forms\Contracts\HasForms;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Table;
-use Illuminate\Contracts\View\View;
+use Filament\Widgets\TableWidget;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Component;
 
-class ImportsTable extends Component implements HasActions, HasForms, HasTable
+class ImportsTable extends TableWidget
 {
-    use InteractsWithActions;
-    use InteractsWithForms;
-    use InteractsWithTable;
+    protected static bool $isLazy = false;
 
     /**
      * @var array<int|string, bool>
@@ -73,6 +65,8 @@ class ImportsTable extends Component implements HasActions, HasForms, HasTable
         $canDownload = auth()->user()->can('import_export.import');
 
         return $table
+            ->heading(null)
+            ->paginationMode(PaginationMode::Default)
             ->query(Import::query()->with('user')->whereNotIn('importer', Feature::getDisabledImporterAndExporterClasses()))
             ->defaultSort('created_at', 'desc')
             ->columns([
@@ -107,11 +101,6 @@ class ImportsTable extends Component implements HasActions, HasForms, HasTable
                         && $record->completed_at !== null
                         && $this->importFileExists($record)),
             ]);
-    }
-
-    public function render(): View
-    {
-        return view('livewire.import-export-table');
     }
 
     protected function importFileExists(Import $import): bool
