@@ -210,7 +210,8 @@ it('does not resolve deleted relationships by name', function (string $field) us
     $originalTypeId = $contact->type_id;
     $originalOrganizationId = $contact->organization_id;
     $type = ContactType::factory()->create(['name' => 'Customer']);
-    $organization = Organization::factory()->create(['name' => 'Acme']);
+    // Random factory domains can match the contact's email and assign the organization.
+    $organization = Organization::factory()->create(['name' => 'Acme', 'domains' => []]);
 
     if ($field === 'type') {
         $type->delete();
@@ -233,7 +234,7 @@ it('does not resolve an archived organization by name', function () use ($acting
 
     $contact = Contact::factory()->create();
     $originalOrganizationId = $contact->organization_id;
-    $organization = Organization::factory()->archived()->create(['name' => 'Acme']);
+    $organization = Organization::factory()->archived()->create(['name' => 'Acme', 'domains' => []]);
 
     patchJson(route('api.v1.contacts.update', ['contact' => $contact], false), ['organization' => $organization->name])
         ->assertUnprocessable()
