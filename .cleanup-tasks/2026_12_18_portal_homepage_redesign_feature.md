@@ -1,7 +1,7 @@
 ---
 title: Portal Homepage Redesign Feature
 created: 2026-12-18
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -9,6 +9,8 @@ ready: false
 - App\Features\PortalHomepageRedesignFeature
 
 ## Temporary Migrations
+
+- app-modules/portal/database/migrations/2026_12_18_175330_tmp_activate_portal_homepage_redesign_feature.php
 
 ## Additional Cleanup
 
