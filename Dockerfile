@@ -218,6 +218,8 @@ RUN apt-get update \
     libjpeg8 \
     libpng16-16t64 \
     libwebp7 \
+    libwebpmux3 \
+    libwebpdemux2 \
     libtiff6 \
     libfreetype6 \
     libfontconfig1 \
