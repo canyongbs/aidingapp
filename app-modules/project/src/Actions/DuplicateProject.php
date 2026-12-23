@@ -110,7 +110,18 @@ class DuplicateProject
             $temporaryDirectory = TemporaryDirectory::create();
 
             try {
-                $temporaryFile = $filesystem->copyFromMediaLibrary($media, $temporaryDirectory->path($media->file_name));
+                $temporaryFile = $temporaryDirectory->path($media->file_name);
+                $stream = $filesystem->getStream($media);
+
+                if (! is_resource($stream)) {
+                    throw DiskCannotBeAccessed::create($media->disk);
+                }
+
+                try {
+                    throw_unless(file_put_contents($temporaryFile, $stream) === (int) $media->size, DiskCannotBeAccessed::create($media->disk));
+                } finally {
+                    fclose($stream);
+                }
 
                 throw_unless($filesystem->add($temporaryFile, $copyOfMedia), DiskCannotBeAccessed::create($copyOfMedia->disk));
             } finally {

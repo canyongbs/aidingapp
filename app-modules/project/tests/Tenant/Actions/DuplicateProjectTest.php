@@ -59,6 +59,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
 
 it('copies the project details to a new project with the given name', function (): void {
     $project = Project::factory()->create();
@@ -566,6 +567,24 @@ describe('files', function (): void {
             ->toThrow(RuntimeException::class, 'Duplication failed.');
 
         expect($disk->allFiles())->toBe([$media->getPathRelativeToRoot()]);
+    });
+
+    it('does not duplicate the project when an attachment cannot be read', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $media = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+        $disk->delete($media->getPathRelativeToRoot());
+
+        $projectCount = Project::query()->count();
+        $fileCount = ProjectFile::query()->count();
+
+        expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
+            ->toThrow(DiskCannotBeAccessed::class);
+
+        expect(Project::query()->count())->toBe($projectCount)
+            ->and(ProjectFile::query()->count())->toBe($fileCount)
+            ->and($disk->allFiles())->toBe([]);
     });
 
     it('leaves the original files unchanged', function (): void {
