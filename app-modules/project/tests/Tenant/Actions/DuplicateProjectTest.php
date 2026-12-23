@@ -38,8 +38,12 @@ use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\Organization;
 use AidingApp\Department\Models\Department;
 use AidingApp\Project\Actions\DuplicateProject;
+use AidingApp\Project\Models\Pipeline;
+use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectGuest;
+use AidingApp\Project\Models\ProjectMilestone;
+use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -130,4 +134,158 @@ it('does not create anything when part of the duplication fails', function (): v
 
     expect(Project::query()->count())->toBe($projectCount)
         ->and(DB::table('project_manager_users')->count())->toBe($managerUserCount);
+});
+
+describe('pipelines', function (): void {
+    it('copies the pipelines to the new project', function (): void {
+        $project = Project::factory()->create();
+        $pipelineOne = Pipeline::factory()->for($project)->create();
+        $pipelineTwo = Pipeline::factory()->for($project)->create();
+
+        $duplicate = app(DuplicateProject::class)($project, 'Copied Project');
+
+        $copiedPipelineOne = $duplicate->pipelines()->where('name', $pipelineOne->name)->sole();
+        $copiedPipelineTwo = $duplicate->pipelines()->where('name', $pipelineTwo->name)->sole();
+
+        expect($duplicate->pipelines()->count())->toBe(2)
+            ->and($copiedPipelineOne->isNot($pipelineOne))->toBeTrue()
+            ->and($copiedPipelineOne->description)->toBe($pipelineOne->description)
+            ->and($copiedPipelineTwo->isNot($pipelineTwo))->toBeTrue()
+            ->and($copiedPipelineTwo->description)->toBe($pipelineTwo->description);
+    });
+
+    it('copies the stages to the matching new pipeline', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stageOne = PipelineStage::factory()->for($pipeline)->create(['order' => 1]);
+        $stageTwo = PipelineStage::factory()->for($pipeline)->create(['order' => 2]);
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        $copiedStageOne = $copiedPipeline->stages()->where('name', $stageOne->name)->sole();
+        $copiedStageTwo = $copiedPipeline->stages()->where('name', $stageTwo->name)->sole();
+
+        expect($copiedPipeline->stages()->count())->toBe(2)
+            ->and($copiedStageOne->order)->toBe($stageOne->order)
+            ->and($copiedStageOne->classification)->toBe($stageOne->classification)
+            ->and($copiedStageTwo->order)->toBe($stageTwo->order)
+            ->and($copiedStageTwo->classification)->toBe($stageTwo->classification);
+    });
+
+    it('copies the milestones to the matching new pipeline', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $milestoneOne = ProjectMilestone::factory()->for($pipeline)->create();
+        $milestoneTwo = ProjectMilestone::factory()->for($pipeline)->create();
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        $copiedMilestoneOne = $copiedPipeline->milestones()->where('title', $milestoneOne->title)->sole();
+        $copiedMilestoneTwo = $copiedPipeline->milestones()->where('title', $milestoneTwo->title)->sole();
+
+        expect($copiedPipeline->milestones()->count())->toBe(2)
+            ->and($copiedMilestoneOne->description)->toBe($milestoneOne->description)
+            ->and($copiedMilestoneOne->target_date?->toDateString())->toBe($milestoneOne->target_date?->toDateString())
+            ->and($copiedMilestoneTwo->description)->toBe($milestoneTwo->description)
+            ->and($copiedMilestoneTwo->target_date?->toDateString())->toBe($milestoneTwo->target_date?->toDateString());
+    });
+
+    it('does not copy archived pipelines or anything in them', function (): void {
+        $project = Project::factory()->create();
+        $archivedPipeline = Pipeline::factory()->for($project)->create(['archived_at' => now()]);
+        PipelineStage::factory()->for($archivedPipeline)->create();
+        ProjectMilestone::factory()->for($archivedPipeline)->create();
+
+        $duplicate = app(DuplicateProject::class)($project, 'Copied Project');
+
+        expect($duplicate->pipelines()->exists())->toBeFalse()
+            ->and(PipelineStage::query()->count())->toBe(1)
+            ->and(ProjectMilestone::query()->count())->toBe(1);
+    });
+
+    it('does not copy archived stages or milestones', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        PipelineStage::factory()->for($pipeline)->create(['archived_at' => now()]);
+        $milestone = ProjectMilestone::factory()->for($pipeline)->create();
+        ProjectMilestone::factory()->for($pipeline)->create(['archived_at' => now()]);
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        expect($copiedPipeline->stages()->pluck('name')->all())->toBe([$stage->name])
+            ->and($copiedPipeline->milestones()->pluck('title')->all())->toBe([$milestone->title]);
+    });
+
+    it('does not copy deleted milestones', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $milestone = ProjectMilestone::factory()->for($pipeline)->create();
+        ProjectMilestone::factory()->for($pipeline)->create()->delete();
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+
+        expect($copiedPipeline->milestones()->withTrashed()->pluck('title')->all())->toBe([$milestone->title]);
+    });
+
+    it('keeps the same active pipeline', function (): void {
+        $createdAt = now()->subDay();
+
+        $project = Project::factory()->create();
+        Pipeline::factory()->for($project)->count(2)->create(['created_at' => $createdAt]);
+        // The lowest ID breaks the tie on `created_at`.
+        $activePipeline = Pipeline::factory()->for($project)->create(['id' => '00000000-0000-4000-8000-000000000000', 'created_at' => $createdAt]);
+
+        expect($project->pipelines()->tap(new ActivePipelineFirst())->first()?->is($activePipeline))->toBeTrue();
+
+        $duplicate = app(DuplicateProject::class)($project, 'Copied Project');
+
+        expect($duplicate->pipelines()->tap(new ActivePipelineFirst())->first()?->name)->toBe($activePipeline->name);
+    });
+
+    it('creates the pipelines, stages and milestones as the current user', function (): void {
+        $creator = User::factory()->create();
+        actingAs($creator);
+
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $milestone = ProjectMilestone::factory()->for($pipeline)->for($creator, 'createdBy')->create();
+
+        expect($pipeline->created_by_id)->toBe($creator->getKey())
+            ->and($stage->created_by_id)->toBe($creator->getKey())
+            ->and($milestone->created_by_id)->toBe($creator->getKey());
+
+        $duplicator = User::factory()->create();
+        actingAs($duplicator);
+
+        $copiedPipeline = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole();
+        $copiedStage = $copiedPipeline->stages()->sole();
+        $copiedMilestone = $copiedPipeline->milestones()->sole();
+
+        expect($copiedPipeline->created_by_id)->toBe($duplicator->getKey())
+            ->and($copiedPipeline->last_updated_by_id)->toBe($duplicator->getKey())
+            ->and($copiedStage->created_by_id)->toBe($duplicator->getKey())
+            ->and($copiedStage->last_updated_by_id)->toBe($duplicator->getKey())
+            ->and($copiedMilestone->created_by_id)->toBe($duplicator->getKey());
+    });
+
+    it('leaves the original pipelines, stages and milestones unchanged', function (): void {
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        $milestone = ProjectMilestone::factory()->for($pipeline)->create();
+
+        $attributes = fn (): array => [
+            $pipeline->refresh()->getAttributes(),
+            $stage->refresh()->getAttributes(),
+            $milestone->refresh()->getAttributes(),
+        ];
+
+        $before = $attributes();
+
+        app(DuplicateProject::class)($project, 'Copied Project');
+
+        expect($attributes())->toBe($before);
+    });
 });
