@@ -351,7 +351,7 @@ describe('tasks', function (): void {
         expect($copiedTask->name)->toBe($task->name)
             ->and($copiedTask->project_milestone_id)->toBeNull();
     })->with([
-        'archived milestone' => [fn (ProjectMilestone $milestone) => $milestone->archive()],
+        'archived milestone' => [fn (ProjectMilestone $milestone): bool => $milestone->archive()],
         'deleted milestone' => [fn (ProjectMilestone $milestone) => $milestone->delete()],
     ]);
 
