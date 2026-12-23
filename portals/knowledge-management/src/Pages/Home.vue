@@ -40,15 +40,27 @@
     import Page from '@common/portal/Page.vue';
     import SearchResults from '@common/portal/SearchResults.vue';
     import { ArrowRightIcon } from '@heroicons/vue/16/solid';
+    import { storeToRefs } from 'pinia';
     import { computed } from 'vue';
     import { describeActiveAdvisoryCount } from '../Components/Advisories/advisoryPresentation.js';
     import { useActiveAdvisoryCount } from '../Composables/useActiveAdvisoryCount.js';
     import { useKnowledgeManagementSearch } from '../Composables/useKnowledgeManagementSearch.js';
     import { categoryRoute } from '../Services/KnowledgeBaseRoutes.js';
+    import { useAuthStore } from '../Stores/auth.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useCategoriesData, useTagsData } from './loaders.js';
 
     const { data: categories } = useCategoriesData();
     const { data: tags } = useTagsData();
+
+    const { homepageRedesignEnabled, organizationImage } = storeToRefs(useConfigStore());
+    const { user } = storeToRefs(useAuthStore());
+
+    const greeting = computed(() => {
+        const firstName = user.value?.first_name?.trim();
+
+        return firstName ? `How can we help you, ${firstName}?` : 'How can we help you?';
+    });
 
     const activeAdvisoryCount = useActiveAdvisoryCount();
 
@@ -69,6 +81,7 @@
         isSearchActive,
         orderedFilterTabs,
         toggleTag,
+        submitSearch,
         changeSearchFilter,
         searchResultArticles,
         searchResultCategories,
@@ -84,12 +97,20 @@
 </script>
 
 <template>
-    <Page>
-        <template #heading> Need help? </template>
+    <Page :hero="homepageRedesignEnabled" :hero-image="organizationImage">
+        <template #heading>
+            <template v-if="homepageRedesignEnabled">{{ greeting }}</template>
+            <template v-else> Need help? </template>
+        </template>
 
-        <template #description> Search our knowledge base for advice and answers </template>
+        <template #description>
+            <template v-if="homepageRedesignEnabled">
+                Find answers, explore campus services, or get help from our team.
+            </template>
+            <template v-else> Search our knowledge base for advice and answers </template>
+        </template>
 
-        <template #breadcrumbs>
+        <template v-if="!homepageRedesignEnabled" #breadcrumbs>
             <Breadcrumbs currentCrumb="Home" />
         </template>
 
@@ -99,7 +120,10 @@
                 v-model="searchQuery"
                 :tags="tags ?? {}"
                 :selectedTags="selectedTags"
+                :solid="homepageRedesignEnabled"
+                :placeholder="homepageRedesignEnabled ? 'Search articles and categories' : undefined"
                 @toggle-tag="toggleTag"
+                @search="submitSearch"
             />
         </template>
 

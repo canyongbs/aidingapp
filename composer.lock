@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6e435a50c43b0b508794316ff220c7a6",
+    "content-hash": "696b7ba39b96845034f307ea15a98b4e",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -1608,16 +1608,16 @@
         },
         {
             "name": "canyongbs/common",
-            "version": "2.55.0",
+            "version": "2.57.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/canyongbs/common.git",
-                "reference": "d2e1f0131181b297a9ecbd00e1bf28abae0c8d1e"
+                "reference": "ab923e24d46af78d481a509ce0b1a89b1ef1154a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/canyongbs/common/zipball/d2e1f0131181b297a9ecbd00e1bf28abae0c8d1e",
-                "reference": "d2e1f0131181b297a9ecbd00e1bf28abae0c8d1e",
+                "url": "https://api.github.com/repos/canyongbs/common/zipball/ab923e24d46af78d481a509ce0b1a89b1ef1154a",
+                "reference": "ab923e24d46af78d481a509ce0b1a89b1ef1154a",
                 "shasum": ""
             },
             "require": {
@@ -1677,10 +1677,10 @@
             ],
             "support": {
                 "issues": "https://github.com/canyongbs/common/issues",
-                "source": "https://github.com/canyongbs/common/tree/2.55.0"
+                "source": "https://github.com/canyongbs/common/tree/2.57.0"
             },
-            "time": "2026-12-15T01:42:12+00:00",
-            "published-time": "2026-12-15T01:43:05+00:00"
+            "time": "2026-12-22T20:30:57+00:00",
+            "published-time": "2026-12-22T20:31:48+00:00"
         },
         {
             "name": "canyongbs/model-state-machine",

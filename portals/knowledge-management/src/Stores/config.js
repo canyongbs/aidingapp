@@ -55,6 +55,8 @@ export const useConfigStore = defineStore('config', () => {
     const headerLogo = ref('');
     const footerLogo = ref('');
     const favicon = ref('');
+    const organizationImage = ref(null);
+    const homepageRedesignEnabled = ref(false);
 
     const primaryColor = ref('');
     const rounding = ref(roundingScales.md);
@@ -78,6 +80,8 @@ export const useConfigStore = defineStore('config', () => {
         headerLogo.value = data.header_logo ?? '';
         footerLogo.value = data.footer_logo ?? '';
         favicon.value = data.favicon ?? '';
+        organizationImage.value = data.organization_image ?? null;
+        homepageRedesignEnabled.value = data.homepage_redesign_enabled ?? false;
 
         primaryColor.value = data.primary_color ?? '';
         rounding.value = roundingScales[data.rounding ?? 'md'] ?? roundingScales.md;
@@ -102,6 +106,8 @@ export const useConfigStore = defineStore('config', () => {
         headerLogo,
         footerLogo,
         favicon,
+        organizationImage,
+        homepageRedesignEnabled,
         primaryColor,
         rounding,
         categoryTabOrder,
