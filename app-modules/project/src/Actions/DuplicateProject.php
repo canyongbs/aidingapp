@@ -45,8 +45,10 @@ use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\MediaLibrary\Support\TemporaryDirectory;
 use Throwable;
 
 class DuplicateProject
@@ -87,15 +89,32 @@ class DuplicateProject
      */
     private function duplicateFiles(Project $project, Project $duplicate, array &$copiedMedia): void
     {
-        $project->files()->eachById(function (ProjectFile $file) use ($duplicate, &$copiedMedia): void {
+        $project->files()->with('media')->eachById(function (ProjectFile $file) use ($duplicate, &$copiedMedia): void {
             $copiedFile = $file->withoutRelations()->replicate(except: ['created_by_id', 'last_updated_by_id']);
             $copiedFile->project()->associate($duplicate);
             $copiedFile->save();
 
             $media = $file->getFirstMedia('file');
 
-            if ($media !== null) {
-                $copiedMedia[] = $media->copy($copiedFile, 'file');
+            if ($media === null) {
+                return;
+            }
+
+            $copyOfMedia = $media->replicate(except: ['uuid', 'model_type', 'model_id', 'created_by_type', 'created_by_id']);
+            $copyOfMedia->model()->associate($copiedFile);
+            $copyOfMedia->save();
+
+            $copiedMedia[] = $copyOfMedia;
+
+            $filesystem = app(Filesystem::class);
+            $temporaryDirectory = TemporaryDirectory::create();
+
+            try {
+                $temporaryFile = $filesystem->copyFromMediaLibrary($media, $temporaryDirectory->path($media->file_name));
+
+                throw_unless($filesystem->add($temporaryFile, $copyOfMedia), DiskCannotBeAccessed::create($copyOfMedia->disk));
+            } finally {
+                $temporaryDirectory->delete();
             }
         });
     }

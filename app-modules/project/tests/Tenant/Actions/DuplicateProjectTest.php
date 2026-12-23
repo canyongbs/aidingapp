@@ -55,6 +55,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 
 use function Pest\Laravel\actingAs;
 
@@ -550,6 +551,20 @@ describe('files', function (): void {
                 $mediaOne->getPathRelativeToRoot(),
                 $mediaTwo->getPathRelativeToRoot(),
             ]);
+    });
+
+    it('does not keep an attachment that failed partway through copying', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $media = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+
+        Event::listen(MediaHasBeenAddedEvent::class, fn (): never => throw new RuntimeException('Duplication failed.'));
+
+        expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
+            ->toThrow(RuntimeException::class, 'Duplication failed.');
+
+        expect($disk->allFiles())->toBe([$media->getPathRelativeToRoot()]);
     });
 
     it('leaves the original files unchanged', function (): void {
