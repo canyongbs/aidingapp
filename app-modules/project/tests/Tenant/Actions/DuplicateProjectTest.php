@@ -59,7 +59,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
-use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileDoesNotExist;
 
 it('copies the project details to a new project with the given name', function (): void {
     $project = Project::factory()->create();
@@ -580,7 +580,7 @@ describe('files', function (): void {
         $fileCount = ProjectFile::query()->count();
 
         expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
-            ->toThrow(DiskCannotBeAccessed::class);
+            ->toThrow(FileDoesNotExist::class);
 
         expect(Project::query()->count())->toBe($projectCount)
             ->and(ProjectFile::query()->count())->toBe($fileCount)

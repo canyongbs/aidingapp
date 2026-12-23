@@ -45,10 +45,8 @@ use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
-use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\MediaLibrary\Support\TemporaryDirectory;
 use Throwable;
 
 class DuplicateProject
@@ -100,32 +98,16 @@ class DuplicateProject
                 return;
             }
 
-            $copyOfMedia = $media->replicate(except: ['uuid', 'model_type', 'model_id', 'created_by_type', 'created_by_id']);
-            $copyOfMedia->model()->associate($copiedFile);
-            $copyOfMedia->save();
-
-            $copiedMedia[] = $copyOfMedia;
-
-            $filesystem = app(Filesystem::class);
-            $temporaryDirectory = TemporaryDirectory::create();
-
             try {
-                $temporaryFile = $temporaryDirectory->path($media->file_name);
-                $stream = $filesystem->getStream($media);
-
-                if (! is_resource($stream)) {
-                    throw DiskCannotBeAccessed::create($media->disk);
-                }
-
-                try {
-                    throw_unless(file_put_contents($temporaryFile, $stream) === (int) $media->size, DiskCannotBeAccessed::create($media->disk));
-                } finally {
-                    fclose($stream);
-                }
-
-                throw_unless($filesystem->add($temporaryFile, $copyOfMedia), DiskCannotBeAccessed::create($copyOfMedia->disk));
+                $copiedFile->addMediaFromDisk($media->getPathRelativeToRoot(), $media->disk)
+                    ->preservingOriginal() // Without this, the source file is deleted.
+                    ->usingName($media->name)
+                    ->setOrder($media->order_column)
+                    ->withCustomProperties($media->custom_properties)
+                    ->toMediaCollection('file', $media->disk);
             } finally {
-                $temporaryDirectory->delete();
+                // Also tracks a copy that failed after its file was written, so it can be removed.
+                array_push($copiedMedia, ...$copiedFile->media()->get());
             }
         });
     }
