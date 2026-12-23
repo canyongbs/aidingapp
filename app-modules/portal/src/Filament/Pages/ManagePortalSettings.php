@@ -228,7 +228,6 @@ class ManagePortalSettings extends SettingsPage
                             ->label('Organization Image')
                             ->collection('organization_image')
                             ->visibility('private')
-                            ->image()
                             ->acceptedFileTypes([
                                 'image/png',
                                 'image/jpeg',

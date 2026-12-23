@@ -34,26 +34,21 @@
 </COPYRIGHT>
 */
 
-use Illuminate\Support\Facades\DB;
 use Spatie\LaravelSettings\Exceptions\SettingAlreadyExists;
 use Spatie\LaravelSettings\Migrations\SettingsMigration;
 
 return new class () extends SettingsMigration {
     public function up(): void
     {
-        DB::transaction(function (): void {
-            try {
-                $this->migrator->add('portal.organization_image');
-            } catch (SettingAlreadyExists $exception) {
-                // do nothing
-            }
-        });
+        try {
+            $this->migrator->add('portal.organization_image');
+        } catch (SettingAlreadyExists $exception) {
+            // do nothing
+        }
     }
 
     public function down(): void
     {
-        DB::transaction(function (): void {
-            $this->migrator->deleteIfExists('portal.organization_image');
-        });
+        $this->migrator->deleteIfExists('portal.organization_image');
     }
 };
