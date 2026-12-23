@@ -46,8 +46,8 @@ return new class () extends Migration {
      * @var array<string, string>
      */
     private array $permissions = [
-        'import_export.view-any' => 'Import / Export',
-        'import_export.import' => 'Import / Export',
+        'import_export.view-any' => 'Import/Export',
+        'import_export.import' => 'Import/Export',
     ];
 
     /**

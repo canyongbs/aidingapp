@@ -40,6 +40,7 @@ use App\Models\Export;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Exports\Downloaders\CsvDownloader;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 use function Pest\Laravel\actingAs;
@@ -87,6 +88,21 @@ it('downloads the export when user is authorized', function () use ($createExpor
     get(URL::signedRoute('exports.download', ['export' => $export]))
         ->assertSuccessful()
         ->assertDownload('test-export.csv');
+});
+
+it('returns 404 when the export files do not exist on disk', function () use ($createExport): void {
+    Storage::fake('s3');
+    app()->forgetInstance(CsvDownloader::class);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('import_export.import');
+
+    actingAs($user);
+
+    $export = $createExport($user);
+
+    get(URL::signedRoute('exports.download', ['export' => $export]))
+        ->assertNotFound();
 });
 
 it('returns 403 when the signed URL is invalid', function () use ($createExport): void {
