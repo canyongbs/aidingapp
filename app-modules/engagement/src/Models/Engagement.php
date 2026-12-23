@@ -126,10 +126,12 @@ class Engagement extends Model implements Auditable, ProvidesATimeline, HasDeliv
     }
 
     /**
-     * @return Collection<int, $this>
+     * @return Collection<int, Engagement>
      */
     public static function getTimelineData(Model $forModel): Collection
     {
+        assert($forModel instanceof Contact);
+
         return $forModel->orderedEngagements()->with(['latestEmailMessage', 'batch'])->get();
     }
 

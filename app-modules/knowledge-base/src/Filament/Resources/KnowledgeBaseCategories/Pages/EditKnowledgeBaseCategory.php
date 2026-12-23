@@ -44,6 +44,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 
 class EditKnowledgeBaseCategory extends EditRecord
@@ -67,7 +68,7 @@ class EditKnowledgeBaseCategory extends EditRecord
                     })
                     ->maxLength(255)
                     ->required()
-                    ->dehydrateStateUsing(fn (string $state): string => strtolower($state)),
+                    ->dehydrateStateUsing(fn (string $state): string => Str::lower($state)),
                 Textarea::make('description')
                     ->label('Description')
                     ->nullable()

@@ -58,6 +58,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 
 class SubCategoriesRelationManager extends RelationManager
@@ -103,7 +104,7 @@ class SubCategoriesRelationManager extends RelationManager
                     ->unique(ignoreRecord: true)
                     ->maxLength(255)
                     ->required()
-                    ->dehydrateStateUsing(fn (string $state): string => strtolower($state)),
+                    ->dehydrateStateUsing(fn (string $state): string => Str::lower($state)),
                 Textarea::make('description')
                     ->label('Description')
                     ->nullable()

@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\QueueMonitoringFeature;
 use App\Filament\Pages\QueueMonitoring;
 use App\Models\User;
 
@@ -51,15 +50,6 @@ describe('authorization', function (): void {
 
     it('denies access to the queue monitoring page without the super admin role', function (): void {
         actingAs(User::factory()->create());
-
-        get(QueueMonitoring::getUrl())->assertForbidden();
-    });
-
-    // TODO: Cleanup Task (queue-monitoring): delete this test.
-    it('denies access to the queue monitoring page while `QueueMonitoringFeature` is inactive', function (): void {
-        QueueMonitoringFeature::deactivate();
-
-        asSuperAdmin();
 
         get(QueueMonitoring::getUrl())->assertForbidden();
     });

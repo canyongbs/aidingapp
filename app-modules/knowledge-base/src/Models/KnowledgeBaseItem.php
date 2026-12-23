@@ -101,6 +101,7 @@ class KnowledgeBaseItem extends Model implements AiFile, Auditable, HasMedia, Ha
     protected $fillable = [
         'article_details',
         'category_id',
+        // TODO: Cleanup Task (knowledge-base-item-notes): Remove 'notes' once the notes column has been dropped.
         'notes',
         'public',
         'status_id',

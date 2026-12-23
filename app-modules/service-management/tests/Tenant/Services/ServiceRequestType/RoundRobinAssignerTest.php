@@ -50,6 +50,32 @@ use function Pest\Laravel\travelBack;
 use function Pest\Laravel\travelTo;
 use function Tests\asSuperAdmin;
 
+/**
+ * @param array<int, User> $managers
+ */
+$roundRobinTypeWithManagers = function (array $managers): ServiceRequestType {
+    $serviceRequestType = ServiceRequestType::factory()
+        ->state(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin])
+        ->create();
+    $serviceRequestType->managerUsers()->attach(collect($managers)->map->getKey()->all());
+
+    return $serviceRequestType;
+};
+
+$assignRoundRobinRequest = function (ServiceRequestType $serviceRequestType): ServiceRequest {
+    $serviceRequest = ServiceRequest::factory()->state([
+        'status_id' => ServiceRequestStatus::factory()->create([
+            'classification' => SystemServiceRequestClassification::Open,
+        ])->getKey(),
+        'priority_id' => ServiceRequestPriority::factory()->create([
+            'type_id' => $serviceRequestType->getKey(),
+        ])->getKey(),
+    ])->create();
+    app(RoundRobinAssigner::class)->execute($serviceRequest);
+
+    return $serviceRequest;
+};
+
 test('round robin assigner distributes requests evenly across managers', function (): void {
     asSuperAdmin();
 
@@ -191,4 +217,77 @@ test('round robin assigner does not assign when no managers exist', function ():
     app(RoundRobinAssigner::class)->execute($serviceRequest);
 
     expect($serviceRequest->assignments()->count())->toBe(0);
+});
+
+test('round robin assigner skips users excluded directly', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
+    asSuperAdmin();
+
+    $first = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
+    $excluded = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+    $third = User::factory()->create(['first_name' => 'Carl', 'last_name' => 'Cole']);
+
+    $serviceRequestType = $roundRobinTypeWithManagers([$first, $excluded, $third]);
+    $serviceRequestType->excludedUsers()->attach($excluded);
+
+    $assigned = [];
+
+    foreach (range(1, 4) as $ignored) {
+        $assigned[] = $assignRoundRobinRequest($serviceRequestType)->assignedTo?->user_id;
+    }
+
+    expect($assigned)->toBe([$first->getKey(), $third->getKey(), $first->getKey(), $third->getKey()]);
+});
+
+test('round robin assigner skips users excluded through a department or group', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
+    asSuperAdmin();
+
+    $department = Department::factory()->create();
+    $group = Group::factory()->create();
+
+    $inDepartment = User::factory()->create();
+    $inDepartment->department()->associate($department)->save();
+    $inGroup = User::factory()->create();
+    $group->users()->attach($inGroup);
+    $eligible = User::factory()->create();
+
+    $serviceRequestType = $roundRobinTypeWithManagers([$inDepartment, $inGroup, $eligible]);
+    $serviceRequestType->excludedDepartments()->attach($department);
+    $serviceRequestType->excludedGroups()->attach($group);
+
+    foreach (range(1, 2) as $ignored) {
+        expect($assignRoundRobinRequest($serviceRequestType)->assignedTo?->user_id)->toBe($eligible->getKey());
+    }
+});
+
+test('round robin assigner assigns nobody when every manager is excluded', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
+    asSuperAdmin();
+
+    $managers = User::factory()->count(2)->create()->all();
+
+    $serviceRequestType = $roundRobinTypeWithManagers($managers);
+    $serviceRequestType->last_assigned_id = $managers[0]->getKey();
+    $serviceRequestType->save();
+    $serviceRequestType->excludedUsers()->attach(collect($managers)->map->getKey()->all());
+
+    $serviceRequest = $assignRoundRobinRequest($serviceRequestType);
+
+    expect($serviceRequest->assignedTo)->toBeNull()
+        ->and($serviceRequestType->refresh()->last_assigned_id)->toBe($managers[0]->getKey());
+});
+
+test('round robin assigner continues in order when the last assignee is later excluded', function () use ($roundRobinTypeWithManagers, $assignRoundRobinRequest): void {
+    asSuperAdmin();
+
+    $first = User::factory()->create(['first_name' => 'Aaron', 'last_name' => 'Able']);
+    $second = User::factory()->create(['first_name' => 'Bella', 'last_name' => 'Baker']);
+    $third = User::factory()->create(['first_name' => 'Carl', 'last_name' => 'Cole']);
+
+    $serviceRequestType = $roundRobinTypeWithManagers([$first, $second, $third]);
+
+    expect($assignRoundRobinRequest($serviceRequestType)->assignedTo?->user_id)->toBe($first->getKey());
+    expect($assignRoundRobinRequest($serviceRequestType)->assignedTo?->user_id)->toBe($second->getKey());
+
+    $serviceRequestType->excludedUsers()->attach($second);
+
+    expect($assignRoundRobinRequest($serviceRequestType)->assignedTo?->user_id)->toBe($third->getKey());
 });

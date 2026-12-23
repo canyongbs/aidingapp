@@ -118,6 +118,8 @@ class EngagementResponse extends Model implements Auditable, ProvidesATimeline, 
 
     public static function getTimelineData(Model $forModel): Collection
     {
+        assert($forModel instanceof Contact);
+
         return $forModel->orderedEngagementResponses()->get();
     }
 

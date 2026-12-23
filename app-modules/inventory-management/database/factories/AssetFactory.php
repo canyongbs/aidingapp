@@ -51,7 +51,7 @@ class AssetFactory extends Factory
     {
         return [
             'serial_number' => $this->faker->isbn13(),
-            'name' => $this->faker->catchPhrase(),
+            'name' => $this->faker->format('catchPhrase'),
             'description' => $this->faker->paragraph(),
             'type_id' => AssetType::factory(),
             'status_id' => AssetStatus::factory(),

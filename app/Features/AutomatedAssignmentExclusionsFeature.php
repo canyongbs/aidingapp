@@ -36,9 +36,9 @@
 
 namespace App\Features;
 
-use App\Support\LandlordAbstractFeatureFlag;
+use App\Support\AbstractFeatureFlag;
 
-class QueueMonitoringFeature extends LandlordAbstractFeatureFlag
+class AutomatedAssignmentExclusionsFeature extends AbstractFeatureFlag
 {
     public function resolve(mixed $scope): mixed
     {

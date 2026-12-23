@@ -52,6 +52,7 @@ class KnowledgeBaseItemFactory extends Factory
             'public' => $this->faker->boolean(),
             'title' => $this->faker->sentence(),
             'article_details' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $this->faker->paragraph()]]]]],
+            // TODO: Cleanup Task (knowledge-base-item-notes): Remove 'notes' once the notes column has been dropped.
             'notes' => $this->faker->paragraph(),
             'status_id' => KnowledgeBaseStatus::factory(),
             'category_id' => KnowledgeBaseCategory::factory(),

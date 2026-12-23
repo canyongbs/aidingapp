@@ -58,7 +58,7 @@ class DatabaseChannel extends BaseDatabaseChannel
 
         $databaseMessage = new DatabaseMessage([
             'notification_class' => $notification::class,
-            'content' => $notification->toDatabase($notifiable),
+            'content' => $this->getData($notifiable, $notification),
             'recipient_id' => $recipientId,
             'recipient_type' => $recipientType,
         ]);

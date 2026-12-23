@@ -34,17 +34,36 @@
 </COPYRIGHT>
 */
 
-use App\Features\QueueMonitoringFeature;
-use Illuminate\Database\Migrations\Migration;
+namespace AidingApp\ServiceManagement\Models;
 
-return new class () extends Migration {
-    public function up(): void
+use AidingApp\Group\Models\Group;
+use AidingApp\ServiceManagement\Database\Factories\ServiceRequestTypeExcludedGroupFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+
+/**
+ * @mixin IdeHelperServiceRequestTypeExcludedGroup
+ */
+class ServiceRequestTypeExcludedGroup extends Pivot
+{
+    /** @use HasFactory<ServiceRequestTypeExcludedGroupFactory> */
+    use HasFactory;
+
+    use HasUuids;
+
+    protected $table = 'service_request_type_excluded_groups';
+
+    /** @return BelongsTo<ServiceRequestType, $this> */
+    public function serviceRequestType(): BelongsTo
     {
-        QueueMonitoringFeature::activate();
+        return $this->belongsTo(ServiceRequestType::class);
     }
 
-    public function down(): void
+    /** @return BelongsTo<Group, $this> */
+    public function group(): BelongsTo
     {
-        QueueMonitoringFeature::deactivate();
+        return $this->belongsTo(Group::class);
     }
-};
+}

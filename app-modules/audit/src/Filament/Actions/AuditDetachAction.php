@@ -36,12 +36,10 @@
 
 namespace AidingApp\Audit\Filament\Actions;
 
-use AidingApp\Audit\Models\Audit;
 use Filament\Actions\DetachAction;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use OwenIt\Auditing\Contracts\Auditable;
 
 class AuditDetachAction extends DetachAction
 {
@@ -50,11 +48,13 @@ class AuditDetachAction extends DetachAction
         parent::setUp();
 
         $this->using(function (Model $record, Table $table): void {
-            /** @var BelongsToMany<Model, Audit> $relationship */
             $relationship = $table->getRelationship();
 
-            /** @var Auditable $parent */
+            assert($relationship instanceof BelongsToMany);
+
             $parent = $relationship->getParent();
+
+            assert(method_exists($parent, 'auditDetach'));
 
             $parent->auditDetach($relationship->getRelationName(), $record);
         });

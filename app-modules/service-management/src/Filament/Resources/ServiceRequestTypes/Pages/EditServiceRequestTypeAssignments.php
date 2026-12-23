@@ -39,13 +39,18 @@ namespace AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Pag
 use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\Schemas\Components\ServiceRequestStatusSelect;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Schemas\Components\ExcludedDepartmentsSelect;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Schemas\Components\ExcludedGroupsSelect;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Schemas\Components\ExcludedUsersSelect;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\ServiceRequestTypeResource;
 use AidingApp\ServiceManagement\Models\Scopes\ManagesServiceRequestType;
 use AidingApp\ServiceManagement\Models\Scopes\SelectableServiceRequestStatuses;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Rules\ServiceRequestTypeAssignmentsIndividualUserMustBeAManager;
+use AidingApp\ServiceManagement\Services\ServiceRequestType\NoEligibleAssigneeWarning;
 use App\Enums\Feature;
+use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Filament\Forms\Components\Heading;
 use App\Filament\Forms\Components\Paragraph;
 use App\Filament\Forms\Components\UserSelect;
@@ -89,6 +94,12 @@ class EditServiceRequestTypeAssignments extends EditRecord
             ->orderBy('sort')
             ->value('id');
 
+        $usesAutomatedAssignment = function (Get $get): bool {
+            $assignmentType = $get('assignment_type');
+
+            return $assignmentType instanceof ServiceRequestTypeAssignmentTypes && $assignmentType->usesAutomatedAssignment();
+        };
+
         return $schema
             ->components([
                 Section::make()
@@ -127,6 +138,17 @@ class EditServiceRequestTypeAssignments extends EditRecord
                             ->required()
                             ->rules(fn (ServiceRequestType $record): array => [new ServiceRequestTypeAssignmentsIndividualUserMustBeAManager($record)])
                             ->visible(fn (Get $get): bool => $get('assignment_type') === ServiceRequestTypeAssignmentTypes::Individual),
+                        ...(AutomatedAssignmentExclusionsFeature::active() ? [
+                            ExcludedUsersSelect::make($record)
+                                ->columnSpanFull()
+                                ->visible($usesAutomatedAssignment),
+                            ExcludedDepartmentsSelect::make($record)
+                                ->columnSpanFull()
+                                ->visible($usesAutomatedAssignment),
+                            ExcludedGroupsSelect::make($record)
+                                ->columnSpanFull()
+                                ->visible($usesAutomatedAssignment),
+                        ] : []),
                         Toggle::make('is_automated_status_change_enabled')
                             ->label('Automated Status Change')
                             ->columnSpanFull()
@@ -191,5 +213,14 @@ class EditServiceRequestTypeAssignments extends EditRecord
         unset($data['is_automated_status_change_enabled']);
 
         return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        $record = $this->getRecord();
+
+        assert($record instanceof ServiceRequestType);
+
+        NoEligibleAssigneeWarning::sendIfNeeded($record);
     }
 }

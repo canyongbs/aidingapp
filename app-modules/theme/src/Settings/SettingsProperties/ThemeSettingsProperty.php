@@ -45,8 +45,8 @@ class ThemeSettingsProperty extends SettingsPropertyWithMedia
     {
         $this->addMediaConversion('logo-height-250px')
             ->performOnCollections('logo', 'dark_logo')
-            ->height(250)
-            ->keepOriginalImageFormat();
+            ->keepOriginalImageFormat()
+            ->height(250);
     }
 
     public function registerMediaCollections(): void

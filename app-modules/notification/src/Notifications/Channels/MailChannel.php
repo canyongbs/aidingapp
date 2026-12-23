@@ -80,7 +80,7 @@ class MailChannel extends BaseMailChannel
 
         $emailMessage = new EmailMessage([
             'notification_class' => $notification::class,
-            'content' => $notification->toMail($notifiable)->toArray(),
+            'content' => $this->getMailMessage($notifiable, $notification)->toArray(),
             'recipient_id' => $recipientId,
             'recipient_type' => $recipientType,
         ]);
@@ -153,7 +153,7 @@ class MailChannel extends BaseMailChannel
                 (! ($tenantMailConfig->isDemoModeEnabled ?? false))
                 || ($isSystemNotification && $tenantMailConfig->isExcludingSystemNotificationsFromDemoMode)
             ) {
-                $message = $notification->toMail($notifiable)
+                $message = $this->getMailMessage($notifiable, $notification)
                     ->withSymfonyMessage(function (Email $message) use ($tenant, $emailMessage): void {
                         $settings = app(SesSettings::class);
 
@@ -186,7 +186,7 @@ class MailChannel extends BaseMailChannel
                 );
 
                 try {
-                    $sentMessage = $this->mailer->mailer($message->mailer ?? null)->send(
+                    $sentMessage = $this->mailer->mailer($message->mailer)->send(
                         $this->buildView($message),
                         array_merge($message->data(), $this->additionalMessageData($notification)),
                         $this->messageBuilder($notifiable, $notification, $message)
@@ -266,6 +266,17 @@ class MailChannel extends BaseMailChannel
 
             throw $exception;
         }
+    }
+
+    protected function getMailMessage(mixed $notifiable, Notification $notification): MailMessage
+    {
+        assert(method_exists($notification, 'toMail'));
+
+        $message = $notification->toMail($notifiable);
+
+        assert($message instanceof MailMessage);
+
+        return $message;
     }
 
     protected function determineQuotaUsage(MailMessage $message, EmailMessage $emailMessage): int

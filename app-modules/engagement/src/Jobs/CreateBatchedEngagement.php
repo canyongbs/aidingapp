@@ -36,6 +36,7 @@
 
 namespace AidingApp\Engagement\Jobs;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Engagement\Models\Engagement;
 use AidingApp\Engagement\Models\EngagementBatch;
 use AidingApp\Engagement\Notifications\EngagementNotification;
@@ -105,7 +106,11 @@ class CreateBatchedEngagement implements ShouldQueue
             $engagement->save();
 
             if (! $engagement->scheduled_at) {
-                $engagement->recipient->notifyNow(new EngagementNotification($engagement));
+                $recipient = $engagement->recipient;
+
+                assert($recipient instanceof Contact);
+
+                $recipient->notifyNow(new EngagementNotification($engagement));
             }
         });
     }

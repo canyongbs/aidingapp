@@ -36,6 +36,7 @@
 
 namespace AidingApp\Engagement\Actions;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Engagement\DataTransferObjects\EngagementCreationData;
 use AidingApp\Engagement\Models\Engagement;
 use AidingApp\Engagement\Notifications\EngagementNotification;
@@ -65,7 +66,11 @@ class CreateEngagement
             }
 
             if (! $engagement->scheduled_at) {
-                $engagement->recipient->notify(new EngagementNotification($engagement)->afterCommit());
+                $recipient = $engagement->recipient;
+
+                assert($recipient instanceof Contact);
+
+                $recipient->notify(new EngagementNotification($engagement)->afterCommit());
             }
         });
 

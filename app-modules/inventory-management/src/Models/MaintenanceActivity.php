@@ -115,6 +115,8 @@ class MaintenanceActivity extends Model implements Auditable, ProvidesATimeline
 
     public static function getTimelineData(Model $forModel): Collection
     {
+        assert($forModel instanceof Asset);
+
         return $forModel->maintenanceActivities()->get();
     }
 

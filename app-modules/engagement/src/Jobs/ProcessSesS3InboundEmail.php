@@ -303,7 +303,7 @@ class ProcessSesS3InboundEmail implements ShouldQueue, ShouldBeUnique, NotTenant
             ->where(
                 DB::raw('LOWER(domain)'),
                 'like',
-                strtolower("{$subdomain}.%")
+                Str::lower("{$subdomain}.%")
             )
             ->first();
     }

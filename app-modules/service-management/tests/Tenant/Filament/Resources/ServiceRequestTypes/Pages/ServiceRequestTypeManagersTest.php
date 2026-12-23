@@ -36,6 +36,7 @@
 
 use AidingApp\Department\Models\Department;
 use AidingApp\Group\Models\Group;
+use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\Pages\ManageServiceRequestTypeManagers;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestTypes\ServiceRequestTypeResource;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
@@ -289,4 +290,74 @@ it('managerUsers UserSelect shows all users when filter_admins_from_selection co
         ->assertFormFieldExists('managerUsers', function (UserSelect $field) use ($adminUser): bool {
             return ! empty($field->getSearchResults($adminUser->full_name));
         });
+});
+
+describe('no eligible assignee warning', function (): void {
+    $title = 'No one is eligible for automatic assignment';
+
+    it('warns when removing the last manager leaves no eligible user', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+        $serviceRequestType->managerUsers()->attach(User::factory()->create());
+
+        Livewire::test(ManageServiceRequestTypeManagers::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->fillForm(['managerUsers' => []])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified($title);
+    });
+
+    it('does not warn when managers remain', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::Workload]);
+        $serviceRequestType->managerUsers()->attach(User::factory()->create());
+
+        Livewire::test(ManageServiceRequestTypeManagers::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotNotified($title);
+    });
+
+    it('warns when the only manager department has no members', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+        $serviceRequestType->managerDepartments()->attach(Department::factory()->create());
+
+        Livewire::test(ManageServiceRequestTypeManagers::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified($title);
+    });
+
+    it('warns when the only manager department member is excluded', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+        $department = Department::factory()->create();
+        $member = User::factory()->create(['department_id' => $department->getKey()]);
+        $serviceRequestType->managerDepartments()->attach($department);
+        $serviceRequestType->excludedUsers()->attach($member);
+
+        Livewire::test(ManageServiceRequestTypeManagers::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified($title);
+    });
+
+    it('does not warn when a manager department member is eligible', function () use ($title): void {
+        asSuperAdmin();
+
+        $serviceRequestType = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
+        $department = Department::factory()->create();
+        User::factory()->create(['department_id' => $department->getKey()]);
+        $serviceRequestType->managerDepartments()->attach($department);
+
+        Livewire::test(ManageServiceRequestTypeManagers::class, ['record' => $serviceRequestType->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotNotified($title);
+    });
 });

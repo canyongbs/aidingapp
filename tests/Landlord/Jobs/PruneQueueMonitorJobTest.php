@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\QueueMonitoringFeature;
 use App\Jobs\PruneQueueMonitorJob;
 use Carbon\CarbonImmutable;
 use Cbox\LaravelQueueMonitor\Enums\JobStatus;
@@ -188,16 +187,4 @@ it('nulls cluster event payloads past the payload window while keeping the rows'
     expect(DB::table('queue_monitor_cluster_events')->count())->toBe(2)
         ->and(DB::table('queue_monitor_cluster_events')->where('leader_id', 'old')->value('meta'))->toBeNull()
         ->and(DB::table('queue_monitor_cluster_events')->where('leader_id', 'recent')->value('meta'))->not->toBeNull();
-});
-
-it('does nothing while `QueueMonitoringFeature` is inactive', function () use ($jobMonitorAged, $insertScalingEvent): void {
-    QueueMonitoringFeature::deactivate();
-
-    $old = $jobMonitorAged(JobStatus::COMPLETED, CarbonImmutable::now()->subDays(20));
-    $insertScalingEvent('old', CarbonImmutable::now()->subDays(20));
-
-    (new PruneQueueMonitorJob())->handle();
-
-    expect(JobMonitor::query()->whereKey($old->getKey())->exists())->toBeTrue()
-        ->and(DB::table('queue_monitor_scaling_events')->count())->toBe(1);
 });

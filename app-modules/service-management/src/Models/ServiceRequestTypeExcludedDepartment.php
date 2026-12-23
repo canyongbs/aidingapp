@@ -34,15 +34,36 @@
 </COPYRIGHT>
 */
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\Artisan;
+namespace AidingApp\ServiceManagement\Models;
 
-return new class () extends Migration {
-    public function up(): void
+use AidingApp\Department\Models\Department;
+use AidingApp\ServiceManagement\Database\Factories\ServiceRequestTypeExcludedDepartmentFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+
+/**
+ * @mixin IdeHelperServiceRequestTypeExcludedDepartment
+ */
+class ServiceRequestTypeExcludedDepartment extends Pivot
+{
+    /** @use HasFactory<ServiceRequestTypeExcludedDepartmentFactory> */
+    use HasFactory;
+
+    use HasUuids;
+
+    protected $table = 'service_request_type_excluded_departments';
+
+    /** @return BelongsTo<ServiceRequestType, $this> */
+    public function serviceRequestType(): BelongsTo
     {
-        // Workers and the autoscale manager booted before the flag was activated keep queue monitoring off until they restart.
-        Artisan::call('queue:restart');
+        return $this->belongsTo(ServiceRequestType::class);
     }
 
-    public function down(): void {}
-};
+    /** @return BelongsTo<Department, $this> */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+}

@@ -94,6 +94,7 @@ test('categories and items are returned without filtering', function () use ($no
         'public' => true,
         'title' => 'Gamification in Education: Transforming Classrooms into Playgrounds',
         'article_details' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'This article delves into the concept of gamification in education']]]]],
+        // TODO: Cleanup Task (knowledge-base-item-notes): Remove this attribute; the legacy notes column is dropped when the flag is removed.
         'notes' => 'make classrooms more interactive.',
     ])
         ->for($knowledgeBaseCategory, 'category')
