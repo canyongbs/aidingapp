@@ -217,9 +217,12 @@ class ListServiceRequests extends ListRecords
                         )
                     ))
                     ->indicateUsing(
-                        fn (array $data): ?string => filled($data['category'] ?? null)
-                            ? 'Category: ' . ServiceRequestCategory::from($data['category'])->getLabel()
-                            : null
+                        fn (array $data): ?string => match (true) {
+                            ! filled($data['category'] ?? null) => null,
+                            default => ($category = ServiceRequestCategory::tryFrom($data['category'])) instanceof ServiceRequestCategory
+                                ? 'Category: ' . $category->getLabel()
+                                : null,
+                        }
                     ),
                 SelectFilter::make('organization')
                     ->options(fn (): array => Organization::query()->withoutArchived()->orderBy('name')->pluck('name', 'id')->all())
