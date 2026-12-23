@@ -39,6 +39,7 @@ namespace AidingApp\Project\Observers;
 use AidingApp\Project\Models\PipelineEntry;
 use AidingApp\Project\Notifications\PipelineEntryAssignedToUserNotification;
 use App\Models\User;
+use Illuminate\Support\Facades\Context;
 
 class PipelineEntryObserver
 {
@@ -51,6 +52,10 @@ class PipelineEntryObserver
 
     public function saved(PipelineEntry $pipelineEntry): void
     {
+        if (Context::getHidden('skip_assignment_notifications')) {
+            return;
+        }
+
         if (
             filled($pipelineEntry->assigned_to_id)
                 && $pipelineEntry->assigned_to_type === (new User())->getMorphClass()

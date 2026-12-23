@@ -46,6 +46,7 @@ use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectGuest;
 use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
+use AidingApp\Project\Notifications\PipelineEntryAssignedToUserNotification;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -427,6 +428,30 @@ describe('tasks', function (): void {
         expect($copiedTask->assigned_to_id)->toBe($assignee->getKey());
 
         Notification::assertNothingSent();
+    });
+
+    it('notifies users newly assigned to copied tasks after duplication', function (): void {
+        $originalAssignee = User::factory()->create();
+        $newAssignee = User::factory()->create();
+
+        $project = Project::factory()->create();
+        $pipeline = Pipeline::factory()->for($project)->create();
+        $stage = PipelineStage::factory()->for($pipeline)->create();
+        PipelineEntry::factory()->for($stage)->create([
+            'assigned_to_type' => $originalAssignee->getMorphClass(),
+            'assigned_to_id' => $originalAssignee->getKey(),
+        ]);
+
+        Notification::fake();
+
+        $copiedTask = app(DuplicateProject::class)($project, 'Copied Project')->pipelines()->sole()->stages()->sole()->pipelineEntries()->sole();
+
+        $copiedTask->update([
+            'assigned_to_type' => $newAssignee->getMorphClass(),
+            'assigned_to_id' => $newAssignee->getKey(),
+        ]);
+
+        Notification::assertSentTo($newAssignee, PipelineEntryAssignedToUserNotification::class);
     });
 
     it('leaves the original tasks unchanged', function (): void {

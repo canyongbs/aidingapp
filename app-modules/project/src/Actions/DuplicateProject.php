@@ -37,10 +37,12 @@
 namespace AidingApp\Project\Actions;
 
 use AidingApp\Project\Models\Pipeline;
+use AidingApp\Project\Models\PipelineEntry;
 use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 
 class DuplicateProject
@@ -77,26 +79,58 @@ class DuplicateProject
             $copiedPipeline->created_at = $now->copy()->subSeconds($pipelineCount - 1 - $index);
             $copiedPipeline->save();
 
-            $this->duplicateStages($pipeline, $copiedPipeline);
-            $this->duplicateMilestones($pipeline, $copiedPipeline);
+            $this->duplicateStages($pipeline, $copiedPipeline, $this->duplicateMilestones($pipeline, $copiedPipeline));
         });
     }
 
-    private function duplicateStages(Pipeline $pipeline, Pipeline $copiedPipeline): void
+    /**
+     * @return array<string, string>
+     */
+    private function duplicateMilestones(Pipeline $pipeline, Pipeline $copiedPipeline): array
     {
-        $pipeline->stages()->withoutArchived()->eachById(function (PipelineStage $stage) use ($copiedPipeline): void {
-            $copiedStage = $stage->replicate(except: ['created_by_id', 'last_updated_by_id']);
-            $copiedStage->pipeline()->associate($copiedPipeline);
-            $copiedStage->save();
-        });
-    }
+        $milestoneIds = [];
 
-    private function duplicateMilestones(Pipeline $pipeline, Pipeline $copiedPipeline): void
-    {
-        $pipeline->milestones()->withoutArchived()->eachById(function (ProjectMilestone $milestone) use ($copiedPipeline): void {
+        $pipeline->milestones()->withoutArchived()->eachById(function (ProjectMilestone $milestone) use ($copiedPipeline, &$milestoneIds): void {
             $copiedMilestone = $milestone->replicate(except: ['created_by_id']);
             $copiedMilestone->pipeline()->associate($copiedPipeline);
             $copiedMilestone->save();
+
+            $milestoneIds[$milestone->getKey()] = $copiedMilestone->getKey();
+        });
+
+        return $milestoneIds;
+    }
+
+    /**
+     * @param array<string, string> $milestoneIds
+     */
+    private function duplicateStages(Pipeline $pipeline, Pipeline $copiedPipeline, array $milestoneIds): void
+    {
+        $pipeline->stages()->withoutArchived()->eachById(function (PipelineStage $stage) use ($copiedPipeline, $milestoneIds): void {
+            $copiedStage = $stage->replicate(except: ['created_by_id', 'last_updated_by_id']);
+            $copiedStage->pipeline()->associate($copiedPipeline);
+            $copiedStage->save();
+
+            $this->duplicateTasks($stage, $copiedStage, $milestoneIds);
+        });
+    }
+
+    /**
+     * @param array<string, string> $milestoneIds
+     */
+    private function duplicateTasks(PipelineStage $stage, PipelineStage $copiedStage, array $milestoneIds): void
+    {
+        $stage->pipelineEntries()->withoutArchived()->eachById(function (PipelineEntry $task) use ($copiedStage, $milestoneIds): void {
+            $copiedTask = $task->replicate(except: ['created_by']);
+            $copiedTask->pipelineStage()->associate($copiedStage);
+            $copiedTask->project_milestone_id = $task->project_milestone_id !== null
+                ? ($milestoneIds[$task->project_milestone_id] ?? null)
+                : null;
+
+            Context::scope(fn () => $copiedTask->save(), hidden: ['skip_assignment_notifications' => true]);
+
+            $copiedTask->assets()->attach($task->assets()->pluck('assets.id'));
+            $copiedTask->serviceRequests()->attach($task->serviceRequests()->pluck('service_requests.id'));
         });
     }
 }
