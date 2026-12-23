@@ -108,6 +108,37 @@ it('falls back to the first visible tab when the requested tab is unknown', func
         ->assertSet('activeTab', 'import');
 });
 
+it('syncs the active tab into the component state when switching tabs', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('import_export.view-any');
+
+    actingAs($user);
+
+    Livewire::test(ImportExport::class)
+        ->assertSet('activeTab', 'import')
+        ->set('activeTab', 'export')
+        ->assertSet('activeTab', 'export');
+});
+
+it('marks the active tab as current', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('import_export.view-any');
+
+    actingAs($user);
+
+    $html = Livewire::test(ImportExport::class)
+        ->set('activeTab', 'export')
+        ->html();
+
+    $activeLabel = null;
+
+    if (preg_match('/<button\b(?=[^>]*aria-selected="true")[^>]*>(.*?)<\/button>/is', $html, $match)) {
+        $activeLabel = trim(preg_replace('/\s+/', ' ', strip_tags($match[1])));
+    }
+
+    expect($activeLabel)->toContain('Export');
+});
+
 it('renders the import table', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('import_export.view-any');
@@ -134,6 +165,15 @@ it('forbids export table requests without the import_export.view-any permission'
     actingAs($user);
 
     Livewire::test(ExportsTable::class)
+        ->assertForbidden();
+});
+
+it('forbids import table requests without the import_export.view-any permission', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user);
+
+    Livewire::test(ImportsTable::class)
         ->assertForbidden();
 });
 
@@ -175,6 +215,27 @@ it('shows import download button when import is completed and file exists and us
 
     Livewire::test(ImportsTable::class)
         ->assertTableActionVisible('download', $import);
+});
+
+it('hides import download button when the import is not completed', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('import_export.view-any');
+    $user->givePermissionTo('import_export.import');
+
+    actingAs($user);
+
+    $import = new Import();
+    $import->user()->associate($user);
+    $import->file_name = 'test-import.csv';
+    $import->file_path = '/tmp/test-import.csv';
+    $import->importer = UserImporter::class;
+    $import->total_rows = 50;
+    $import->save();
+
+    Storage::disk('s3')->put("imports/{$import->getKey()}.csv", 'test,data');
+
+    Livewire::test(ImportsTable::class)
+        ->assertTableActionHidden('download', $import);
 });
 
 it('hides import download button when import file does not exist on disk', function (): void {
@@ -292,6 +353,38 @@ it('hides export download button when user lacks import_export.import permission
 
     Livewire::test(ExportsTable::class)
         ->assertTableActionHidden('download', $export);
+});
+
+it('hides disabled add-on records from the import table', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('import_export.view-any');
+
+    actingAs($user);
+
+    // No importer is mapped to an add-on yet, so a mapped exporter class stands in.
+    $disabledImport = new Import();
+    $disabledImport->user()->associate($user);
+    $disabledImport->file_name = 'service-requests-import.csv';
+    $disabledImport->file_path = '/tmp/service-requests-import.csv';
+    $disabledImport->setAttribute('importer', ServiceRequestsExporter::class);
+    $disabledImport->total_rows = 10;
+    $disabledImport->save();
+
+    $enabledImport = new Import();
+    $enabledImport->user()->associate($user);
+    $enabledImport->file_name = 'users-import.csv';
+    $enabledImport->file_path = '/tmp/users-import.csv';
+    $enabledImport->importer = UserImporter::class;
+    $enabledImport->total_rows = 10;
+    $enabledImport->save();
+
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->serviceManagement = false;
+    $settings->save();
+
+    Livewire::test(ImportsTable::class)
+        ->assertCanNotSeeTableRecords([$disabledImport])
+        ->assertCanSeeTableRecords([$enabledImport]);
 });
 
 it('hides disabled add-on exporters from the export table', function (): void {
