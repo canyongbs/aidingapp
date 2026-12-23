@@ -107,6 +107,7 @@
         assistantWidgetLoaderUrl,
         assistantWidgetConfigUrl,
         errorLoading,
+        homepageRedesignEnabled,
     } = storeToRefs(config);
 
     const authStore = useAuthStore();
@@ -193,6 +194,8 @@
 
     // Hide navbar search on pages that already show their own hero search.
     const hideHeaderSearch = computed(() => ['home', 'view-category', 'view-subcategory'].includes(route.name));
+
+    const hideHeaderNewRequest = computed(() => homepageRedesignEnabled.value && route.name === 'home');
 
     function onHeaderSearch(query) {
         router.push({ name: 'home', query: { search: query } });
@@ -355,7 +358,7 @@
                 >
                     <template #actions>
                         <router-link
-                            v-if="hasServiceManagement && user"
+                            v-if="hasServiceManagement && user && !hideHeaderNewRequest"
                             :to="{ name: 'create-service-request' }"
                             class="relative hidden sm:inline-grid grid-flow-col items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium outline-none transition duration-75 bg-white text-gray-950 ring-1 ring-gray-950/10 hover:bg-gray-50 focus-visible:ring-2"
                         >
@@ -365,7 +368,7 @@
                     </template>
                     <template #mobile-actions="{ closeSidebar }">
                         <router-link
-                            v-if="hasServiceManagement && user"
+                            v-if="hasServiceManagement && user && !hideHeaderNewRequest"
                             :to="{ name: 'create-service-request' }"
                             @click="closeSidebar"
                             class="relative inline-grid grid-flow-col items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium outline-none transition duration-75 bg-brand-600 text-white hover:bg-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/50"
