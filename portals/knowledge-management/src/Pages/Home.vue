@@ -223,6 +223,15 @@
         >
         </SearchResults>
 
+        <template v-else-if="homepageRedesignEnabled">
+            <HelpCenter
+                v-if="categoriesWithRoutes.length > 0"
+                :categories="categoriesWithRoutes"
+                title="Browse by topic"
+                variant="topic"
+            />
+        </template>
+
         <HelpCenter v-else :categories="categoriesWithRoutes"></HelpCenter>
     </Page>
 </template>
