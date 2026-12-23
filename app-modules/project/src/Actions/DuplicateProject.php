@@ -40,30 +40,75 @@ use AidingApp\Project\Models\Pipeline;
 use AidingApp\Project\Models\PipelineEntry;
 use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
+use AidingApp\Project\Models\ProjectFile;
 use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Spatie\MediaLibrary\MediaCollections\Filesystem;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
 
 class DuplicateProject
 {
     public function __invoke(Project $project, string $name): Project
     {
-        return DB::transaction(function () use ($project, $name): Project {
-            $duplicate = $project->withoutRelations()->replicate(except: ['created_by_type', 'created_by_id', 'archived_at']);
-            $duplicate->name = $name;
-            $duplicate->save();
+        $copiedMedia = [];
 
-            $duplicate->managerUsers()->attach($project->managerUsers()->pluck('users.id'));
-            $duplicate->managerDepartments()->attach($project->managerDepartments()->pluck('departments.id'));
-            $duplicate->auditorUsers()->attach($project->auditorUsers()->pluck('users.id'));
-            $duplicate->auditorDepartments()->attach($project->auditorDepartments()->pluck('departments.id'));
-            $duplicate->guestContacts()->attach($project->guestContacts()->pluck('contacts.id'));
-            $duplicate->guestOrganizations()->attach($project->guestOrganizations()->pluck('organizations.id'));
+        try {
+            return DB::transaction(function () use ($project, $name, &$copiedMedia): Project {
+                $duplicate = $project->withoutRelations()->replicate(except: ['created_by_type', 'created_by_id', 'archived_at']);
+                $duplicate->name = $name;
+                $duplicate->save();
 
-            $this->duplicatePipelines($project, $duplicate);
+                $duplicate->managerUsers()->attach($project->managerUsers()->pluck('users.id'));
+                $duplicate->managerDepartments()->attach($project->managerDepartments()->pluck('departments.id'));
+                $duplicate->auditorUsers()->attach($project->auditorUsers()->pluck('users.id'));
+                $duplicate->auditorDepartments()->attach($project->auditorDepartments()->pluck('departments.id'));
+                $duplicate->guestContacts()->attach($project->guestContacts()->pluck('contacts.id'));
+                $duplicate->guestOrganizations()->attach($project->guestOrganizations()->pluck('organizations.id'));
 
-            return $duplicate;
+                $this->duplicatePipelines($project, $duplicate);
+                $this->duplicateFiles($project, $duplicate, $copiedMedia);
+
+                return $duplicate;
+            });
+        } catch (Throwable $exception) {
+            foreach ($copiedMedia as $media) {
+                app(Filesystem::class)->removeAllFiles($media);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param array<int, Media> $copiedMedia
+     */
+    private function duplicateFiles(Project $project, Project $duplicate, array &$copiedMedia): void
+    {
+        $project->files()->with('media')->eachById(function (ProjectFile $file) use ($duplicate, &$copiedMedia): void {
+            $copiedFile = $file->withoutRelations()->replicate(except: ['created_by_id', 'last_updated_by_id']);
+            $copiedFile->project()->associate($duplicate);
+            $copiedFile->save();
+
+            $media = $file->getFirstMedia('file');
+
+            if ($media === null) {
+                return;
+            }
+
+            try {
+                $copiedFile->addMediaFromDisk($media->getPathRelativeToRoot(), $media->disk)
+                    ->preservingOriginal() // Without this, the source file is deleted.
+                    ->usingName($media->name)
+                    ->setOrder($media->order_column)
+                    ->withCustomProperties($media->custom_properties)
+                    ->toMediaCollection('file', $media->disk);
+            } finally {
+                // Also tracks a copy that failed after its file was written, so it can be removed.
+                array_push($copiedMedia, ...$copiedFile->media()->get());
+            }
         });
     }
 

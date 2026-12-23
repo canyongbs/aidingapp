@@ -43,17 +43,23 @@ use AidingApp\Project\Models\Pipeline;
 use AidingApp\Project\Models\PipelineEntry;
 use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
+use AidingApp\Project\Models\ProjectFile;
 use AidingApp\Project\Models\ProjectGuest;
 use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
 use AidingApp\Project\Notifications\PipelineEntryAssignedToUserNotification;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
+
+use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileDoesNotExist;
 
 it('copies the project details to a new project with the given name', function (): void {
     $project = Project::factory()->create();
@@ -469,5 +475,132 @@ describe('tasks', function (): void {
 
         expect($task->refresh()->getAttributes())->toBe($attributes)
             ->and($task->assets->modelKeys())->toBe([$asset->getKey()]);
+    });
+});
+
+describe('files', function (): void {
+    it('copies the files to the new project', function (): void {
+        $project = Project::factory()->create();
+        $file = ProjectFile::factory()->for($project)->create();
+
+        $copiedFile = app(DuplicateProject::class)($project, 'Copied Project')->files()->sole();
+
+        expect($copiedFile->isNot($file))->toBeTrue()
+            ->and($copiedFile->description)->toBe($file->description)
+            ->and($copiedFile->retention_date)->toBe($file->refresh()->retention_date);
+    });
+
+    it('stores a separate copy of each file', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $file = ProjectFile::factory()->for($project)->create();
+        $media = $file->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+
+        $copiedMedia = app(DuplicateProject::class)($project, 'Copied Project')->files()->sole()->getFirstMedia('file');
+
+        expect($copiedMedia)->not->toBeNull()
+            ->and($copiedMedia->isNot($media))->toBeTrue()
+            ->and($copiedMedia->disk)->toBe('s3')
+            ->and($copiedMedia->file_name)->toBe($media->file_name)
+            ->and($copiedMedia->getPathRelativeToRoot())->not->toBe($media->getPathRelativeToRoot());
+
+        $file->delete();
+
+        $disk->assertMissing($media->getPathRelativeToRoot());
+        $disk->assertExists($copiedMedia->getPathRelativeToRoot());
+    });
+
+    it('creates the files as the current user', function (): void {
+        $creator = User::factory()->create();
+
+        $project = Project::factory()->create();
+        $file = ProjectFile::factory()->for($project)->for($creator, 'createdBy')->for($creator, 'lastUpdatedBy')->create();
+
+        expect($file->created_by_id)->toBe($creator->getKey())
+            ->and($file->last_updated_by_id)->toBe($creator->getKey());
+
+        $duplicator = User::factory()->create();
+        actingAs($duplicator);
+
+        $copiedFile = app(DuplicateProject::class)($project, 'Copied Project')->files()->sole();
+
+        expect($copiedFile->created_by_id)->toBe($duplicator->getKey())
+            ->and($copiedFile->last_updated_by_id)->toBe($duplicator->getKey());
+    });
+
+    it('does not keep any copied attachments when part of the duplication fails', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $mediaOne = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+        $mediaTwo = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('budget.png'))->toMediaCollection('file');
+
+        $fileCount = ProjectFile::query()->count();
+        $copiedFileCount = 0;
+
+        Event::listen('eloquent.created: ' . ProjectFile::class, function () use (&$copiedFileCount): void {
+            if (++$copiedFileCount === 2) {
+                throw new RuntimeException('Duplication failed.');
+            }
+        });
+
+        expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
+            ->toThrow(RuntimeException::class, 'Duplication failed.');
+
+        expect(ProjectFile::query()->count())->toBe($fileCount)
+            ->and($disk->allFiles())->toEqualCanonicalizing([
+                $mediaOne->getPathRelativeToRoot(),
+                $mediaTwo->getPathRelativeToRoot(),
+            ]);
+    });
+
+    it('does not keep an attachment that failed partway through copying', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $media = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+
+        Event::listen(MediaHasBeenAddedEvent::class, fn (): never => throw new RuntimeException('Duplication failed.'));
+
+        expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
+            ->toThrow(RuntimeException::class, 'Duplication failed.');
+
+        expect($disk->allFiles())->toBe([$media->getPathRelativeToRoot()]);
+    });
+
+    it('does not duplicate the project when an attachment cannot be read', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $media = ProjectFile::factory()->for($project)->create()->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+        $disk->delete($media->getPathRelativeToRoot());
+
+        $projectCount = Project::query()->count();
+        $fileCount = ProjectFile::query()->count();
+
+        expect(fn () => app(DuplicateProject::class)($project, 'Copied Project'))
+            ->toThrow(FileDoesNotExist::class);
+
+        expect(Project::query()->count())->toBe($projectCount)
+            ->and(ProjectFile::query()->count())->toBe($fileCount)
+            ->and($disk->allFiles())->toBe([]);
+    });
+
+    it('leaves the original files unchanged', function (): void {
+        $disk = Storage::fake('s3');
+
+        $project = Project::factory()->create();
+        $file = ProjectFile::factory()->for($project)->create();
+        $media = $file->addMedia(UploadedFile::fake()->image('plan.png'))->toMediaCollection('file');
+
+        $attributes = $file->refresh()->getAttributes();
+
+        app(DuplicateProject::class)($project, 'Copied Project');
+
+        expect($file->refresh()->getAttributes())->toBe($attributes)
+            ->and($file->getMedia('file')->modelKeys())->toBe([$media->getKey()]);
+
+        $disk->assertExists($media->getPathRelativeToRoot());
     });
 });

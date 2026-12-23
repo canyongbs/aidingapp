@@ -1,7 +1,7 @@
 ---
 title: Duplicate Projects Feature
 created: 2026-12-22
-ready: false
+ready: true
 ---
 
 ## Feature Flags
