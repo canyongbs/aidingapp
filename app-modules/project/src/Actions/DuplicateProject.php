@@ -36,7 +36,11 @@
 
 namespace AidingApp\Project\Actions;
 
+use AidingApp\Project\Models\Pipeline;
+use AidingApp\Project\Models\PipelineStage;
 use AidingApp\Project\Models\Project;
+use AidingApp\Project\Models\ProjectMilestone;
+use AidingApp\Project\Models\Scopes\ActivePipelineFirst;
 use Illuminate\Support\Facades\DB;
 
 class DuplicateProject
@@ -44,7 +48,7 @@ class DuplicateProject
     public function __invoke(Project $project, string $name): Project
     {
         return DB::transaction(function () use ($project, $name): Project {
-            $duplicate = $project->withoutRelations()->replicate(['created_by_type', 'created_by_id', 'archived_at']);
+            $duplicate = $project->withoutRelations()->replicate(except: ['created_by_type', 'created_by_id', 'archived_at']);
             $duplicate->name = $name;
             $duplicate->save();
 
@@ -55,7 +59,44 @@ class DuplicateProject
             $duplicate->guestContacts()->attach($project->guestContacts()->pluck('contacts.id'));
             $duplicate->guestOrganizations()->attach($project->guestOrganizations()->pluck('organizations.id'));
 
+            $this->duplicatePipelines($project, $duplicate);
+
             return $duplicate;
+        });
+    }
+
+    private function duplicatePipelines(Project $project, Project $duplicate): void
+    {
+        $pipelines = $project->pipelines()->withoutArchived()->tap(new ActivePipelineFirst())->get();
+        $now = now();
+
+        $pipelines->each(function (Pipeline $pipeline, int $index) use ($duplicate, $pipelines, $now): void {
+            $copiedPipeline = $pipeline->replicate(except: ['created_by_id', 'last_updated_by_id']);
+            $copiedPipeline->project()->associate($duplicate);
+            // Copies would otherwise share a `created_at` second, so the active pipeline could change.
+            $copiedPipeline->created_at = $now->copy()->subSeconds($pipelines->count() - 1 - $index);
+            $copiedPipeline->save();
+
+            $this->duplicateStages($pipeline, $copiedPipeline);
+            $this->duplicateMilestones($pipeline, $copiedPipeline);
+        });
+    }
+
+    private function duplicateStages(Pipeline $pipeline, Pipeline $copiedPipeline): void
+    {
+        $pipeline->stages()->withoutArchived()->get()->each(function (PipelineStage $stage) use ($copiedPipeline): void {
+            $copiedStage = $stage->replicate(except: ['created_by_id', 'last_updated_by_id']);
+            $copiedStage->pipeline()->associate($copiedPipeline);
+            $copiedStage->save();
+        });
+    }
+
+    private function duplicateMilestones(Pipeline $pipeline, Pipeline $copiedPipeline): void
+    {
+        $pipeline->milestones()->withoutArchived()->get()->each(function (ProjectMilestone $milestone) use ($copiedPipeline): void {
+            $copiedMilestone = $milestone->replicate(except: ['created_by_id']);
+            $copiedMilestone->pipeline()->associate($copiedPipeline);
+            $copiedMilestone->save();
         });
     }
 }
