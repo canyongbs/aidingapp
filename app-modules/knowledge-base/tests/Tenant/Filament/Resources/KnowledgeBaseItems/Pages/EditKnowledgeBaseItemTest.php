@@ -37,6 +37,7 @@
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
 use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\EditKnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
+use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -249,4 +250,46 @@ test('file attachments can be uploaded and saved on the edit page', function ():
 
     expect($media)->toHaveCount(2);
     expect($media->pluck('file_name')->sort()->values()->all())->toBe(['spreadsheet.xlsx', 'test-document.pdf']);
+});
+
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
+it('shows the legacy notes field on EditKnowledgeBaseItem only while the notes feature is inactive', function (bool $isFeatureActive): void {
+    if (! $isFeatureActive) {
+        KnowledgeBaseItemNotesFeature::deactivate();
+    }
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('knowledge_base_item.view-any');
+    $user->givePermissionTo('knowledge_base_item.*.update');
+
+    actingAs($user);
+
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['notes' => 'Legacy notes.']);
+
+    $component = Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+        ->assertSuccessful();
+
+    $isFeatureActive
+        ? $component->assertFormFieldHidden('properties.notes')
+        : $component->assertFormFieldVisible('properties.notes');
+})->with([
+    'feature active' => true,
+    'feature inactive' => false,
+]);
+
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
+it('leaves the legacy notes column untouched when saving while the notes feature is active', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('knowledge_base_item.view-any');
+    $user->givePermissionTo('knowledge_base_item.*.update');
+
+    actingAs($user);
+
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['notes' => 'Legacy notes.']);
+
+    Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($knowledgeBaseItem->refresh()->notes)->toBe('Legacy notes.');
 });

@@ -59,6 +59,7 @@ use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceMonitorSt
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceRequestMediaDownloadController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ServiceRequestTypesController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowAdvisoryController;
+use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowPortalOrganizationImageController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowPortalProjectController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\ShowServiceMonitorStatusController;
 use AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal\StoreKnowledgeBaseArticleVoteController;
@@ -98,6 +99,9 @@ Route::prefix('api')
 
                 Route::get('/resources', KnowledgeManagementPortalResourcesController::class)
                     ->name('resources');
+
+                Route::get('/organization-image', ShowPortalOrganizationImageController::class)
+                    ->name('organization-image');
 
                 Route::post('/authenticate/request', KnowledgeManagementPortalRequestAuthenticationController::class)
                     ->middleware(['signed:relative', 'throttle:authentication-code-request'])

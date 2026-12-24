@@ -47,7 +47,6 @@ class CreateKnowledgeBaseItemRequestFactory extends RequestFactory
         return [
             'title' => fake()->words(5, true),
             'public' => fake()->boolean(),
-            'notes' => fake()->paragraph(),
             'status_id' => KnowledgeBaseStatus::factory()->create()->id,
             'category_id' => KnowledgeBaseCategory::factory()->create()->id,
         ];

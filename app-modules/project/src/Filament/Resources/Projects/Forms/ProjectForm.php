@@ -36,6 +36,7 @@
 
 namespace AidingApp\Project\Filament\Resources\Projects\Forms;
 
+use AidingApp\Project\Filament\Resources\Projects\Forms\Components\ProjectNameInput;
 use AidingApp\Project\Models\Project;
 use App\Filament\Forms\Components\IconSelect;
 use CanyonGBS\Common\Enums\Color;
@@ -43,13 +44,11 @@ use CanyonGBS\Common\Filament\Forms\Components\ColorSelect;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Unique;
 
 class ProjectForm
 {
@@ -61,11 +60,7 @@ class ProjectForm
         return [
             Section::make('Properties')
                 ->schema([
-                    TextInput::make('name')
-                        ->required()
-                        ->string()
-                        ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
-                        ->maxLength(255),
+                    ProjectNameInput::make(ignoreRecord: true),
                     Textarea::make('description')
                         ->string()
                         ->maxLength(65535),

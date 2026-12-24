@@ -1,5 +1,5 @@
 ARG BASE_IMAGE="public.ecr.aws/lts/ubuntu:24.04"
-ARG IMAGEMAGICK_VERSION='7.1.2-29'
+ARG IMAGEMAGICK_VERSION='7.1.2-38'
 
 FROM ${BASE_IMAGE} AS setup
 
@@ -218,6 +218,8 @@ RUN apt-get update \
     libjpeg8 \
     libpng16-16t64 \
     libwebp7 \
+    libwebpmux3 \
+    libwebpdemux2 \
     libtiff6 \
     libfreetype6 \
     libfontconfig1 \
@@ -272,10 +274,10 @@ COPY --chmod=755 docker/etc/s6-overlay/ /etc/s6-overlay/
 WORKDIR /var/www/html
 
 # Install JS package management
-ENV NVM_VERSION=v0.40.6
+ENV NVM_VERSION=v0.42.0
 # If we change this version, remember to also update the .nvmrc file
 ENV NODE_VERSION=24.24.0
-ENV NPM_VERSION=^11.19.1
+ENV NPM_VERSION=^11.21.3
 ENV NVM_DIR=/usr/local/nvm
 RUN mkdir "$NVM_DIR"
 

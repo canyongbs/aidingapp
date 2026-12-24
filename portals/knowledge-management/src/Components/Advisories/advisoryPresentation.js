@@ -52,3 +52,14 @@ export function getStatusColor(status) {
 export function describeActiveAdvisoryCount(count) {
     return `There ${count === 1 ? 'is' : 'are'} currently ${count} active ${count === 1 ? 'advisory' : 'advisories'}.`;
 }
+
+/**
+ * Summarizes how many advisories are currently active, for the advisories quick action on the homepage.
+ */
+export function summarizeActiveAdvisoryCount(count) {
+    if (count === 0) {
+        return 'No active advisories';
+    }
+
+    return `${count} active ${count === 1 ? 'advisory' : 'advisories'}`;
+}

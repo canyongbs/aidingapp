@@ -341,8 +341,6 @@ test('Health tab no_broken_images shows correct state', function (): void {
 it('shows the notes tab when the notes feature is active', function (): void {
     asSuperAdmin();
 
-    KnowledgeBaseItemNotesFeature::activate();
-
     $knowledgeBaseItem = KnowledgeBaseItem::factory()->create();
 
     Livewire::withQueryParams(['tab' => 'notes'])
@@ -361,3 +359,24 @@ it('does not show the notes tab when the notes feature is inactive', function ()
         ->test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
         ->assertDontSeeLivewire(KnowledgeBaseItemNotes::class);
 });
+
+// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
+it('shows the legacy notes entry on the properties tab only while the notes feature is inactive', function (bool $isFeatureActive): void {
+    asSuperAdmin();
+
+    if (! $isFeatureActive) {
+        KnowledgeBaseItemNotesFeature::deactivate();
+    }
+
+    $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['notes' => 'Legacy notes.']);
+
+    $component = Livewire::withQueryParams(['tab' => 'properties'])
+        ->test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()]);
+
+    $isFeatureActive
+        ? expect($component->html())->not->toContain('Legacy notes.')
+        : expect($component->html())->toContain('Legacy notes.');
+})->with([
+    'feature active' => true,
+    'feature inactive' => false,
+]);
