@@ -306,6 +306,7 @@ class ListKnowledgeBaseItems extends ListRecords
                         'search_vector',
                         'votes_count',
                         'helpful_votes_count',
+                        'expires_at',
                         // TODO: Cleanup Task (knowledge-base-item-notes): Remove the notes exclusion; the notes column is dropped when the flag is removed.
                         ...(KnowledgeBaseItemNotesFeature::active() ? ['notes'] : []),
                     ])

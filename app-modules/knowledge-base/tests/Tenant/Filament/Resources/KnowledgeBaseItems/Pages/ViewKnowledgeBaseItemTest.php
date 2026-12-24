@@ -42,6 +42,7 @@ use AidingApp\KnowledgeBase\Livewire\KnowledgeBaseItemNotes;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemConcern;
 use AidingApp\Portal\Models\KnowledgeBaseArticleVote;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
@@ -380,3 +381,29 @@ it('shows the legacy notes entry on the properties tab only while the notes feat
     'feature active' => true,
     'feature inactive' => false,
 ]);
+
+describe('expiration date', function (): void {
+    it('hides the expiration date while the feature is inactive', function (): void {
+        KnowledgeBaseArticleExpirationFeature::deactivate();
+
+        asSuperAdmin();
+
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => now()->addWeek()]);
+
+        Livewire::test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->assertSchemaComponentHidden('properties.expires_at', 'infolist');
+    });
+
+    it('displays the expiration date', function (): void {
+        KnowledgeBaseArticleExpirationFeature::activate();
+
+        asSuperAdmin();
+
+        $expiresAt = now()->addWeek()->startOfMinute();
+        $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);
+
+        Livewire::test(ViewKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
+            ->assertSchemaComponentVisible('properties.expires_at', 'infolist')
+            ->assertSchemaComponentStateSet('properties.expires_at', $expiresAt, 'infolist');
+    });
+});

@@ -41,6 +41,7 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseI
 use AidingApp\KnowledgeBase\Filament\Widgets\KnowledgeBaseItemConcernsTable;
 use AidingApp\KnowledgeBase\Livewire\KnowledgeBaseItemNotes;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
 use App\Features\KnowledgeBaseItemNotesFeature;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -104,6 +105,10 @@ class ViewKnowledgeBaseItem extends ViewRecord
                                             ->label('Managers')
                                             ->getStateUsing(fn (KnowledgeBaseItem $record) => $record->managers->pluck('full_name')->join(', ')),
                                     ]),
+                                TextEntry::make('expires_at')
+                                    ->label('Expiration Date')
+                                    ->dateTime()
+                                    ->visible(fn (): bool => KnowledgeBaseArticleExpirationFeature::active()),
                                 Grid::make(3)
                                     ->schema([
                                         TextEntry::make('public')
