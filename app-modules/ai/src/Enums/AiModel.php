@@ -39,12 +39,7 @@ namespace AidingApp\Ai\Enums;
 use AidingApp\Ai\Services\Contracts\AiService;
 use AidingApp\Ai\Services\TestAiService;
 use AidingApp\Ai\Settings\AiIntegrationsSettings;
-use AidingApp\IntegrationOpenAi\Services\OpenAiGpt54MiniService;
-use AidingApp\IntegrationOpenAi\Services\OpenAiGpt54NanoService;
 use AidingApp\IntegrationOpenAi\Services\OpenAiGpt56LunaService;
-use AidingApp\IntegrationOpenAi\Services\OpenAiGpt5MiniService;
-use AidingApp\IntegrationOpenAi\Services\OpenAiGpt5NanoService;
-use AidingApp\IntegrationOpenAi\Services\OpenAiGpt5Service;
 use AidingApp\IntegrationOpenAi\Services\OpenAiGpt6LunaService;
 use AidingApp\IntegrationOpenAi\Services\OpenAiGptTestService;
 use Exception;
@@ -52,16 +47,6 @@ use Filament\Support\Contracts\HasLabel;
 
 enum AiModel: string implements HasLabel
 {
-    case OpenAiGpt5 = 'openai_gpt_5';
-
-    case OpenAiGpt5Mini = 'openai_gpt_5_mini';
-
-    case OpenAiGpt54Mini = 'openai_gpt_54_mini';
-
-    case OpenAiGpt5Nano = 'openai_gpt_5_nano';
-
-    case OpenAiGpt54Nano = 'openai_gpt_54_nano';
-
     case OpenAiGpt56Luna = 'openai_gpt_56_luna';
 
     case OpenAiGpt6Luna = 'openai_gpt_6_luna';
@@ -77,11 +62,6 @@ enum AiModel: string implements HasLabel
         $aiIntegrationSettings = app(AiIntegrationsSettings::class);
 
         return match ($this) {
-            self::OpenAiGpt5 => $aiIntegrationSettings->open_ai_gpt_5_model_name ?? 'Canyon 5',
-            self::OpenAiGpt5Mini => $aiIntegrationSettings->open_ai_gpt_5_mini_model_name ?? 'Canyon 5 mini',
-            self::OpenAiGpt54Mini => $aiIntegrationSettings->open_ai_gpt_54_mini_model_name ?? 'Canyon 5.4 mini',
-            self::OpenAiGpt5Nano => $aiIntegrationSettings->open_ai_gpt_5_nano_model_name ?? 'Canyon 5 nano',
-            self::OpenAiGpt54Nano => $aiIntegrationSettings->open_ai_gpt_54_nano_model_name ?? 'Canyon 5.4 nano',
             self::OpenAiGpt56Luna => $aiIntegrationSettings->open_ai_gpt_56_luna_model_name ?? 'Canyon 5.6 Luna',
             self::OpenAiGpt6Luna => $aiIntegrationSettings->open_ai_gpt_6_luna_model_name ?? 'Canyon 6 Luna',
             self::LlamaParse => $aiIntegrationSettings->llamaparse_model_name ?? 'Canyon Parsing Service',
@@ -98,11 +78,6 @@ enum AiModel: string implements HasLabel
         $aiIntegrationSettings = app(AiIntegrationsSettings::class);
 
         $features = match ($this) {
-            self::OpenAiGpt5 => $aiIntegrationSettings->open_ai_gpt_5_applicable_features,
-            self::OpenAiGpt5Mini => $aiIntegrationSettings->open_ai_gpt_5_mini_applicable_features,
-            self::OpenAiGpt54Mini => $aiIntegrationSettings->open_ai_gpt_54_mini_applicable_features,
-            self::OpenAiGpt5Nano => $aiIntegrationSettings->open_ai_gpt_5_nano_applicable_features,
-            self::OpenAiGpt54Nano => $aiIntegrationSettings->open_ai_gpt_54_nano_applicable_features,
             self::OpenAiGpt56Luna => $aiIntegrationSettings->open_ai_gpt_56_luna_applicable_features,
             self::OpenAiGpt6Luna => $aiIntegrationSettings->open_ai_gpt_6_luna_applicable_features,
             self::LlamaParse => [],
@@ -127,11 +102,6 @@ enum AiModel: string implements HasLabel
     public function getServiceClass(): string
     {
         return match ($this) {
-            self::OpenAiGpt5 => OpenAiGpt5Service::class,
-            self::OpenAiGpt5Mini => OpenAiGpt5MiniService::class,
-            self::OpenAiGpt5Nano => OpenAiGpt5NanoService::class,
-            self::OpenAiGpt54Mini => OpenAiGpt54MiniService::class,
-            self::OpenAiGpt54Nano => OpenAiGpt54NanoService::class,
             self::OpenAiGpt56Luna => OpenAiGpt56LunaService::class,
             self::OpenAiGpt6Luna => OpenAiGpt6LunaService::class,
             self::OpenAiGptTest => OpenAiGptTestService::class,

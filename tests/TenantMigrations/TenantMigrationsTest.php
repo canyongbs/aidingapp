@@ -34,6 +34,8 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Ai\Enums\AiModel;
+use AidingApp\Ai\Models\AiAssistant;
 use AidingApp\Audit\Models\Audit;
 use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\PermissionGroup;
@@ -46,6 +48,7 @@ use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
@@ -397,6 +400,78 @@ describe('2026_12_14_111102_tmp_backfill_knowledge_base_item_notes', function ()
             $migration->up();
 
             expect(KnowledgeBaseItemNote::query()->where('knowledge_base_item_id', $article->getKey())->sole()->content)->toBe('Edited by a user.');
+        });
+    });
+});
+
+// TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this describe and the tests within
+describe('2026_12_24_224403_tmp_migration_ensure_retired_models_are_not_in_use', function (): void {
+    $migrationName = '2026_12_24_224403_tmp_migration_ensure_retired_models_are_not_in_use';
+    $migrationPath = "app-modules/ai/database/migrations/{$migrationName}.php";
+
+    $setSetting = function (string $group, string $name, mixed $value): void {
+        DB::table('settings')->where('group', $group)->where('name', $name)->update(['payload' => json_encode($value)]);
+    };
+
+    $getSetting = fn (string $group, string $name): mixed => json_decode(
+        DB::table('settings')->where('group', $group)->where('name', $name)->value('payload'),
+        true,
+    );
+
+    it('replaces retired default models with GPT 5.6 Luna', function () use ($migrationName, $migrationPath, $setSetting, $getSetting): void {
+        isolatedMigration($migrationName, function () use ($migrationPath, $setSetting, $getSetting): void {
+            $setSetting('ai', 'default_model', 'openai_gpt_5');
+            $setSetting('ai-integrated-assistant', 'default_model', 'openai_gpt_54_nano');
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            expect($getSetting('ai', 'default_model'))->toBe('openai_gpt_56_luna')
+                ->and($getSetting('ai-integrated-assistant', 'default_model'))->toBe('openai_gpt_56_luna');
+        });
+    });
+
+    it('keeps default models that are not retired', function () use ($migrationName, $migrationPath, $setSetting, $getSetting): void {
+        isolatedMigration($migrationName, function () use ($migrationPath, $setSetting, $getSetting): void {
+            $setSetting('ai', 'default_model', 'openai_gpt_6_luna');
+            $setSetting('ai-integrated-assistant', 'default_model', null);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            expect($getSetting('ai', 'default_model'))->toBe('openai_gpt_6_luna')
+                ->and($getSetting('ai-integrated-assistant', 'default_model'))->toBeNull();
+        });
+    });
+
+    it('replaces retired models on assistants, including deleted ones', function () use ($migrationName, $migrationPath): void {
+        isolatedMigration($migrationName, function () use ($migrationPath): void {
+            $unaffected = AiAssistant::factory()->create(['model' => AiModel::OpenAiGpt6Luna]);
+            $retired = AiAssistant::factory()->create(['model' => AiModel::OpenAiGpt6Luna]);
+            $deleted = AiAssistant::factory()->create(['model' => AiModel::OpenAiGpt6Luna, 'deleted_at' => now()]);
+
+            DB::table('ai_assistants')
+                ->whereIn('id', [$retired->getKey(), $deleted->getKey()])
+                ->update(['model' => 'openai_gpt_5_mini']);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            $models = DB::table('ai_assistants')->pluck('model', 'id');
+
+            expect($models[$retired->getKey()])->toBe('openai_gpt_56_luna')
+                ->and($models[$deleted->getKey()])->toBe('openai_gpt_56_luna')
+                ->and($models[$unaffected->getKey()])->toBe('openai_gpt_6_luna');
+        });
+    });
+
+    it('adds the retired models\' enabled features to GPT 5.6 Luna\'s without duplicates', function () use ($migrationName, $migrationPath, $setSetting, $getSetting): void {
+        isolatedMigration($migrationName, function () use ($migrationPath, $setSetting, $getSetting): void {
+            $setSetting('ai', 'open_ai_gpt_56_luna_applicable_features', ['custom_advisors']);
+            $setSetting('ai', 'open_ai_gpt_5_applicable_features', ['staff_advisor', 'custom_advisors']);
+            $setSetting('ai', 'open_ai_gpt_54_nano_applicable_features', ['integrated_advisor']);
+
+            expect(Artisan::call('migrate', ['--path' => $migrationPath]))->toBe(Command::SUCCESS);
+
+            expect($getSetting('ai', 'open_ai_gpt_56_luna_applicable_features'))
+                ->toBe(['custom_advisors', 'staff_advisor', 'integrated_advisor']);
         });
     });
 });

@@ -40,6 +40,15 @@ use Filament\Support\Contracts\HasLabel;
 
 enum AiModelApplicabilityFeature: string implements HasLabel
 {
+    // TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this const
+    public const RETIRED_MODELS = [
+        'openai_gpt_5',
+        'openai_gpt_5_mini',
+        'openai_gpt_5_nano',
+        'openai_gpt_54_mini',
+        'openai_gpt_54_nano',
+    ];
+
     case StaffAdvisor = 'staff_advisor';
 
     case CustomAdvisors = 'custom_advisors';

@@ -39,6 +39,7 @@ namespace AidingApp\Ai\Settings;
 use AidingApp\Ai\Enums\AiModel;
 use AidingApp\Ai\Enums\AiReasoningEffort;
 use Spatie\LaravelSettings\Settings;
+use Spatie\LaravelSettings\SettingsCasts\SettingsCast;
 
 class AiSettings extends Settings
 {
@@ -55,5 +56,24 @@ class AiSettings extends Settings
     public static function group(): string
     {
         return 'ai';
+    }
+
+    // TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this method
+    /** @return array<string, SettingsCast> */
+    public static function casts(): array
+    {
+        return [
+            'default_model' => new class () implements SettingsCast {
+                public function get(mixed $payload): ?AiModel
+                {
+                    return is_null($payload) ? null : (AiModel::tryFrom($payload) ?? AiModel::OpenAiGpt56Luna);
+                }
+
+                public function set(mixed $payload): ?string
+                {
+                    return $payload instanceof AiModel ? $payload->value : $payload;
+                }
+            },
+        ];
     }
 }
