@@ -42,6 +42,7 @@ use AidingApp\Engagement\Models\EngagementBatch;
 use AidingApp\Engagement\Notifications\EngagementBatchFinishedNotification;
 use AidingApp\Engagement\Notifications\EngagementBatchStartedNotification;
 use AidingApp\Notification\Models\Contracts\CanBeNotified;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -72,7 +73,11 @@ class CreateEngagementBatch
             $batch = Bus::batch([
                 ...blank($data->scheduledAt) ? [fn () => $engagementBatch->user->notify(new EngagementBatchStartedNotification($engagementBatch))] : [],
                 ...$data->recipient
-                    ->map(fn (CanBeNotified $recipient): CreateBatchedEngagement => new CreateBatchedEngagement($engagementBatch, $recipient))
+                    ->map(function (Model $recipient) use ($engagementBatch): CreateBatchedEngagement {
+                        assert($recipient instanceof CanBeNotified);
+
+                        return new CreateBatchedEngagement($engagementBatch, $recipient);
+                    })
                     ->all(),
             ])
                 ->name("Bulk Engagement {$engagementBatch->getKey()}")

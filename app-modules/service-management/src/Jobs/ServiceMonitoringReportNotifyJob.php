@@ -36,12 +36,13 @@
 
 namespace AidingApp\ServiceManagement\Jobs;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Notification\Notifications\Channels\DatabaseChannel;
 use AidingApp\Notification\Notifications\Channels\MailChannel;
 use AidingApp\ServiceManagement\Models\Scopes\ServiceMonitoringTargetVisibilityScope;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringReportConfiguration;
-use AidingApp\ServiceManagement\Models\ServiceMonitoringTarget;
 use AidingApp\ServiceManagement\Notifications\ServiceMonitoringReportNotification;
+use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -78,24 +79,27 @@ class ServiceMonitoringReportNotifyJob implements ShouldQueue, ShouldBeUnique
     {
         // The queue restores this relation under the target's default scopes, dropping confidential
         // targets when unserialized without an authenticated user, so it must be reloaded explicitly
-        $serviceMonitoringTarget = ServiceMonitoringTarget::withoutGlobalScope(ServiceMonitoringTargetVisibilityScope::class)
-            ->find($this->reportable->service_monitoring_target_id);
+        $serviceMonitoringTarget = $this->reportable->serviceMonitoringTarget()
+            ->withoutGlobalScope(ServiceMonitoringTargetVisibilityScope::class)
+            ->first();
 
         if (! $serviceMonitoringTarget) {
             return;
         }
 
-        $recipientUsers = $this->reportable->reportUsers()->get();
+        $recipientUsers = User::query()
+            ->whereKey($this->reportable->reportUsers()->allRelatedIds())
+            ->orWhereIn('department_id', $this->reportable->reportDepartments()->allRelatedIds())
+            ->get();
 
-        $departmentUsers = $this->reportable
-            ->reportDepartments()
-            ->with('users')
-            ->get()
-            ->pluck('users')
-            ->flatten(1);
+        $recipientContacts = Contact::query()
+            ->whereKey($this->reportable->reportContacts()->allRelatedIds())
+            ->get();
 
-        $recipientUsers = $recipientUsers->merge($departmentUsers)->unique('id');
-        $reportRecipients = $recipientUsers->concat($this->reportable->reportContacts()->get());
+        $reportRecipients = [
+            ...$recipientUsers->all(),
+            ...$recipientContacts->all(),
+        ];
 
         $channel = match (true) {
             $this->reportable->is_reported_via_email && $this->reportable->is_reported_via_database => 'both',

@@ -108,9 +108,12 @@ class ServiceRequestType extends Model implements Auditable
         'default_priority_id',
     ];
 
+    /**
+     * @return HasManyThrough<ServiceRequest, ServiceRequestPriority, $this>
+     */
     public function serviceRequests(): HasManyThrough
     {
-        return $this->through('priorities')->has('serviceRequests');
+        return $this->through($this->priorities())->has(fn (ServiceRequestPriority $priority): HasMany => $priority->serviceRequests());
     }
 
     /**

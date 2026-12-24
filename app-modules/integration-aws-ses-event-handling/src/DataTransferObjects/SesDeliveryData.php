@@ -41,6 +41,9 @@ use Spatie\LaravelData\Optional;
 
 class SesDeliveryData extends Data
 {
+    /**
+     * @param array<int, string> $recipients
+     */
     public function __construct(
         public string $timestamp,
         public int $processingTimeMillis,

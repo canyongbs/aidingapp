@@ -40,6 +40,9 @@ use Spatie\LaravelData\Data;
 
 class SesClickData extends Data
 {
+    /**
+     * @param array<string, array<int, string>>|null $linkTags
+     */
     public function __construct(
         public string $ipAddress,
         public string $timestamp,

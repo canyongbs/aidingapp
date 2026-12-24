@@ -36,12 +36,14 @@
 
 namespace App\Filament\Widgets;
 
+use AidingApp\Contact\Models\Contact;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Notifications\DatabaseNotification;
 use Livewire\Attributes\On;
@@ -74,18 +76,24 @@ class Notifications extends Widget
     }
 
     /**
-     * @return Paginator<int, Model>
+     * @return Paginator<int, DatabaseNotification>
      */
     public function getNotifications(): Paginator
     {
         return $this->getNotificationsQuery()->simplePaginate(10);
     }
 
+    /**
+     * @return Builder<DatabaseNotification>|MorphMany<DatabaseNotification, Contact>|MorphMany<DatabaseNotification, User>
+     */
     public function getNotificationsQuery(): Builder | Relation
     {
         return auth()->user()->notifications()->where('data->format', 'filament');
     }
 
+    /**
+     * @return Builder<DatabaseNotification>|MorphMany<DatabaseNotification, Contact>|MorphMany<DatabaseNotification, User>
+     */
     public function getUnreadNotificationsQuery(): Builder | Relation
     {
         return $this->getNotificationsQuery()->unread();

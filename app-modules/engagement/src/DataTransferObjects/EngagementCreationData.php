@@ -46,6 +46,9 @@ use Spatie\LaravelData\Data;
 
 class EngagementCreationData extends Data
 {
+    /**
+     * @param array<string, mixed>|null $body
+     */
     public function __construct(
         public User $user,
         public CanBeNotified | Collection $recipient,

@@ -36,9 +36,10 @@
 
 namespace AidingApp\Authorization\Models\Concerns;
 
+use AidingApp\Authorization\Models\Role;
 use App\Actions\Finders\ApplicationModules;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -48,14 +49,21 @@ trait HasRolesWithPivot
         HasRoles::assignRole as protected originalAssignRole;
     }
 
-    public function roles(): BelongsToMany
+    /**
+     * @return MorphToMany<Role, $this>
+     */
+    public function roles(): MorphToMany
     {
         $permissionRegistrar = app(PermissionRegistrar::class);
 
+        // TODO make a slightly better helper similar to the config helper that still allows
+        // Us to pass an exact path to the key within the config, not just the path of the file
+        $roleModel = resolve(ApplicationModules::class)->moduleConfig('authorization', 'permission')['models']['role'];
+
+        assert(is_string($roleModel) && is_a($roleModel, Role::class, true));
+
         $relation = $this->morphToMany(
-            // TODO make a slightly better helper similar to the config helper that still allows
-            // Us to pass an exact path to the key within the config, not just the path of the file
-            resolve(ApplicationModules::class)->moduleConfig('authorization', 'permission')['models']['role'],
+            $roleModel,
             'model',
             config('permission.table_names.model_has_roles'),
             config('permission.column_names.model_morph_key'),
