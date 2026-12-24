@@ -81,6 +81,9 @@ class EngagementBatchFinishedNotification extends Notification implements Should
             ->line("{$this->engagementBatch->total_engagements} engagements sent successfully.");
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toDatabase(object $notifiable): array
     {
         if ($this->engagementBatch->successful_engagements < $this->engagementBatch->total_engagements) {

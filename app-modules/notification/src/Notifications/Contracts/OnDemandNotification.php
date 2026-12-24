@@ -38,5 +38,8 @@ namespace AidingApp\Notification\Notifications\Contracts;
 
 interface OnDemandNotification
 {
+    /**
+     * @return array{0: string, 1: string}
+     */
     public function identifyRecipient(?object $notifiable = null): array;
 }

@@ -70,6 +70,9 @@ class EngagementBatchStartedNotification extends Notification implements ShouldQ
             ->line("We've started processing your bulk engagement of {$this->engagementBatch->total_engagements} messages, and we'll keep you updated on the progress.");
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toDatabase(object $notifiable): array
     {
         return FilamentNotification::make()
