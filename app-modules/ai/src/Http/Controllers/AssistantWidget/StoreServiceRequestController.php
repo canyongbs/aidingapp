@@ -45,9 +45,9 @@ use AidingApp\Portal\Actions\ProcessServiceRequestSubmissionField;
 use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\ServiceManagement\Actions\AttachServiceRequestSecrets;
 use AidingApp\ServiceManagement\Actions\CreateServiceRequestAction;
+use AidingApp\ServiceManagement\Actions\PersistServiceRequestUploadFieldFiles;
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\DataTransferObjects\ServiceRequestDataObject;
-use AidingApp\ServiceManagement\Enums\ServiceRequestFileUploadType;
 use AidingApp\ServiceManagement\Enums\ServiceRequestUpdateType;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Models\Scopes\SelectableServiceRequestStatuses;
@@ -66,12 +66,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -298,7 +296,12 @@ class StoreServiceRequestController extends Controller
                 }
 
                 if ($field->type === UploadFormFieldBlock::type() && is_array($response)) {
-                    $response = $this->persistUploadFieldFiles($serviceRequest, $response, $uploadsCollection?->getName() ?? 'uploads');
+                    $response = app(PersistServiceRequestUploadFieldFiles::class)(
+                        $serviceRequest,
+                        $response,
+                        $uploadsCollection?->getName() ?? 'uploads',
+                        $field->getKey(),
+                    );
                 }
 
                 app(ProcessServiceRequestSubmissionField::class)->execute(
@@ -314,55 +317,6 @@ class StoreServiceRequestController extends Controller
 
         $serviceRequest->serviceRequestFormSubmission()->associate($submission);
         $serviceRequest->save();
-    }
-
-    /**
-     * @param  array<int, array<string, string>>  $files
-     *
-     * @return array<int, string>
-     */
-    protected function persistUploadFieldFiles(ServiceRequest $serviceRequest, array $files, string $collection): array
-    {
-        $mediaIds = [];
-
-        foreach ($files as $file) {
-            $path = $file['path'] ?? null;
-            $originalFileName = $file['originalFileName'] ?? $file['original_file_name'] ?? 'file';
-
-            if (! $path) {
-                continue;
-            }
-
-            $this->ensureIsTemporaryUploadPath($path);
-
-            if (! Storage::disk('s3')->exists($path)) {
-                continue;
-            }
-
-            try {
-                $media = $serviceRequest
-                    ->addMediaFromDisk($path, 's3')
-                    ->usingName(pathinfo($originalFileName, PATHINFO_FILENAME))
-                    ->createdBy($serviceRequest->respondent)
-                    ->withCustomProperties([
-                        ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,
-                    ])
-                    ->toMediaCollection($collection);
-            } finally {
-                Storage::disk('s3')->delete($path);
-            }
-
-            $mediaIds[] = $media->getKey();
-        }
-
-        return $mediaIds;
-    }
-
-    protected function ensureIsTemporaryUploadPath(string $path): void
-    {
-        if (! preg_match(UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN, $path)) {
-            throw new InvalidArgumentException('The upload path must be a temporary upload.');
-        }
     }
 
     /**

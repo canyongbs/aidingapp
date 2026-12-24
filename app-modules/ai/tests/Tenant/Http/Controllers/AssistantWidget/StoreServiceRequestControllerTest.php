@@ -396,6 +396,43 @@ it('rejects upload entries that are not temporary uploads', function (string $pa
     'uppercase temporary directory' => fn (): string => 'TMP/' . Str::uuid() . '.pdf',
 ]);
 
+it('rejects an upload entry whose temporary file no longer exists', function () use ($postAssistantServiceRequest): void {
+    Storage::fake('s3');
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create();
+    $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+    $step->submissible()->associate($form);
+    $step->save();
+    $field = new ServiceRequestFormField([
+        'label' => 'Screenshot',
+        'type' => UploadFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $field->submissible()->associate($form);
+    $field->step()->associate($step);
+    $field->save();
+    $contact = Contact::factory()->create();
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant upload test',
+        'description' => 'A missing temporary file fails the field.',
+        'custom_fields' => [
+            $field->getKey() => [
+                ['path' => 'tmp/' . Str::uuid() . '.png', 'originalFileName' => 'screenshot.png'],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors("{$field->getKey()}.0.path");
+
+    expect(ServiceRequest::query()->exists())->toBeFalse()
+        ->and(Media::query()->exists())->toBeFalse();
+});
+
 it('accepts temporary attachment entries', function (string $path) use ($postAssistantServiceRequest): void {
     Bus::fake();
 

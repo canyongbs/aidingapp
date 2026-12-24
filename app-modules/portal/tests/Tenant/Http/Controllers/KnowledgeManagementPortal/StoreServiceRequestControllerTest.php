@@ -472,6 +472,114 @@ describe('upload form fields', function (): void {
         'step combined with the main step' => [true, 'Main'],
     ]);
 
+    it('saves every file of a multiple-file upload field in the order submitted', function () use ($setUp): void {
+        Storage::fake('s3');
+        Bus::fake();
+
+        [$type, , $field] = $setUp();
+        $contact = Contact::factory()->create();
+        $firstPath = 'tmp/' . Str::uuid() . '.png';
+        $secondPath = 'tmp/' . Str::uuid() . '.png';
+        Storage::disk('s3')->put($firstPath, UploadedFile::fake()->image('first.png')->getContent());
+        Storage::disk('s3')->put($secondPath, UploadedFile::fake()->image('second.png')->getContent());
+
+        actingAs($contact, 'contact')->postJson(
+            route('api.portal.service-request.store', ['type' => $type]),
+            [
+                'Main' => [
+                    'title' => 'Portal multiple upload test',
+                    'description' => 'Every file is saved in order.',
+                ],
+                'Details' => [
+                    $field->getKey() => [
+                        ['path' => $firstPath, 'originalFileName' => 'first.png'],
+                        ['path' => $secondPath, 'originalFileName' => 'second.png'],
+                    ],
+                ],
+            ],
+        )->assertSuccessful();
+
+        $serviceRequest = ServiceRequest::query()->sole();
+        $first = $serviceRequest->getMedia('uploads')->firstWhere('name', 'first');
+        $second = $serviceRequest->getMedia('uploads')->firstWhere('name', 'second');
+        $response = $serviceRequest->serviceRequestFormSubmission
+            ->fields()
+            ->whereKey($field)
+            ->firstOrFail()
+            ->pivot
+            ->getAttribute('response');
+
+        expect(json_decode($response, true, flags: JSON_THROW_ON_ERROR))->toBe([$first->getKey(), $second->getKey()]);
+
+        Storage::disk('s3')->assertMissing([$firstPath, $secondPath]);
+    });
+
+    it('rejects custom upload paths that are not temporary uploads on a first step combined into the main step', function () use ($setUp): void {
+        Storage::fake('s3');
+        Bus::fake();
+
+        [$type, , $field] = $setUp(isFirstStepCombined: true);
+        $contact = Contact::factory()->create();
+        $path = 'uploads/' . Str::uuid() . '.pdf';
+        Storage::disk('s3')->put($path, UploadedFile::fake()->create('upload.pdf', 10, 'application/pdf')->getContent());
+
+        actingAs($contact, 'contact')->postJson(
+            route('api.portal.service-request.store', ['type' => $type]),
+            [
+                'Main' => [
+                    'title' => 'Invalid combined upload test',
+                    'description' => 'Only temporary upload paths are accepted.',
+                    $field->getKey() => [
+                        ['path' => $path, 'originalFileName' => 'upload.pdf'],
+                    ],
+                ],
+            ],
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors("Main.{$field->getKey()}.0.path");
+
+        expect(ServiceRequest::query()->exists())->toBeFalse()
+            ->and(Media::query()->exists())->toBeFalse();
+
+        Storage::disk('s3')->assertExists($path);
+    });
+
+    it('rejects a custom upload whose temporary file no longer exists and keeps files already saved from being orphaned', function () use ($setUp): void {
+        Storage::fake('s3');
+        Bus::fake();
+
+        [$type, , $field] = $setUp();
+        $contact = Contact::factory()->create();
+        $savedPath = 'tmp/' . Str::uuid() . '.png';
+        $missingPath = 'tmp/' . Str::uuid() . '.png';
+        Storage::disk('s3')->put($savedPath, UploadedFile::fake()->image('saved.png')->getContent());
+
+        expect(Media::query()->exists())->toBeFalse();
+
+        actingAs($contact, 'contact')->postJson(
+            route('api.portal.service-request.store', ['type' => $type]),
+            [
+                'Main' => [
+                    'title' => 'Portal missing upload test',
+                    'description' => 'A missing temporary file fails the field.',
+                ],
+                'Details' => [
+                    $field->getKey() => [
+                        ['path' => $savedPath, 'originalFileName' => 'saved.png'],
+                        ['path' => $missingPath, 'originalFileName' => 'missing.png'],
+                    ],
+                ],
+            ],
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors("Details.{$field->getKey()}.1.path");
+
+        expect(ServiceRequest::query()->exists())->toBeFalse()
+            ->and(Media::query()->exists())->toBeFalse();
+
+        Storage::disk('s3')->assertMissing($savedPath);
+    });
+
     it('removes temporary files when saving custom upload media fails', function () use ($setUp): void {
         Storage::fake('s3');
         Bus::fake();
