@@ -41,7 +41,6 @@ use AidingApp\Notification\Notifications\Channels\DatabaseChannel;
 use AidingApp\Notification\Notifications\Channels\MailChannel;
 use AidingApp\ServiceManagement\Models\Scopes\ServiceMonitoringTargetVisibilityScope;
 use AidingApp\ServiceManagement\Models\ServiceMonitoringReportConfiguration;
-use AidingApp\ServiceManagement\Models\ServiceMonitoringTarget;
 use AidingApp\ServiceManagement\Notifications\ServiceMonitoringReportNotification;
 use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -50,7 +49,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 class ServiceMonitoringReportNotifyJob implements ShouldQueue, ShouldBeUnique
@@ -81,36 +79,21 @@ class ServiceMonitoringReportNotifyJob implements ShouldQueue, ShouldBeUnique
     {
         // The queue restores this relation under the target's default scopes, dropping confidential
         // targets when unserialized without an authenticated user, so it must be reloaded explicitly
-        $serviceMonitoringTarget = ServiceMonitoringTarget::withoutGlobalScope(ServiceMonitoringTargetVisibilityScope::class)
-            ->find($this->reportable->service_monitoring_target_id);
+        $serviceMonitoringTarget = $this->reportable->serviceMonitoringTarget()
+            ->withoutGlobalScope(ServiceMonitoringTargetVisibilityScope::class)
+            ->first();
 
         if (! $serviceMonitoringTarget) {
             return;
         }
 
-        $recipientUserIds = DB::table('service_monitoring_report_configuration_user')
-            ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
-            ->pluck('user_id');
-
-        $recipientDepartmentIds = DB::table('service_monitoring_report_configuration_department')
-            ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
-            ->pluck('department_id');
-
-        $recipientDepartmentUserIds = User::query()
-            ->whereIn('department_id', $recipientDepartmentIds)
-            ->pluck('id');
-
-        $recipientContactIds = DB::table('service_monitoring_report_configuration_contact')
-            ->where('service_monitoring_report_configuration_id', $this->reportable->getKey())
-            ->pluck('contact_id');
-
         $recipientUsers = User::query()
-            ->whereKey($recipientUserIds)
-            ->orWhereIn('id', $recipientDepartmentUserIds)
+            ->whereKey($this->reportable->reportUsers()->allRelatedIds())
+            ->orWhereIn('department_id', $this->reportable->reportDepartments()->allRelatedIds())
             ->get();
 
         $recipientContacts = Contact::query()
-            ->whereKey($recipientContactIds)
+            ->whereKey($this->reportable->reportContacts()->allRelatedIds())
             ->get();
 
         $reportRecipients = [
