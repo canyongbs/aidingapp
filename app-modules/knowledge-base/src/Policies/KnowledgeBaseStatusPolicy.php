@@ -81,6 +81,10 @@ class KnowledgeBaseStatusPolicy
 
     public function update(Authenticatable $authenticatable, KnowledgeBaseStatus $knowledgeBaseStatus): Response
     {
+        if ($knowledgeBaseStatus->is_system_protected) {
+            return Response::deny('You cannot update this knowledge base status because it is system protected.');
+        }
+
         return $authenticatable->canOrElse(
             abilities: 'settings.*.update',
             denyResponse: 'You do not have permission to update this knowledge base status.'
@@ -89,6 +93,10 @@ class KnowledgeBaseStatusPolicy
 
     public function delete(Authenticatable $authenticatable, KnowledgeBaseStatus $knowledgeBaseStatus): Response
     {
+        if ($knowledgeBaseStatus->is_system_protected) {
+            return Response::deny('You cannot delete this knowledge base status because it is system protected.');
+        }
+
         return $authenticatable->canOrElse(
             abilities: 'settings.*.delete',
             denyResponse: 'You do not have permission to delete this knowledge base status.'
@@ -121,6 +129,10 @@ class KnowledgeBaseStatusPolicy
 
     public function forceDelete(Authenticatable $authenticatable, KnowledgeBaseStatus $knowledgeBaseStatus): Response
     {
+        if ($knowledgeBaseStatus->is_system_protected) {
+            return Response::deny('You cannot permanently delete this knowledge base status because it is system protected.');
+        }
+
         return $authenticatable->canOrElse(
             abilities: 'settings.*.force-delete',
             denyResponse: 'You do not have permission to permanently delete this knowledge base status.'
