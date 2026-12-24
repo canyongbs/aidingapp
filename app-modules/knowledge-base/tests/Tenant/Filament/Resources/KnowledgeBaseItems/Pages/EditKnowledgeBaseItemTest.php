@@ -50,6 +50,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Tests\asSuperAdmin;
 
 // TODO: Write EditKnowledgeBaseItem tests
 //test('A successful action on the EditKnowledgeBaseItem page', function () {});
@@ -367,13 +368,13 @@ describe('expiration date', function (): void {
         $knowledgeBaseItem = KnowledgeBaseItem::factory()->create(['expires_at' => $expiresAt]);
 
         Livewire::test(EditKnowledgeBaseItem::class, ['record' => $knowledgeBaseItem->getRouteKey()])
-            ->fillForm(['notes' => 'Updated notes'])
+            ->fillForm(['is_featured' => true])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $knowledgeBaseItem->refresh();
 
-        expect($knowledgeBaseItem->notes)->toBe('Updated notes')
+        expect($knowledgeBaseItem->is_featured)->toBeTrue()
             ->and($knowledgeBaseItem->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
     });
 });
