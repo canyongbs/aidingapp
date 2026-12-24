@@ -70,6 +70,6 @@ class AiIntegratedAssistantSettings extends Settings
 
     public function getDefaultModel(): AiModel
     {
-      return $this->default_model ?? AiModel::OpenAiGpt56Luna;
+        return $this->default_model ?? AiModel::OpenAiGpt56Luna;
     }
 }
