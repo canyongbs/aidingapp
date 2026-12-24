@@ -36,6 +36,8 @@
 
 use AidingApp\Ai\Enums\AiModel;
 use AidingApp\Ai\Models\AiAssistant;
+use AidingApp\Ai\Settings\AiIntegratedAssistantSettings;
+use AidingApp\Ai\Settings\AiSettings;
 use AidingApp\Audit\Models\Audit;
 use AidingApp\Authorization\Models\Permission;
 use AidingApp\Authorization\Models\PermissionGroup;
@@ -427,6 +429,26 @@ describe('2026_12_24_224403_tmp_migration_ensure_retired_models_are_not_in_use',
 
             expect($getSetting('ai', 'default_model'))->toBe('openai_gpt_56_luna')
                 ->and($getSetting('ai-integrated-assistant', 'default_model'))->toBe('openai_gpt_56_luna');
+        });
+    });
+
+    it('loads retired models as GPT 5.6 Luna before the migration runs', function () use ($migrationName, $setSetting): void {
+        isolatedMigration($migrationName, function () use ($setSetting): void {
+            $setSetting('ai', 'default_model', 'openai_gpt_5');
+            $setSetting('ai-integrated-assistant', 'default_model', 'openai_gpt_54_nano');
+
+            $assistant = AiAssistant::factory()->create(['model' => AiModel::OpenAiGpt6Luna]);
+
+            DB::table('ai_assistants')
+                ->where('id', $assistant->getKey())
+                ->update(['model' => 'openai_gpt_5_mini']);
+
+            app()->forgetInstance(AiSettings::class);
+            app()->forgetInstance(AiIntegratedAssistantSettings::class);
+
+            expect(app(AiSettings::class)->default_model)->toBe(AiModel::OpenAiGpt56Luna)
+                ->and(app(AiIntegratedAssistantSettings::class)->default_model)->toBe(AiModel::OpenAiGpt56Luna)
+                ->and($assistant->fresh()->model)->toBe(AiModel::OpenAiGpt56Luna);
         });
     });
 
