@@ -35,8 +35,10 @@
 */
 
 use AidingApp\Ai\Enums\AiModel;
+use AidingApp\Ai\Enums\AiModelApplicabilityFeature;
 use AidingApp\Ai\Models\AiAssistant;
 use AidingApp\Ai\Settings\AiIntegratedAssistantSettings;
+use AidingApp\Ai\Settings\AiIntegrationsSettings;
 use AidingApp\Ai\Settings\AiSettings;
 use AidingApp\Audit\Models\Audit;
 use AidingApp\Authorization\Models\Permission;
@@ -449,6 +451,17 @@ describe('2026_12_24_224403_tmp_migration_ensure_retired_models_are_not_in_use',
             expect(app(AiSettings::class)->default_model)->toBe(AiModel::OpenAiGpt56Luna)
                 ->and(app(AiIntegratedAssistantSettings::class)->default_model)->toBe(AiModel::OpenAiGpt56Luna)
                 ->and($assistant->fresh()->model)->toBe(AiModel::OpenAiGpt56Luna);
+        });
+    });
+
+    it('makes GPT 5.6 Luna applicable to the retired models\' features before the migration runs', function () use ($migrationName, $setSetting): void {
+        isolatedMigration($migrationName, function () use ($setSetting): void {
+            $setSetting('ai', 'open_ai_gpt_56_luna_applicable_features', []);
+            $setSetting('ai', 'open_ai_gpt_54_nano_applicable_features', ['integrated_advisor']);
+
+            app()->forgetInstance(AiIntegrationsSettings::class);
+
+            expect(AiModelApplicabilityFeature::IntegratedAdvisor->getModels())->toContain(AiModel::OpenAiGpt56Luna);
         });
     });
 

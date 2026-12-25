@@ -44,6 +44,7 @@ use AidingApp\IntegrationOpenAi\Services\OpenAiGpt6LunaService;
 use AidingApp\IntegrationOpenAi\Services\OpenAiGptTestService;
 use Exception;
 use Filament\Support\Contracts\HasLabel;
+use Illuminate\Support\Facades\DB;
 
 enum AiModel: string implements HasLabel
 {
@@ -78,7 +79,22 @@ enum AiModel: string implements HasLabel
         $aiIntegrationSettings = app(AiIntegrationsSettings::class);
 
         $features = match ($this) {
-            self::OpenAiGpt56Luna => $aiIntegrationSettings->open_ai_gpt_56_luna_applicable_features,
+            self::OpenAiGpt56Luna => [
+                ...$aiIntegrationSettings->open_ai_gpt_56_luna_applicable_features,
+                // TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this table, and don't unpack the option above
+                ...DB::table('settings')
+                    ->where('group', 'ai')
+                    ->whereIn('name', [
+                        'open_ai_gpt_5_applicable_features',
+                        'open_ai_gpt_5_mini_applicable_features',
+                        'open_ai_gpt_5_nano_applicable_features',
+                        'open_ai_gpt_54_mini_applicable_features',
+                        'open_ai_gpt_54_nano_applicable_features',
+                    ])
+                    ->pluck('payload')
+                    ->flatMap(fn (string $payload): array => (array) json_decode($payload, true))
+                    ->all(),
+            ],
             self::OpenAiGpt6Luna => $aiIntegrationSettings->open_ai_gpt_6_luna_applicable_features,
             self::LlamaParse => [],
             self::OpenAiGptTest => app()->hasDebugModeEnabled() ? AiModelApplicabilityFeature::cases() : [],
