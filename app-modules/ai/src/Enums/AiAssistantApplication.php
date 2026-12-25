@@ -63,7 +63,7 @@ enum AiAssistantApplication: string implements HasLabel
         $settings = app(AiSettings::class);
 
         return match ($this) {
-            self::Copilot => $settings->default_model ?? AiModel::OpenAiGpt5,
+            self::Copilot => $settings->default_model ?? AiModel::OpenAiGpt56Luna,
             self::Test => AiModel::Test,
         };
     }

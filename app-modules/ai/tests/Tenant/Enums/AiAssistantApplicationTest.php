@@ -34,38 +34,26 @@
 </COPYRIGHT>
 */
 
-namespace AidingApp\IntegrationOpenAi\Services;
+use AidingApp\Ai\Enums\AiAssistantApplication;
+use AidingApp\Ai\Enums\AiModel;
+use AidingApp\Ai\Settings\AiSettings;
 
-use AidingApp\Ai\Enums\AiReasoningEffort;
+it('uses GPT 5.6 Luna when the copilot default model is not set', function (): void {
+    $settings = app(AiSettings::class);
+    $settings->default_model = null;
+    $settings->save();
 
-class OpenAiGpt5Service extends BaseOpenAiService
-{
-    public function getApiKey(): string
-    {
-        return $this->settings->open_ai_gpt_5_api_key ?? config('integration-open-ai.gpt_5_api_key');
-    }
+    expect(AiAssistantApplication::Copilot->getDefaultModel())->toBe(AiModel::OpenAiGpt56Luna);
+});
 
-    public function getModel(): string
-    {
-        return $this->settings->open_ai_gpt_5_model ?? config('integration-open-ai.gpt_5_model');
-    }
+it('preserves an explicitly configured copilot model', function (): void {
+    $settings = app(AiSettings::class);
+    $settings->default_model = AiModel::OpenAiGpt6Luna;
+    $settings->save();
 
-    public function getDeployment(): ?string
-    {
-        return $this->settings->open_ai_gpt_5_base_uri ?? config('integration-open-ai.gpt_5_base_uri');
-    }
+    expect(AiAssistantApplication::Copilot->getDefaultModel())->toBe(AiModel::OpenAiGpt6Luna);
+});
 
-    public function getImageGenerationDeployment(): ?string
-    {
-        return $this->settings->open_ai_gpt_5_image_generation_deployment;
-    }
-
-    protected function resolveReasoningEffortValue(AiReasoningEffort $effort): string
-    {
-        if ($effort === AiReasoningEffort::Minimal) {
-            return 'minimal';
-        }
-
-        return parent::resolveReasoningEffortValue($effort);
-    }
-}
+it('uses the test model for the test application', function (): void {
+    expect(AiAssistantApplication::Test->getDefaultModel())->toBe(AiModel::Test);
+});
