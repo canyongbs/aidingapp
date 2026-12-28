@@ -205,6 +205,8 @@ class ReclassifyServiceRequestAction extends Action
                         ->danger()
                         ->send();
 
+                    $record->refresh();
+
                     $this->failure();
 
                     return;
