@@ -45,6 +45,7 @@ use AidingApp\Portal\Actions\ProcessServiceRequestSubmissionField;
 use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\ServiceManagement\Actions\AttachServiceRequestSecrets;
 use AidingApp\ServiceManagement\Actions\CreateServiceRequestAction;
+use AidingApp\ServiceManagement\Actions\EnsureServiceRequestUploadsAreWithinLimit;
 use AidingApp\ServiceManagement\Actions\PersistServiceRequestUploadFieldFiles;
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\DataTransferObjects\ServiceRequestDataObject;
@@ -127,6 +128,19 @@ class StoreServiceRequestController extends Controller
                     $validation['attributes'],
                 )->validate();
                 $customFieldData = collect($validated);
+
+                $uploadFieldIds = $form->steps
+                    ->where('label', '!=', 'Main')
+                    ->flatMap->fields
+                    ->where('type', UploadFormFieldBlock::type())
+                    ->map->getKey()
+                    ->all();
+
+                app(EnsureServiceRequestUploadsAreWithinLimit::class)(
+                    $customFieldData->only($uploadFieldIds)->all(),
+                    'attachments',
+                    $data['attachments'] ?? [],
+                );
             } catch (ValidationException $exception) {
                 return response()->json([
                     'errors' => (object) $exception->errors(),

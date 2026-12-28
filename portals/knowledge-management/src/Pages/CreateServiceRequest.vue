@@ -247,9 +247,22 @@
                 })
                 .catch((error) => {
                     node.setErrors(error.response.data.errors);
+                    showFirstStepWithError(error.response.data.errors);
                 });
         },
     });
+
+    // Fields on other steps are hidden, so their errors would otherwise go unnoticed.
+    function showFirstStepWithError(errors) {
+        const errorKeys = Object.keys(errors ?? {});
+        const errorStep = Object.keys(steps).find((stepName) =>
+            errorKeys.some((key) => key.startsWith(`${stepName}.`)),
+        );
+
+        if (errorStep) {
+            activeStep.value = errorStep;
+        }
+    }
 
     // Pressing Enter in a field submits the whole form, which FormKit rejects while later steps
     // are still empty (and flags their fields as errored), so treat it as Next until the last step.

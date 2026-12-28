@@ -39,14 +39,15 @@ namespace AidingApp\ServiceManagement\Actions;
 use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\ServiceManagement\Enums\ServiceRequestFileUploadType;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Throwable;
 
 class PersistServiceRequestUploadFieldFiles
 {
     /**
+     * Must be called inside a database transaction, so that the stored files are removed if it is rolled back.
+     *
      * @param array<int, array{path: string, originalFileName: string}> $files
      * @param string $attribute The validation key of the upload field, used to report errors against it.
      *
@@ -54,43 +55,43 @@ class PersistServiceRequestUploadFieldFiles
      */
     public function __invoke(ServiceRequest $serviceRequest, array $files, string $collection, string $attribute): array
     {
-        $savedMedia = [];
+        $mediaIds = [];
 
-        try {
-            foreach (array_values($files) as $index => $file) {
-                $path = $file['path'];
+        foreach ($files as $file) {
+            $path = $file['path'];
 
-                if (! preg_match(UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN, $path)) {
-                    throw ValidationException::withMessages([
-                        "{$attribute}.{$index}.path" => 'The upload path must be a temporary upload.',
-                    ]);
-                }
-
-                if (! Storage::disk('s3')->exists($path)) {
-                    throw ValidationException::withMessages([
-                        "{$attribute}.{$index}.path" => 'The uploaded file could not be found. Please upload it again.',
-                    ]);
-                }
-
-                try {
-                    $savedMedia[] = $serviceRequest
-                        ->addMediaFromDisk($path, 's3')
-                        ->usingName(pathinfo($file['originalFileName'], PATHINFO_FILENAME))
-                        ->createdBy($serviceRequest->respondent)
-                        ->withCustomProperties([
-                            ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,
-                        ])
-                        ->toMediaCollection($collection);
-                } finally {
-                    Storage::disk('s3')->delete($path);
-                }
+            // Errors are keyed on the field, because the forms cannot show an error for a single entry.
+            if (! preg_match(UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN, $path)) {
+                throw ValidationException::withMessages([
+                    $attribute => 'The upload path must be a temporary upload.',
+                ]);
             }
-        } catch (Throwable $exception) {
-            collect($savedMedia)->each(fn (Media $media) => $media->delete());
 
-            throw $exception;
+            if (! Storage::disk('s3')->exists($path)) {
+                throw ValidationException::withMessages([
+                    $attribute => 'An uploaded file could not be found. Please upload it again.',
+                ]);
+            }
+
+            try {
+                $media = $serviceRequest
+                    ->addMediaFromDisk($path, 's3')
+                    ->usingName(pathinfo($file['originalFileName'], PATHINFO_FILENAME))
+                    ->createdBy($serviceRequest->respondent)
+                    ->withCustomProperties([
+                        ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,
+                    ])
+                    ->toMediaCollection($collection);
+            } finally {
+                Storage::disk('s3')->delete($path);
+            }
+
+            // Stored files are not part of the transaction, so a rollback has to remove them.
+            DB::afterRollBack(fn () => $media->delete());
+
+            $mediaIds[] = $media->getKey();
         }
 
-        return collect($savedMedia)->map(fn (Media $media): int|string => $media->getKey())->all();
+        return $mediaIds;
     }
 }

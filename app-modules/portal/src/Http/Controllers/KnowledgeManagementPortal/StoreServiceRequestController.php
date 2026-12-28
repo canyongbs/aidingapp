@@ -45,6 +45,7 @@ use AidingApp\Portal\Actions\ProcessServiceRequestSubmissionField;
 use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\ServiceManagement\Actions\AttachServiceRequestSecrets;
 use AidingApp\ServiceManagement\Actions\CreateServiceRequestAction;
+use AidingApp\ServiceManagement\Actions\EnsureServiceRequestUploadsAreWithinLimit;
 use AidingApp\ServiceManagement\Actions\PersistServiceRequestUploadFieldFiles;
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\DataTransferObjects\ServiceRequestDataObject;
@@ -228,7 +229,31 @@ class StoreServiceRequestController extends Controller
             throw new ValidationException($validator);
         }
 
-        return collect($validator->validated())->except(['Questions', 'Question']);
+        $validated = $validator->validated();
+
+        $this->ensureUploadsAreWithinLimit($form, $validated);
+
+        return collect($validated)->except(['Questions', 'Question']);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function ensureUploadsAreWithinLimit(ServiceRequestForm $form, array $data): void
+    {
+        $uploadFieldFiles = [];
+
+        foreach ($form->steps as $step) {
+            foreach ($step->fields as $field) {
+                $attribute = "{$step->label}.{$field->getKey()}";
+
+                if ($field->type === UploadFormFieldBlock::type() && $attribute !== 'Main.upload-file') {
+                    $uploadFieldFiles[$attribute] = data_get($data, $attribute);
+                }
+            }
+        }
+
+        app(EnsureServiceRequestUploadsAreWithinLimit::class)($uploadFieldFiles, 'Main.upload-file', data_get($data, 'Main.upload-file') ?? []);
     }
 
     /**
@@ -483,7 +508,8 @@ class StoreServiceRequestController extends Controller
         $filesData = $data->pull('Main.upload-file', []);
         $files = collect($filesData);
 
-        Bus::batch([
+        // Only after the commit, so that a submission that is rolled back does not consume the temporary files.
+        DB::afterCommit(fn () => Bus::batch([
             ...$files->map(function (array $file) use ($uploadsMediaCollection, $serviceRequest): PersistServiceRequestUpload {
                 return new PersistServiceRequestUpload(
                     $serviceRequest,
@@ -494,7 +520,7 @@ class StoreServiceRequestController extends Controller
             }),
         ])
             ->name("persist-service-request-uploads-{$serviceRequest->getKey()}")
-            ->dispatchAfterResponse();
+            ->dispatchAfterResponse());
     }
 
     /**

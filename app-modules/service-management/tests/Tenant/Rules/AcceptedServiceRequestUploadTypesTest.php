@@ -36,6 +36,7 @@
 
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\Rules\AcceptedServiceRequestUploadTypes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -49,6 +50,21 @@ it('limits the number of files to the service request uploads maximum', function
     );
 
     $validator = Validator::make(['files' => $files], ['files' => [new AcceptedServiceRequestUploadTypes()]]);
+
+    expect($validator->passes())->toBe($passes);
+})->with([
+    'at the maximum' => [0, true],
+    'over the maximum' => [1, false],
+]);
+
+it('limits the size of each file to the service request uploads maximum', function (int $bytesOverMaximum, bool $passes): void {
+    Storage::fake('s3');
+
+    $maxFileSizeInBytes = app(ResolveUploadsMediaCollectionForServiceRequest::class)()->getMaxFileSizeInMb() * 1000 * 1000;
+    $path = 'tmp/' . str()->uuid() . '.png';
+    Storage::disk('s3')->put($path, str_pad(UploadedFile::fake()->image('a.png')->getContent(), $maxFileSizeInBytes + $bytesOverMaximum, "\x00"));
+
+    $validator = Validator::make(['files' => [['path' => $path]]], ['files' => [new AcceptedServiceRequestUploadTypes()]]);
 
     expect($validator->passes())->toBe($passes);
 })->with([
