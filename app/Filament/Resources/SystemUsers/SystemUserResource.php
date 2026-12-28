@@ -51,11 +51,11 @@ class SystemUserResource extends Resource
 
     protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Users;
 
-    protected static ?string $navigationLabel = 'Programmatic Users';
+    protected static ?string $navigationLabel = 'API System Users';
 
-    protected static ?string $modelLabel = 'Programmatic User';
+    protected static ?string $modelLabel = 'API System User';
 
-    protected static ?string $breadcrumb = 'Programmatic Users';
+    protected static ?string $breadcrumb = 'API System Users';
 
     protected static ?int $navigationSort = 60;
 
