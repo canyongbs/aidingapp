@@ -55,6 +55,7 @@
     const field = ref(null);
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
+    const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
 
     const serverOptions = computed(() => ({
         process: async (fieldName, file, metadata, load, error, progress, abort) => {
@@ -172,7 +173,8 @@
         ref="field"
         label-idle="Drop files here or <span class='filepond--label-action'>Browse</span>"
         :allow-multiple="context.multiple"
-        :accepted-file-types="context.accept.join(', ')"
+        :allow-file-type-validation="!!acceptedFileTypes"
+        :accepted-file-types="acceptedFileTypes"
         :maxFiles="context.limit"
         :maxFileSize="context.size + 'MB'"
         :files="uploadedFiles"

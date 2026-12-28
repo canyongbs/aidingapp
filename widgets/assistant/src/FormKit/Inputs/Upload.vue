@@ -52,6 +52,7 @@
     const field = ref(null);
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
+    const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
     const processingCount = ref(0);
     const uploadProcessing = inject('uploadProcessing', null);
 
@@ -215,8 +216,8 @@
         :max-files="context.limit"
         :allow-file-size-validation="true"
         :max-file-size="context.size + 'MB'"
-        :allow-file-type-validation="!!context.accept"
-        :accepted-file-types="context.accept || null"
+        :allow-file-type-validation="!!acceptedFileTypes"
+        :accepted-file-types="acceptedFileTypes"
         :files="uploadedFiles"
         :server="serverOptions"
         @addfile="handleFileAdd"

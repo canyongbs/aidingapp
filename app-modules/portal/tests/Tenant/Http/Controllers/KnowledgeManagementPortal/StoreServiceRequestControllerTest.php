@@ -35,19 +35,24 @@
 */
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\ServiceManagement\Models\Secret;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestForm;
 use AidingApp\ServiceManagement\Models\ServiceRequestFormField;
+use AidingApp\ServiceManagement\Models\ServiceRequestFormStep;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Settings\LicenseSettings;
 use Illuminate\Bus\PendingBatch;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
@@ -300,6 +305,96 @@ it('rejects a password secret owned by another contact', function (): void {
 
     expect(ServiceRequest::query()->exists())->toBeFalse()
         ->and($secret->refresh()->related_id)->toBeNull();
+});
+
+describe('upload form fields', function (): void {
+    $setUp = function (bool $isFirstStepCombined): array {
+        $type = ServiceRequestType::factory()->create();
+        $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+        $type->update(['default_priority_id' => $priority->getKey()]);
+        $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create(['is_first_step_combined' => $isFirstStepCombined]);
+        $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+        $step->submissible()->associate($form);
+        $step->save();
+        $field = new ServiceRequestFormField([
+            'label' => 'Screenshot',
+            'type' => UploadFormFieldBlock::type(),
+            'is_required' => false,
+            'config' => [],
+        ]);
+        $field->submissible()->associate($form);
+        $field->step()->associate($step);
+        $field->save();
+        $step->update(['content' => ['type' => 'doc', 'content' => [[
+            'type' => 'customBlock',
+            'attrs' => ['id' => UploadFormFieldBlock::type(), 'config' => ['fieldId' => $field->getKey(), 'label' => 'Screenshot', 'isRequired' => false]],
+        ]]]]);
+
+        return [$type, $field];
+    };
+
+    $emptyZipArchive = "PK\x05\x06" . str_repeat("\x00", 18);
+
+    it('accepts an allowed file type on a custom upload field', function () use ($setUp): void {
+        Storage::fake('s3');
+
+        [$type, $field] = $setUp(false);
+        $contact = Contact::factory()->create();
+        $path = 'tmp/' . Str::uuid() . '.png';
+        Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
+
+        actingAs($contact, 'contact')->postJson(
+            route('api.portal.service-request.store', ['type' => $type]),
+            [
+                'Main' => ['title' => 'Portal upload test', 'description' => 'Allowed file types are accepted.'],
+                'Details' => [$field->getKey() => [['path' => $path, 'originalFileName' => 'screenshot.png']]],
+            ],
+        )->assertSuccessful();
+
+        expect(ServiceRequest::query()->count())->toBe(1);
+    });
+
+    it('rejects a disallowed file type on a custom upload field and saves nothing', function (bool $isFirstStepCombined, string $stepKey) use ($setUp, $emptyZipArchive): void {
+        Storage::fake('s3');
+
+        [$type, $field] = $setUp($isFirstStepCombined);
+        $contact = Contact::factory()->create();
+        $path = 'tmp/' . Str::uuid() . '.zip';
+        Storage::disk('s3')->put($path, $emptyZipArchive);
+
+        $data = ['Main' => ['title' => 'Portal upload test', 'description' => 'Disallowed file types are rejected.']];
+        $data[$stepKey][$field->getKey()] = [['path' => $path, 'originalFileName' => 'archive.zip']];
+
+        actingAs($contact, 'contact')->postJson(route('api.portal.service-request.store', ['type' => $type]), $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors("{$stepKey}.{$field->getKey()}");
+
+        expect(ServiceRequest::query()->exists())->toBeFalse();
+    })->with([
+        'separate step' => [false, 'Details'],
+        'step combined with the main step' => [true, 'Main'],
+    ]);
+
+    it('does not apply the custom field file type check to the main upload field', function () use ($setUp, $emptyZipArchive): void {
+        Bus::fake();
+        Storage::fake('s3');
+
+        [$type] = $setUp(false);
+        $contact = Contact::factory()->create();
+        $path = 'tmp/' . Str::uuid() . '.zip';
+        Storage::disk('s3')->put($path, $emptyZipArchive);
+
+        actingAs($contact, 'contact')->postJson(
+            route('api.portal.service-request.store', ['type' => $type]),
+            ['Main' => [
+                'title' => 'Portal upload test',
+                'description' => 'The main upload field is checked when its files are saved.',
+                'upload-file' => [['path' => $path, 'originalFileName' => 'archive.zip']],
+            ]],
+        )->assertSuccessful();
+
+        Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->jobs->count() === 1);
+    });
 });
 
 describe('checkbox form fields', function (): void {

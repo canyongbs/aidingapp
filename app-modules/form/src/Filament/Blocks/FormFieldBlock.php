@@ -43,6 +43,7 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor\RichContentCustomBlock;
 use Filament\Forms\Components\TextInput;
+use Illuminate\Contracts\Validation\ValidationRule;
 
 abstract class FormFieldBlock extends RichContentCustomBlock
 {
@@ -124,7 +125,7 @@ abstract class FormFieldBlock extends RichContentCustomBlock
     abstract public static function getFormKitSchema(SubmissibleField $field): array;
 
     /**
-     * @return array<int, string|Closure>
+     * @return array<int, string|Closure|ValidationRule>
      */
     public static function getValidationRules(SubmissibleField $field): array
     {
