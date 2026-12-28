@@ -168,7 +168,7 @@ class ListServiceRequests extends ListRecords
                     ->label('Age')
                     ->state(fn (ServiceRequest $record): ?int => $record->created_at ? (int) $record->created_at->diffInDays(now()) : null)
                     ->formatStateUsing(fn (int $state): string => $state . ' ' . Str::plural('day', $state))
-                    ->toggleable(),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('created_at', $direction === 'asc' ? 'desc' : 'asc')),
             ])
             ->filters([
                 SelectFilter::make('priority')

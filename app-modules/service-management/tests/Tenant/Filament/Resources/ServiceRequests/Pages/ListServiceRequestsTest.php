@@ -322,13 +322,42 @@ test('can sort service requests by updated date', function (): void {
         ->assertCanSeeTableRecords([$mostRecentlyUpdated, $leastRecentlyUpdated], inOrder: true);
 });
 
+test('can sort service requests by age', function (): void {
+    asSuperAdmin();
+
+    $openStatus = ServiceRequestStatus::factory()->open()->create();
+
+    $newer = ServiceRequest::factory()->create([
+        'status_id' => $openStatus->getKey(),
+        'created_at' => now()->subDays(2),
+    ]);
+
+    $older = ServiceRequest::factory()->create([
+        'status_id' => $openStatus->getKey(),
+        'created_at' => now()->subDays(5),
+    ]);
+
+    Livewire::test(ListServiceRequests::class)
+        ->sortTable('age', 'asc')
+        ->assertCanSeeTableRecords([$newer, $older], inOrder: true)
+        ->sortTable('age', 'desc')
+        ->assertCanSeeTableRecords([$older, $newer], inOrder: true);
+});
+
 test('the created column is hidden by default', function (): void {
     asSuperAdmin();
 
+    $serviceRequest = ServiceRequest::factory()->create([
+        'status_id' => ServiceRequestStatus::factory()->open()->create()->getKey(),
+    ]);
+
     Livewire::test(ListServiceRequests::class)
+        ->assertCanSeeTableRecords([$serviceRequest])
         ->assertCanRenderTableColumn('updated_at')
         ->assertCanNotRenderTableColumn('created_at')
-        ->assertCanRenderTableColumn('age');
+        ->assertCanRenderTableColumn('age')
+        ->toggleAllTableColumns()
+        ->assertCanRenderTableColumn('created_at');
 });
 
 test('the age column displays the number of full days since creation', function (int $hoursOld, string $expectedAge): void {
