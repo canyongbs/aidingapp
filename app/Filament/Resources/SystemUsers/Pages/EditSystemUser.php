@@ -49,7 +49,7 @@ class EditSystemUser extends EditRecord
 {
     protected static string $resource = SystemUserResource::class;
 
-    protected ?string $heading = 'Edit Programmatic (API) User';
+    protected ?string $heading = 'Edit API System User';
 
     public function form(Schema $schema): Schema
     {

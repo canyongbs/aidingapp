@@ -46,7 +46,7 @@ class CreateSystemUser extends CreateRecord
 {
     protected static string $resource = SystemUserResource::class;
 
-    protected ?string $heading = 'Create Programmatic (API) User';
+    protected ?string $heading = 'Create API System User';
 
     public function form(Schema $schema): Schema
     {
