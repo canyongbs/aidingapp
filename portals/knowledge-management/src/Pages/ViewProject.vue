@@ -39,15 +39,19 @@
     import Page from '@common/portal/Page.vue';
     import Pagination from '@common/portal/Pagination.vue';
     import { InboxIcon } from '@heroicons/vue/24/outline';
+    import { storeToRefs } from 'pinia';
     import { computed, ref, watch } from 'vue';
     import LoadFailedState from '../Components/LoadFailedState.vue';
     import PipelineSelect from '../Components/Projects/PipelineSelect.vue';
     import ProjectPipelineTable from '../Components/Projects/ProjectPipelineTable.vue';
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useProjectData } from './loaders.js';
 
     const { data: initialEnvelope } = useProjectData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const project = computed(() => initialEnvelope.value?.data ?? null);
     const pipelines = computed(() => project.value?.pipelines ?? []);
@@ -90,7 +94,7 @@
 </script>
 
 <template>
-    <Page v-if="project">
+    <Page v-if="project" :hero-gradient="homepageRedesignEnabled">
         <template #heading>Project Work</template>
         <template #description>{{ project.name }}</template>
 
@@ -127,7 +131,7 @@
         </ProjectPipelineTable>
     </Page>
 
-    <Page v-else>
+    <Page v-else :hero-gradient="homepageRedesignEnabled">
         <template #heading>404 Not Found</template>
 
         <template #breadcrumbs>
