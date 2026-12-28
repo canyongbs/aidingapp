@@ -43,7 +43,6 @@ use AidingApp\Project\Filament\Resources\Projects\Widgets\ProjectAccessWidget;
 use AidingApp\Project\Filament\Resources\Projects\Widgets\ProjectFilesWidget;
 use AidingApp\Project\Filament\Resources\Projects\Widgets\ProjectWorkPipelineWidget;
 use AidingApp\Project\Models\Project;
-use App\Features\DuplicateProjectsFeature;
 use CanyonGBS\Common\Filament\Actions\ArchiveAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Livewire;
@@ -128,8 +127,7 @@ class ViewProject extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            DuplicateProjectAction::make()
-                ->visible(fn (): bool => DuplicateProjectsFeature::active()),
+            DuplicateProjectAction::make(),
             ArchiveAction::make(),
         ];
     }

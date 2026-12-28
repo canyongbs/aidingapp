@@ -37,7 +37,6 @@
 use AidingApp\Project\Filament\Resources\Projects\Pages\ViewProject;
 use AidingApp\Project\Filament\Resources\Projects\ProjectResource;
 use AidingApp\Project\Models\Project;
-use App\Features\DuplicateProjectsFeature;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
@@ -48,8 +47,6 @@ use function Pest\Laravel\assertDatabaseMissing;
 use function Tests\asSuperAdmin;
 
 beforeEach(function (): void {
-    DuplicateProjectsFeature::activate();
-
     asSuperAdmin();
 });
 
