@@ -39,12 +39,14 @@ use AidingApp\ServiceManagement\Enums\ServiceRequestAssignmentStatus;
 use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\Pages\ViewServiceRequest;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequestHistory;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use AidingApp\ServiceManagement\Notifications\ServiceRequestReclassified;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\IndividualAssigner;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\RoundRobinAssigner;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\WorkloadAssigner;
@@ -53,6 +55,7 @@ use CodeWithDennis\FilamentSelectTree\SelectTree;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -873,6 +876,8 @@ test('reclassify rolls back changes on failure and shows error notification', fu
 
     asSuperAdmin();
 
+    NotificationFacade::fake();
+
     Livewire::test(ViewServiceRequest::class, [
         'record' => $serviceRequest->getRouteKey(),
     ])
@@ -885,9 +890,73 @@ test('reclassify rolls back changes on failure and shows error notification', fu
             Notification::make()
                 ->title('Something went wrong reclassifying the service request.')
                 ->danger()
-        );
+        )
+        ->assertNoRedirect();
 
     expect($serviceRequest->refresh()->priority_id)->toBe($originalPriority->getKey());
+
+    NotificationFacade::assertNothingSent();
+});
+
+test('reclassify to a type the user is not a member of redirects to the list and sends a database notification', function (): void {
+    $user = User::factory()->create();
+
+    $department = Department::factory()->create();
+    $user->department()->associate($department)->save();
+
+    $originalType = ServiceRequestType::factory()->create([
+        'assignment_type' => ServiceRequestTypeAssignmentTypes::None,
+    ]);
+    $originalType->managerDepartments()->attach($department);
+
+    $newType = ServiceRequestType::factory()->create([
+        'assignment_type' => ServiceRequestTypeAssignmentTypes::None,
+    ]);
+
+    $originalPriority = ServiceRequestPriority::factory()->create([
+        'type_id' => $originalType->getKey(),
+    ]);
+
+    $newPriority = ServiceRequestPriority::factory()->create([
+        'type_id' => $newType->getKey(),
+    ]);
+
+    $serviceRequest = ServiceRequest::factory()->state([
+        'status_id' => ServiceRequestStatus::factory()->create([
+            'classification' => SystemServiceRequestClassification::Open,
+        ])->getKey(),
+        'priority_id' => $originalPriority->getKey(),
+    ])->create();
+
+    $user->givePermissionTo('service_request.view-any');
+    $user->givePermissionTo('service_request.*.view');
+    $user->givePermissionTo('service_request.*.update');
+
+    actingAs($user->refresh());
+
+    NotificationFacade::fake();
+
+    Livewire::test(ViewServiceRequest::class, [
+        'record' => $serviceRequest->getRouteKey(),
+    ])
+        ->callAction('reclassify', data: [
+            'type_id' => $newType->getKey(),
+            'priority_id' => $newPriority->getKey(),
+            'assignment_method' => 'default',
+        ])
+        ->assertNotified(
+            Notification::make()
+                ->title('Service request reclassified successfully.')
+                ->success()
+        )
+        ->assertRedirect(ServiceRequestResource::getUrl('index'));
+
+    NotificationFacade::assertSentTo(
+        $user,
+        fn (ServiceRequestReclassified $notification): bool => $notification->serviceRequest->is($serviceRequest)
+            && $notification->previousTypeName === $originalType->name
+            && $notification->newTypeName === $newType->name,
+    );
 });
 
 test('reclassify shows success notification on completion', function (): void {

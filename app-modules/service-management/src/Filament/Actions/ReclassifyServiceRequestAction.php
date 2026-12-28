@@ -44,6 +44,7 @@ use AidingApp\ServiceManagement\Models\Scopes\ManagesServiceRequestType;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
+use AidingApp\ServiceManagement\Notifications\ServiceRequestReclassified;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\Scopes\WhereFullNameLike;
 use App\Models\User;
@@ -157,6 +158,8 @@ class ReclassifyServiceRequestAction extends Action
                     ]),
             ])
             ->action(function (array $data, ServiceRequest $record): void {
+                $previousTypeName = $record->priority->type->name;
+
                 try {
                     DB::beginTransaction();
 
@@ -192,11 +195,6 @@ class ReclassifyServiceRequestAction extends Action
                     }
 
                     DB::commit();
-
-                    Notification::make()
-                        ->title('Service request reclassified successfully.')
-                        ->success()
-                        ->send();
                 } catch (Throwable $exception) {
                     DB::rollBack();
 
@@ -206,8 +204,22 @@ class ReclassifyServiceRequestAction extends Action
                         ->title('Something went wrong reclassifying the service request.')
                         ->danger()
                         ->send();
+
+                    $this->failure();
+
+                    return;
                 }
+
+                $user = auth()->user();
+                assert($user instanceof User);
+
+                $user->notify(new ServiceRequestReclassified($record, $previousTypeName, $record->priority->type->name));
+
+                Notification::make()
+                    ->title('Service request reclassified successfully.')
+                    ->success()
+                    ->send();
             })
-            ->successRedirectUrl(fn (ServiceRequest $record): string => ServiceRequestResource::getUrl('view', ['record' => $record]));
+            ->successRedirectUrl(fn (): string => ServiceRequestResource::getUrl('index'));
     }
 }
