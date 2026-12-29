@@ -38,12 +38,16 @@
     import Page from '@common/portal/Page.vue';
     import PageCard from '@common/portal/PageCard.vue';
     import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/16/solid';
+    import { storeToRefs } from 'pinia';
     import { Card } from 'primevue';
     import { computed, ref } from 'vue';
     import formatDateTime from '../Services/FormatDateTime.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useLicensesData } from './loaders.js';
 
     const { data: licensesData } = useLicensesData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const productLicenses = computed(() => licensesData.value ?? { activeLicense: [], expiredLicense: [] });
 
@@ -55,7 +59,7 @@
 </script>
 
 <template>
-    <Page>
+    <Page :hero-gradient="homepageRedesignEnabled">
         <template #heading> Licenses </template>
         <template #description> View and manage your software licenses </template>
 
