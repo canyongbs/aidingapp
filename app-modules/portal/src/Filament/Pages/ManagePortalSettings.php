@@ -47,8 +47,6 @@ use AidingApp\Portal\Settings\AiDisclaimerSettings;
 use AidingApp\Portal\Settings\PortalSettings;
 use App\Enums\Feature;
 use App\Enums\NavigationGroup;
-use App\Features\PortalHomepageRedesignFeature;
-use App\Models\SettingsPropertyWithMedia;
 use App\Models\User;
 use App\Rules\ValidUrl;
 use CanyonGBS\Common\Filament\Forms\Components\ColorSelect;
@@ -236,11 +234,9 @@ class ManagePortalSettings extends SettingsPage
                             ])
                             ->helperText('Upload a photo of your campus or organization. The portal automatically applies a gradient using your brand colors.')
                             ->model(
-                                fn (): ?SettingsPropertyWithMedia => PortalHomepageRedesignFeature::active()
-                                    ? PortalSettings::getSettingsPropertyModel('portal.organization_image')
-                                    : null,
+                                PortalSettings::getSettingsPropertyModel('portal.organization_image'),
                             )
-                            ->visible(fn (Get $get): bool => PortalHomepageRedesignFeature::active() && $get('knowledge_management_portal_enabled')),
+                            ->visible(fn (Get $get): mixed => $get('knowledge_management_portal_enabled')),
                         Actions::make([
                             Action::make('view')
                                 ->url(fn (): string => route('portal.show'))

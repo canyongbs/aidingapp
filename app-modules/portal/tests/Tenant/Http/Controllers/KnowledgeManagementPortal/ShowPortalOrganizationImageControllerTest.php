@@ -35,7 +35,6 @@
 */
 
 use AidingApp\Portal\Settings\PortalSettings;
-use App\Features\PortalHomepageRedesignFeature;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -59,8 +58,6 @@ $addOrganizationImage = function (): void {
 };
 
 it('redirects to the converted organization image', function () use ($addOrganizationImage): void {
-    PortalHomepageRedesignFeature::activate();
-
     $addOrganizationImage();
 
     $organizationImage = PortalSettings::getSettingsPropertyModel('portal.organization_image')->getFirstMedia('organization_image');
@@ -72,8 +69,6 @@ it('redirects to the converted organization image', function () use ($addOrganiz
 });
 
 it('redirects to the original organization image until its conversion is generated', function () use ($addOrganizationImage): void {
-    PortalHomepageRedesignFeature::activate();
-
     $addOrganizationImage();
 
     $organizationImage = PortalSettings::getSettingsPropertyModel('portal.organization_image')->getFirstMedia('organization_image');
@@ -83,16 +78,6 @@ it('redirects to the original organization image until its conversion is generat
         ->assertRedirect('https://media.test/' . $organizationImage->getPathRelativeToRoot());
 });
 
-it('returns not found while the portal homepage redesign is inactive', function () use ($addOrganizationImage): void {
-    PortalHomepageRedesignFeature::deactivate();
-
-    $addOrganizationImage();
-
-    get(route('api.portal.organization-image'))->assertNotFound();
-});
-
 it('returns not found when no organization image has been uploaded', function (): void {
-    PortalHomepageRedesignFeature::activate();
-
     get(route('api.portal.organization-image'))->assertNotFound();
 });

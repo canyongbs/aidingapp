@@ -45,7 +45,6 @@ use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
 use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\Scopes\VisibleToPortalContact;
-use App\Features\PortalHomepageRedesignFeature;
 use App\Http\Controllers\Controller;
 use App\Settings\LicenseSettings;
 use Filament\Support\Colors\Color;
@@ -64,9 +63,8 @@ class KnowledgeManagementPortalController extends Controller
             ->getFirstMedia('logo');
         $favicon = $settings->getSettingsPropertyModel('portal.favicon')
             ->getFirstMedia('portal_favicon');
-        $isHomepageRedesignEnabled = PortalHomepageRedesignFeature::active();
-        $hasOrganizationImage = $isHomepageRedesignEnabled
-            && $settings->getSettingsPropertyModel('portal.organization_image')->hasMedia('organization_image');
+        $hasOrganizationImage = $settings->getSettingsPropertyModel('portal.organization_image')
+            ->hasMedia('organization_image');
         $contact = auth()->guard('contact')->user();
 
         if (! auth()->guard('contact')->check() && ! session()->has('guest_id')) {
@@ -86,7 +84,6 @@ class KnowledgeManagementPortalController extends Controller
                 conversionName: 'portal_favicon',
             ),
             'organization_image' => $hasOrganizationImage ? route('api.portal.organization-image') : null,
-            'homepage_redesign_enabled' => $isHomepageRedesignEnabled,
             'app_name' => config('app.name'),
             'display_timezone' => app(ResolvePortalDisplayTimezone::class)(),
             'primary_color' => collect(Color::all()[$settings->knowledge_management_portal_primary_color->value ?? 'blue'])

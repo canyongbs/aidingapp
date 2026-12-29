@@ -39,7 +39,6 @@ use AidingApp\KnowledgeBase\Enums\KnowledgeBaseCategoryTabOrder;
 use AidingApp\KnowledgeBase\Settings\KnowledgeBasePortalSettings;
 use AidingApp\Portal\Settings\PortalSettings;
 use AidingApp\Portal\Support\PendingKnowledgeManagementPortalAuthentication;
-use App\Features\PortalHomepageRedesignFeature;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -95,49 +94,29 @@ describe('pending authentication', function () use ($enablePortal): void {
     });
 });
 
-describe('homepage redesign', function () use ($enablePortal): void {
+describe('organization image', function () use ($enablePortal): void {
     $addOrganizationImage = function (): void {
         PortalSettings::getSettingsPropertyModel('portal.organization_image')
             ->addMedia(UploadedFile::fake()->image('campus.jpg', 1600, 900))
             ->toMediaCollection('organization_image');
     };
 
-    it('does not return the organization image while the portal homepage redesign is inactive', function () use ($enablePortal, $addOrganizationImage): void {
+    it('returns the uploaded organization image', function () use ($enablePortal, $addOrganizationImage): void {
         Storage::fake('s3');
-
-        PortalHomepageRedesignFeature::deactivate();
 
         $enablePortal();
         $addOrganizationImage();
 
         $response = getJson(route('api.portal.define'))->assertOk();
 
-        expect($response->json('homepage_redesign_enabled'))->toBeFalse()
-            ->and($response->json('organization_image'))->toBeNull();
-    });
-
-    it('returns the organization image while the portal homepage redesign is active', function () use ($enablePortal, $addOrganizationImage): void {
-        Storage::fake('s3');
-
-        PortalHomepageRedesignFeature::activate();
-
-        $enablePortal();
-        $addOrganizationImage();
-
-        $response = getJson(route('api.portal.define'))->assertOk();
-
-        expect($response->json('homepage_redesign_enabled'))->toBeTrue()
-            ->and($response->json('organization_image'))->toBe(route('api.portal.organization-image'));
+        expect($response->json('organization_image'))->toBe(route('api.portal.organization-image'));
     });
 
     it('returns no organization image when none has been uploaded', function () use ($enablePortal): void {
-        PortalHomepageRedesignFeature::activate();
-
         $enablePortal();
 
         $response = getJson(route('api.portal.define'))->assertOk();
 
-        expect($response->json('homepage_redesign_enabled'))->toBeTrue()
-            ->and($response->json('organization_image'))->toBeNull();
+        expect($response->json('organization_image'))->toBeNull();
     });
 });

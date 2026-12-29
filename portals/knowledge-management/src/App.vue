@@ -107,7 +107,6 @@
         assistantWidgetLoaderUrl,
         assistantWidgetConfigUrl,
         errorLoading,
-        homepageRedesignEnabled,
     } = storeToRefs(config);
 
     const authStore = useAuthStore();
@@ -195,7 +194,7 @@
     // Hide navbar search on pages that already show their own hero search.
     const hideHeaderSearch = computed(() => ['home', 'view-category', 'view-subcategory'].includes(route.name));
 
-    const hideHeaderNewRequest = computed(() => homepageRedesignEnabled.value && route.name === 'home');
+    const hideHeaderNewRequest = computed(() => route.name === 'home');
 
     function onHeaderSearch(query) {
         router.push({ name: 'home', query: { search: query } });
@@ -352,7 +351,7 @@
                     :requires-authentication="requiresAuthentication || hasServiceManagement"
                     :menu-items="menuItems"
                     :hide-search="hideHeaderSearch"
-                    :account-menu="homepageRedesignEnabled"
+                    account-menu
                     @show-login="showLogin = true"
                     @logout="logout"
                     @search="onHeaderSearch"
