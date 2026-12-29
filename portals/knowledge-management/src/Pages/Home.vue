@@ -32,15 +32,11 @@
 </COPYRIGHT>
 -->
 <script setup>
-    import BaseButton from '@common/BaseButton.vue';
-    import BaseCallout from '@common/BaseCallout.vue';
-    import Breadcrumbs from '@common/portal/Breadcrumbs.vue';
     import HeroSearch from '@common/portal/HeroSearch.vue';
     import HelpCenter from '@common/portal/home/HelpCenter.vue';
     import QuickActions from '@common/portal/home/QuickActions.vue';
     import Page from '@common/portal/Page.vue';
     import SearchResults from '@common/portal/SearchResults.vue';
-    import { ArrowRightIcon } from '@heroicons/vue/16/solid';
     import {
         BellIcon,
         DocumentDuplicateIcon,
@@ -50,10 +46,7 @@
     } from '@heroicons/vue/24/outline';
     import { storeToRefs } from 'pinia';
     import { computed } from 'vue';
-    import {
-        describeActiveAdvisoryCount,
-        summarizeActiveAdvisoryCount,
-    } from '../Components/Advisories/advisoryPresentation.js';
+    import { summarizeActiveAdvisoryCount } from '../Components/Advisories/advisoryPresentation.js';
     import { useActiveAdvisoryCount } from '../Composables/useActiveAdvisoryCount.js';
     import { useKnowledgeManagementSearch } from '../Composables/useKnowledgeManagementSearch.js';
     import { categoryRoute } from '../Services/KnowledgeBaseRoutes.js';
@@ -65,7 +58,7 @@
     const { data: categories } = useCategoriesData();
     const { data: tags } = useTagsData();
 
-    const { homepageRedesignEnabled, organizationImage } = storeToRefs(useConfigStore());
+    const { organizationImage } = storeToRefs(useConfigStore());
     const { user } = storeToRefs(useAuthStore());
     const { hasServiceManagement, isStatusEnabled, isAdvisoryEnabled } = storeToRefs(useFeatureStore());
 
@@ -148,22 +141,10 @@
 </script>
 
 <template>
-    <Page :hero="homepageRedesignEnabled" :hero-image="organizationImage">
-        <template #heading>
-            <template v-if="homepageRedesignEnabled">{{ greeting }}</template>
-            <template v-else> Need help? </template>
-        </template>
+    <Page hero :hero-image="organizationImage">
+        <template #heading>{{ greeting }}</template>
 
-        <template #description>
-            <template v-if="homepageRedesignEnabled">
-                Find answers, explore campus services, or get help from our team.
-            </template>
-            <template v-else> Search our knowledge base for advice and answers </template>
-        </template>
-
-        <template v-if="!homepageRedesignEnabled" #breadcrumbs>
-            <Breadcrumbs currentCrumb="Home" />
-        </template>
+        <template #description> Find answers, explore campus services, or get help from our team. </template>
 
         <template #belowHeaderContent>
             <HeroSearch
@@ -171,37 +152,16 @@
                 v-model="searchQuery"
                 :tags="tags ?? {}"
                 :selectedTags="selectedTags"
-                :solid="homepageRedesignEnabled"
-                :placeholder="homepageRedesignEnabled ? 'Search articles and categories' : undefined"
+                solid
+                placeholder="Search articles and categories"
                 @toggle-tag="toggleTag"
                 @search="submitSearch"
             />
         </template>
 
-        <template v-if="homepageRedesignEnabled && quickActions.length > 0" #overlap>
+        <template v-if="quickActions.length > 0" #overlap>
             <QuickActions :actions="quickActions" />
         </template>
-
-        <BaseCallout
-            v-if="!homepageRedesignEnabled && activeAdvisoryCount > 0"
-            tone="warning"
-            title="Active advisories"
-            :description="describeActiveAdvisoryCount(activeAdvisoryCount)"
-            class="mb-2"
-        >
-            <template #actions>
-                <BaseButton
-                    tag="router-link"
-                    :to="{ name: 'advisories' }"
-                    color="gray"
-                    size="md"
-                    :icon="ArrowRightIcon"
-                    icon-position="after"
-                >
-                    View advisories
-                </BaseButton>
-            </template>
-        </BaseCallout>
 
         <SearchResults
             v-if="isSearchActive"
@@ -223,15 +183,11 @@
         >
         </SearchResults>
 
-        <template v-else-if="homepageRedesignEnabled">
-            <HelpCenter
-                v-if="categoriesWithRoutes.length > 0"
-                :categories="categoriesWithRoutes"
-                title="Browse by topic"
-                variant="topic"
-            />
-        </template>
-
-        <HelpCenter v-else :categories="categoriesWithRoutes"></HelpCenter>
+        <HelpCenter
+            v-else-if="categoriesWithRoutes.length > 0"
+            :categories="categoriesWithRoutes"
+            title="Browse by topic"
+            variant="topic"
+        />
     </Page>
 </template>

@@ -37,7 +37,6 @@
 namespace AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal;
 
 use AidingApp\Portal\Settings\PortalSettings;
-use App\Features\PortalHomepageRedesignFeature;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -45,8 +44,6 @@ class ShowPortalOrganizationImageController
 {
     public function __invoke(PortalSettings $settings): RedirectResponse
     {
-        abort_unless(PortalHomepageRedesignFeature::active(), Response::HTTP_NOT_FOUND);
-
         $organizationImage = $settings->getSettingsPropertyModel('portal.organization_image')
             ->getFirstMedia('organization_image');
 
