@@ -97,6 +97,31 @@ it('can bulk delete statuses', function (): void {
     $statuses->each(fn (KnowledgeBaseStatus $status) => assertSoftDeleted($status));
 });
 
+it('does not bulk delete a system protected status', function (): void {
+    asSuperAdmin();
+
+    $status = KnowledgeBaseStatus::factory()->create();
+    $protectedStatus = KnowledgeBaseStatus::factory()->systemProtected()->create();
+
+    Livewire::test(KnowledgeBaseStatusesTable::class)
+        ->selectTableRecords([$status, $protectedStatus])
+        ->callAction(TestAction::make('delete')->table()->bulk());
+
+    assertSoftDeleted($status);
+    assertNotSoftDeleted($protectedStatus);
+});
+
+it('hides the `edit` action for a system protected status', function (): void {
+    asSuperAdmin();
+
+    $status = KnowledgeBaseStatus::factory()->create();
+    $protectedStatus = KnowledgeBaseStatus::factory()->systemProtected()->create();
+
+    Livewire::test(KnowledgeBaseStatusesTable::class)
+        ->assertActionVisible(TestAction::make('edit')->table($status))
+        ->assertActionHidden(TestAction::make('edit')->table($protectedStatus));
+});
+
 describe('authorization', function (): void {
     it('denies access to the table without the `settings.view-any` permission', function (): void {
         actingAs(User::factory()->create());

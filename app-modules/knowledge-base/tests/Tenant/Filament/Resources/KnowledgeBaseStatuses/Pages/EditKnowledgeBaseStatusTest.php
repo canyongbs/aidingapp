@@ -205,3 +205,13 @@ it('links back to the statuses tab', function (): void {
     expect(KnowledgeBaseStatusResource::getUrl())->toBe($tabUrl)
         ->and(array_key_first(Livewire::test(EditKnowledgeBaseStatus::class, ['record' => $status->getRouteKey()])->instance()->getBreadcrumbs()))->toBe($tabUrl);
 });
+
+it('denies access to the edit page for a system protected status', function (): void {
+    $knowledgeBaseStatus = KnowledgeBaseStatus::factory()->systemProtected()->create();
+
+    asSuperAdmin()
+        ->get(KnowledgeBaseStatusResource::getUrl('edit', [
+            'record' => $knowledgeBaseStatus,
+        ]))
+        ->assertForbidden();
+});
