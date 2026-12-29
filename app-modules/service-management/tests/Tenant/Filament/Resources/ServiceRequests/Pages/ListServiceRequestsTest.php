@@ -58,6 +58,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\freezeSecond;
 use function Tests\asSuperAdmin;
 
 test('The correct details are displayed on the ListServiceRequests page', function (): void {
@@ -110,13 +111,10 @@ test('The correct details are displayed on the ListServiceRequests page', functi
         ->assertTableColumnExists('related_to')
         ->assertTableColumnExists('sla')
         ->assertTableColumnExists('feedback_summary')
-        ->assertTableColumnExists('dates')
         ->assertSee('Manager:')
         ->assertSee('Customer:')
         ->assertSee('Response:')
         ->assertSee('Resolution:')
-        ->assertSee('Created:')
-        ->assertSee('Updated:')
         ->assertTableFilterExists('assignedTo', fn (SelectFilter $filter): bool => ($filter->getOptions()['']['unassigned'] ?? null) === 'Unassigned')
         ->assertSeeInOrder(['CSAT:', 'N/A', 'NPS:', 'N/A']);
 
@@ -131,8 +129,6 @@ test('The correct details are displayed on the ListServiceRequests page', functi
             ->assertSee($serviceRequest->category->getLabel())
             ->assertSee($serviceRequest->status->name)
             ->assertSee($serviceRequest->respondent->full_name)
-            ->assertSee($serviceRequest->created_at->format('M j, Y') . ' (0 days)')
-            ->assertSee($serviceRequest->updated_at->format('M j, Y') . ' (0 days)')
     );
 });
 
@@ -180,13 +176,10 @@ test('The correct details are displayed on the ListServiceRequests page via dire
         ->assertTableColumnExists('related_to')
         ->assertTableColumnExists('sla')
         ->assertTableColumnExists('feedback_summary')
-        ->assertTableColumnExists('dates')
         ->assertSee('Manager:')
         ->assertSee('Customer:')
         ->assertSee('Response:')
         ->assertSee('Resolution:')
-        ->assertSee('Created:')
-        ->assertSee('Updated:')
         ->assertSee($user->full_name)
         ->assertSeeInOrder(['CSAT:', 'N/A', 'NPS:', 'N/A']);
 
@@ -201,8 +194,6 @@ test('The correct details are displayed on the ListServiceRequests page via dire
             ->assertSee($serviceRequest->category->getLabel())
             ->assertSee($serviceRequest->status->name)
             ->assertSee($serviceRequest->respondent->full_name)
-            ->assertSee($serviceRequest->created_at->format('M j, Y') . ' (0 days)')
-            ->assertSee($serviceRequest->updated_at->format('M j, Y') . ' (0 days)')
     );
 });
 
@@ -306,6 +297,86 @@ test('can sort service requests by type', function (): void {
         ->sortTable('priority.type.name', 'desc')
         ->assertCanSeeTableRecords([$secondServiceRequest, $firstServiceRequest], inOrder: true);
 });
+
+test('can sort service requests by updated date', function (): void {
+    asSuperAdmin();
+
+    $openStatus = ServiceRequestStatus::factory()->open()->create();
+
+    $leastRecentlyUpdated = ServiceRequest::factory()->create([
+        'status_id' => $openStatus->getKey(),
+        'created_at' => now()->subDays(2),
+        'updated_at' => now()->subDays(2),
+    ]);
+
+    $mostRecentlyUpdated = ServiceRequest::factory()->create([
+        'status_id' => $openStatus->getKey(),
+        'created_at' => now()->subDays(5),
+        'updated_at' => now()->subDay(),
+    ]);
+
+    Livewire::test(ListServiceRequests::class)
+        ->sortTable('updated_at', 'asc')
+        ->assertCanSeeTableRecords([$leastRecentlyUpdated, $mostRecentlyUpdated], inOrder: true)
+        ->sortTable('updated_at', 'desc')
+        ->assertCanSeeTableRecords([$mostRecentlyUpdated, $leastRecentlyUpdated], inOrder: true);
+});
+
+test('can sort service requests by age', function (): void {
+    asSuperAdmin();
+
+    $openStatus = ServiceRequestStatus::factory()->open()->create();
+
+    $newer = ServiceRequest::factory()->create([
+        'status_id' => $openStatus->getKey(),
+        'created_at' => now()->subDays(2),
+    ]);
+
+    $older = ServiceRequest::factory()->create([
+        'status_id' => $openStatus->getKey(),
+        'created_at' => now()->subDays(5),
+    ]);
+
+    Livewire::test(ListServiceRequests::class)
+        ->sortTable('age', 'asc')
+        ->assertCanSeeTableRecords([$newer, $older], inOrder: true)
+        ->sortTable('age', 'desc')
+        ->assertCanSeeTableRecords([$older, $newer], inOrder: true);
+});
+
+test('the created column is hidden by default', function (): void {
+    asSuperAdmin();
+
+    $serviceRequest = ServiceRequest::factory()->create([
+        'status_id' => ServiceRequestStatus::factory()->open()->create()->getKey(),
+    ]);
+
+    Livewire::test(ListServiceRequests::class)
+        ->assertCanSeeTableRecords([$serviceRequest])
+        ->assertCanRenderTableColumn('updated_at')
+        ->assertCanNotRenderTableColumn('created_at')
+        ->assertCanRenderTableColumn('age')
+        ->toggleAllTableColumns()
+        ->assertCanRenderTableColumn('created_at');
+});
+
+test('the age column displays the number of full days since creation', function (int $hoursOld, string $expectedAge): void {
+    asSuperAdmin();
+
+    freezeSecond();
+
+    $serviceRequest = ServiceRequest::factory()->create([
+        'status_id' => ServiceRequestStatus::factory()->open()->create()->getKey(),
+        'created_at' => now()->subHours($hoursOld),
+    ]);
+
+    Livewire::test(ListServiceRequests::class)
+        ->assertTableColumnFormattedStateSet('age', $expectedAge, $serviceRequest);
+})->with([
+    'less than a day' => [23, '0 days'],
+    'one day' => [24, '1 day'],
+    'several days' => [74, '3 days'],
+]);
 
 test('type column displays the correct service request type name', function (): void {
     asSuperAdmin();
