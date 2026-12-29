@@ -299,6 +299,11 @@ export function useServiceRequestWizard() {
         customStepRefs.value[index] = el;
     }
 
+    // The total file limit is reported on the upload fields of every step, so removing a file clears them all.
+    function clearUploadErrors() {
+        customStepRefs.value.forEach((stepRef) => stepRef?.clearUploadErrors?.());
+    }
+
     async function flushCustomPasswordFields() {
         const results = await Promise.all(
             customStepRefs.value.filter(Boolean).map((stepRef) => stepRef.flushPasswordFields?.() ?? true),
@@ -353,6 +358,7 @@ export function useServiceRequestWizard() {
         onAiResolutionSkip,
         doSubmit,
         setCustomStepRef,
+        clearUploadErrors,
         setQuestionStepRef,
         cacheGeneratedQuestion,
     };

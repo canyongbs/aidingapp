@@ -59,6 +59,8 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
+use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
+
 beforeEach(function (): void {
     $portalSettings = app(PortalSettings::class);
     $portalSettings->knowledge_management_portal_enabled = true;
@@ -557,6 +559,28 @@ describe('upload form fields', function (): void {
         Bus::assertNothingBatched();
     });
 
+    it('rejects too many files on the main upload field when no custom upload field is used', function () use ($setUp): void {
+        Bus::fake();
+
+        [$type] = $setUp(false);
+        $contact = Contact::factory()->create();
+        $files = array_map(
+            fn (): array => ['path' => 'tmp/' . Str::uuid() . '.png', 'originalFileName' => 'file.png'],
+            range(1, 7),
+        );
+
+        actingAs($contact, 'contact')->postJson(
+            route('api.portal.service-request.store', ['type' => $type]),
+            ['Main' => ['title' => 'Portal limit test', 'description' => 'Files are limited.', 'upload-file' => $files]],
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('Main.upload-file');
+
+        expect(ServiceRequest::query()->exists())->toBeFalse();
+
+        Bus::assertNothingBatched();
+    });
+
     it('limits the total number of files when custom upload fields are used', function (int $mainFiles, int $customFiles, bool $isAccepted) use ($setUp): void {
         Storage::fake('s3');
         Bus::fake();
@@ -592,7 +616,7 @@ describe('upload form fields', function (): void {
         'over the limit' => [6, 1, false],
     ]);
 
-    it('removes temporary files when saving custom upload media fails', function () use ($setUp): void {
+    it('removes temporary and copied files when saving custom upload media fails', function (string $event) use ($setUp): void {
         Storage::fake('s3');
         Bus::fake();
 
@@ -600,7 +624,7 @@ describe('upload form fields', function (): void {
         $contact = Contact::factory()->create();
         $path = 'tmp/' . Str::uuid() . '.png';
         Storage::disk('s3')->put($path, UploadedFile::fake()->image('upload.png')->getContent());
-        Event::listen('eloquent.creating: ' . Media::class, function (): never {
+        Event::listen($event, function (): never {
             throw new RuntimeException('Media persistence failed.');
         });
 
@@ -615,10 +639,12 @@ describe('upload form fields', function (): void {
         )->assertInternalServerError();
 
         expect(ServiceRequest::query()->exists())->toBeFalse()
-            ->and(Media::query()->exists())->toBeFalse();
-
-        Storage::disk('s3')->assertMissing($path);
-    });
+            ->and(Media::query()->exists())->toBeFalse()
+            ->and(Storage::disk('s3')->allFiles())->toBe([]);
+    })->with([
+        'before the file is copied' => fn (): string => 'eloquent.creating: ' . Media::class,
+        'after the file is copied' => MediaHasBeenAddedEvent::class,
+    ]);
 });
 
 describe('checkbox form fields', function (): void {

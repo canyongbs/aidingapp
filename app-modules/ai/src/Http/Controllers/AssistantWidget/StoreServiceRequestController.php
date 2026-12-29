@@ -114,13 +114,14 @@ class StoreServiceRequestController extends Controller
 
         $form = null;
         $customFieldData = collect();
+        $uploadFieldIds = [];
 
-        if ($type->form) {
-            $form = app(GenerateServiceRequestForm::class)->execute($type, $uploadsMediaCollection);
+        try {
+            if ($type->form) {
+                $form = app(GenerateServiceRequestForm::class)->execute($type, $uploadsMediaCollection);
 
-            $validation = $this->buildCustomFieldValidation($form);
+                $validation = $this->buildCustomFieldValidation($form);
 
-            try {
                 $validated = Validator::make(
                     $data['custom_fields'] ?? [],
                     $validation['rules'],
@@ -135,17 +136,17 @@ class StoreServiceRequestController extends Controller
                     ->where('type', UploadFormFieldBlock::type())
                     ->map->getKey()
                     ->all();
-
-                app(EnsureServiceRequestUploadsAreWithinLimit::class)(
-                    $customFieldData->only($uploadFieldIds)->all(),
-                    'attachments',
-                    $data['attachments'] ?? [],
-                );
-            } catch (ValidationException $exception) {
-                return response()->json([
-                    'errors' => (object) $exception->errors(),
-                ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
+
+            app(EnsureServiceRequestUploadsAreWithinLimit::class)(
+                $customFieldData->only($uploadFieldIds)->all(),
+                'attachments',
+                $data['attachments'] ?? [],
+            );
+        } catch (ValidationException $exception) {
+            return response()->json([
+                'errors' => (object) $exception->errors(),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         DB::beginTransaction();

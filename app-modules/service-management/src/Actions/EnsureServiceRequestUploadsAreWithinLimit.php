@@ -50,13 +50,6 @@ class EnsureServiceRequestUploadsAreWithinLimit
      */
     public function __invoke(array $uploadFieldFiles, string $mainAttribute, array $mainFiles): void
     {
-        $uploadFieldFiles = array_filter($uploadFieldFiles);
-
-        // The main upload field keeps its existing behavior, where only the browser limits the number of files.
-        if ($uploadFieldFiles === []) {
-            return;
-        }
-
         $uploadsMediaCollection = app(ResolveUploadsMediaCollectionForServiceRequest::class)();
 
         assert($uploadsMediaCollection !== null);

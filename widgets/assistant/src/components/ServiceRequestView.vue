@@ -32,7 +32,7 @@
 </COPYRIGHT>
 -->
 <script setup>
-    import { defineEmits, defineProps } from 'vue';
+    import { defineEmits, defineProps, provide } from 'vue';
     import { useServiceRequestWizard } from '../composables/useServiceRequestWizard.js';
     import AiResolutionStep from './ServiceRequest/AiResolutionStep.vue';
     import CustomFieldsStep from './ServiceRequest/CustomFieldsStep.vue';
@@ -83,9 +83,12 @@
         onAiResolutionDeclined,
         onAiResolutionSkip,
         setCustomStepRef,
+        clearUploadErrors,
         setQuestionStepRef,
         cacheGeneratedQuestion,
     } = useServiceRequestWizard();
+
+    provide('clearUploadErrors', clearUploadErrors);
 </script>
 
 <template>

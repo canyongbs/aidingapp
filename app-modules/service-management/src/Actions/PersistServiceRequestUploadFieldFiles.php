@@ -42,6 +42,7 @@ use AidingApp\ServiceManagement\Models\ServiceRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PersistServiceRequestUploadFieldFiles
 {
@@ -73,6 +74,8 @@ class PersistServiceRequestUploadFieldFiles
                 ]);
             }
 
+            $existingMediaIds = $serviceRequest->media()->pluck('id');
+
             try {
                 $media = $serviceRequest
                     ->addMediaFromDisk($path, 's3')
@@ -84,10 +87,14 @@ class PersistServiceRequestUploadFieldFiles
                     ->toMediaCollection($collection);
             } finally {
                 Storage::disk('s3')->delete($path);
-            }
 
-            // Stored files are not part of the transaction, so a rollback has to remove them.
-            DB::afterRollBack(fn () => $media->delete());
+                // Stored files are not part of the transaction, so a rollback has to remove them. Querying
+                // for them also finds a file whose save failed after it was written.
+                $serviceRequest->media()
+                    ->whereNotIn('id', $existingMediaIds)
+                    ->get()
+                    ->each(fn (Media $storedMedia) => DB::afterRollBack(fn () => $storedMedia->delete()));
+            }
 
             $mediaIds[] = $media->getKey();
         }

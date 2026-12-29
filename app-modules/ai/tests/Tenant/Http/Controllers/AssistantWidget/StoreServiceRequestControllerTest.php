@@ -477,6 +477,30 @@ it('rejects more files in total than a service request keeps', function () use (
     Bus::assertNothingBatched();
 });
 
+it('rejects too many attachments for a type without a custom form', function () use ($postAssistantServiceRequest): void {
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $contact = Contact::factory()->create();
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant limit test',
+        'description' => 'Attachments are limited.',
+        'attachments' => array_map(
+            fn (): array => ['path' => 'tmp/' . Str::uuid() . '.png', 'original_file_name' => 'attachment.png'],
+            range(1, 7),
+        ),
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('attachments');
+
+    expect(ServiceRequest::query()->exists())->toBeFalse();
+
+    Bus::assertNothingBatched();
+});
+
 it('accepts temporary attachment entries', function (string $path) use ($postAssistantServiceRequest): void {
     Bus::fake();
 
