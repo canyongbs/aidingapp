@@ -37,11 +37,11 @@
 namespace AidingApp\Ai\Http\Controllers\AssistantWidget;
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class GetServiceRequestUploadUrlController extends Controller
@@ -56,11 +56,10 @@ class GetServiceRequestUploadUrlController extends Controller
             'filename' => ['required', 'string'],
         ]);
 
-        $filename = sprintf('%s.%s', Str::uuid(), str($data['filename'])->afterLast('.'));
-        $path = "tmp/{$filename}";
+        $path = UploadFormFieldBlock::makeTemporaryUploadPath($data['filename']);
 
         return response()->json([
-            'filename' => $filename,
+            'filename' => basename($path),
             'path' => $path,
             ...Storage::temporaryUploadUrl($path, now()->addMinute()),
         ]);

@@ -53,6 +53,8 @@
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
     const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
+    // Browsers report no type for a name without a known extension, and storage keeps it as a binary file.
+    const detectFileType = (file, type) => Promise.resolve(type || 'application/octet-stream');
     const processingCount = ref(0);
     const uploadProcessing = inject('uploadProcessing', null);
     const clearUploadErrors = inject('clearUploadErrors', null);
@@ -104,7 +106,7 @@
                         return axios
                             .put(url, file, {
                                 headers: {
-                                    'Content-Type': file.type,
+                                    'Content-Type': file.type || 'application/octet-stream',
                                 },
                             })
                             .then(() => {
@@ -220,6 +222,7 @@
         :max-file-size="context.size + 'MB'"
         :allow-file-type-validation="!!acceptedFileTypes"
         :accepted-file-types="acceptedFileTypes"
+        :file-validate-type-detect-type="detectFileType"
         :files="uploadedFiles"
         :server="serverOptions"
         @addfile="handleFileAdd"

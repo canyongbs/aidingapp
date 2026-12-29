@@ -53,6 +53,8 @@
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
     const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
+    // Browsers report no type for a name without a known extension. Accept it, as the portal does.
+    const detectFileType = (file, type) => Promise.resolve(type || 'application/octet-stream');
     const isPreview = inject('isPreview', false);
     const previewProcessedFiles = new WeakSet();
 
@@ -197,6 +199,7 @@
         :allow-multiple="context.multiple"
         :allow-file-type-validation="!!acceptedFileTypes"
         :accepted-file-types="acceptedFileTypes"
+        :file-validate-type-detect-type="detectFileType"
         :maxFiles="context.limit"
         :maxFileSize="context.size + 'MB'"
         :files="uploadedFiles"

@@ -36,21 +36,20 @@
 
 namespace AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal;
 
+use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\Portal\Http\Requests\GetServiceRequestUploadUrlRequest;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class GetServiceRequestUploadUrl extends Controller
 {
     public function __invoke(GetServiceRequestUploadUrlRequest $request): JsonResponse
     {
-        $filename = sprintf('%s.%s', Str::uuid(), str($request->validated('filename'))->afterLast('.'));
-        $path = "tmp/{$filename}";
+        $path = UploadFormFieldBlock::makeTemporaryUploadPath($request->validated('filename'));
 
         return response()->json([
-            'filename' => $filename,
+            'filename' => basename($path),
             'path' => $path,
             ...Storage::temporaryUploadUrl(
                 $path,

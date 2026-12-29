@@ -56,6 +56,8 @@
     const uploadedFiles = ref([]);
     const fileIndexCounter = ref(0);
     const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
+    // Browsers report no type for a name without a known extension, and storage keeps it as a binary file.
+    const detectFileType = (file, type) => Promise.resolve(type || 'application/octet-stream');
 
     // The total file limit is reported on every upload field, so removing a file clears them all. Otherwise a
     // leftover error would keep "Next" from working. The server checks again on submit.
@@ -90,7 +92,7 @@
                         return axios
                             .put(url, file, {
                                 headers: {
-                                    'Content-Type': file.type,
+                                    'Content-Type': file.type || 'application/octet-stream',
                                 },
                             })
                             .then(() => {
@@ -186,6 +188,7 @@
         :allow-multiple="context.multiple"
         :allow-file-type-validation="!!acceptedFileTypes"
         :accepted-file-types="acceptedFileTypes"
+        :file-validate-type-detect-type="detectFileType"
         :maxFiles="context.limit"
         :maxFileSize="context.size + 'MB'"
         :files="uploadedFiles"

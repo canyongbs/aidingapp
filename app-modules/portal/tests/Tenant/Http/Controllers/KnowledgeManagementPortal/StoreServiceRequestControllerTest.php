@@ -168,6 +168,7 @@ it('accepts temporary upload entries', function (string $path): void {
 })->with([
     'lowercase hex' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
     'uppercase hex' => 'tmp/0B0F8F4E-6F3E-4A8B-9C1D-2E3F4A5B6C7D.pdf',
+    'no extension' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d',
 ]);
 
 it('rejects upload entries that are not temporary uploads', function (string $path): void {
@@ -401,19 +402,19 @@ describe('upload form fields', function (): void {
         Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->jobs->count() === 1);
     });
 
-    it('saves files submitted through custom upload fields to the service request', function (bool $isFirstStepCombined, string $stepKey) use ($setUp): void {
+    it('saves files submitted through custom upload fields to the service request', function (bool $isFirstStepCombined, string $stepKey, string $originalFileName, string $temporaryExtension) use ($setUp): void {
         Storage::fake('s3');
         Bus::fake();
 
         [$type, $field] = $setUp($isFirstStepCombined);
         $contact = Contact::factory()->create();
-        $path = 'tmp/' . Str::uuid() . '.png';
+        $path = 'tmp/' . Str::uuid() . $temporaryExtension;
         Storage::disk('s3')->put($path, UploadedFile::fake()->image('upload.png')->getContent());
 
         expect(Media::query()->exists())->toBeFalse();
 
         $data = ['Main' => ['title' => 'Portal custom upload test', 'description' => 'Custom upload files are saved.']];
-        $data[$stepKey][$field->getKey()] = [['path' => $path, 'originalFileName' => 'original-screenshot.png']];
+        $data[$stepKey][$field->getKey()] = [['path' => $path, 'originalFileName' => $originalFileName]];
 
         actingAs($contact, 'contact')
             ->postJson(route('api.portal.service-request.store', ['type' => $type]), $data)
@@ -428,7 +429,7 @@ describe('upload form fields', function (): void {
             ->pivot
             ->getAttribute('response');
 
-        expect($media->name)->toBe('original-screenshot')
+        expect($media->getDownloadFilename())->toBe($originalFileName)
             ->and($media->getCustomProperty(ServiceRequestFileUploadType::CUSTOM_PROPERTY))
             ->toBe(ServiceRequestFileUploadType::RequestSubmission->value)
             ->and($media->createdBy->is($contact))->toBeTrue()
@@ -444,8 +445,9 @@ describe('upload form fields', function (): void {
 
         expect($html)->toContain(route('service-request.media.download', ['media' => $media->getKey()]));
     })->with([
-        'separate step' => [false, 'Details'],
-        'step combined with the main step' => [true, 'Main'],
+        'separate step' => [false, 'Details', 'original-screenshot.png', '.png'],
+        'step combined with the main step' => [true, 'Main', 'original-screenshot.png', '.png'],
+        'file without an extension' => [false, 'Details', 'my-file', ''],
     ]);
 
     it('rejects custom upload paths that are not temporary uploads', function (bool $isFirstStepCombined, string $stepKey) use ($setUp): void {

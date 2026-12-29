@@ -266,7 +266,7 @@ it('rejects password fields owned by another contact', function () use ($postAss
         ->and($secret->refresh()->related_id)->toBeNull();
 });
 
-it('records files submitted through upload fields as request submissions uploaded by the contact', function () use ($postAssistantServiceRequest): void {
+it('records files submitted through upload fields as request submissions uploaded by the contact', function (string $originalFileName, string $temporaryExtension) use ($postAssistantServiceRequest): void {
     Storage::fake('s3');
 
     $type = ServiceRequestType::factory()->create();
@@ -286,7 +286,7 @@ it('records files submitted through upload fields as request submissions uploade
     $field->step()->associate($step);
     $field->save();
     $contact = Contact::factory()->create();
-    $path = 'tmp/' . Str::uuid() . '.png';
+    $path = 'tmp/' . Str::uuid() . $temporaryExtension;
     Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
 
     $postAssistantServiceRequest($contact, $type, [
@@ -294,7 +294,7 @@ it('records files submitted through upload fields as request submissions uploade
         'description' => 'Upload fields are supported.',
         'custom_fields' => [
             $field->getKey() => [
-                ['path' => $path, 'originalFileName' => 'screenshot.png'],
+                ['path' => $path, 'originalFileName' => $originalFileName],
             ],
         ],
     ])->assertOk();
@@ -302,10 +302,14 @@ it('records files submitted through upload fields as request submissions uploade
     $media = ServiceRequest::query()->sole()->getFirstMedia('uploads');
 
     expect(ServiceRequestFileUploadType::fromMedia($media))->toBe(ServiceRequestFileUploadType::RequestSubmission)
-        ->and($media->createdBy->is($contact))->toBeTrue();
+        ->and($media->createdBy->is($contact))->toBeTrue()
+        ->and($media->getDownloadFilename())->toBe($originalFileName);
 
     Storage::disk('s3')->assertMissing($path);
-});
+})->with([
+    'ordinary extension' => ['screenshot.png', '.png'],
+    'hyphenated extension' => ['report.v2-final', ''],
+]);
 
 it('rejects a disallowed file type on an upload field and saves nothing', function () use ($postAssistantServiceRequest): void {
     Storage::fake('s3');
@@ -524,6 +528,7 @@ it('accepts temporary attachment entries', function (string $path) use ($postAss
 })->with([
     'lowercase hex' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf',
     'uppercase hex' => 'tmp/0B0F8F4E-6F3E-4A8B-9C1D-2E3F4A5B6C7D.pdf',
+    'no extension' => 'tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d',
 ]);
 
 it('rejects attachment entries that are not temporary uploads', function (string $path) use ($postAssistantServiceRequest): void {

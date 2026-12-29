@@ -75,11 +75,13 @@ class PersistServiceRequestUploadFieldFiles
             }
 
             $existingMediaIds = $serviceRequest->media()->pluck('id');
+            $uploadName = app(ResolveServiceRequestUploadName::class)($file['originalFileName']);
 
             try {
                 $media = $serviceRequest
                     ->addMediaFromDisk($path, 's3')
-                    ->usingName(pathinfo($file['originalFileName'], PATHINFO_FILENAME))
+                    ->usingName($uploadName['name'])
+                    ->usingFileName($uploadName['fileName'])
                     ->createdBy($serviceRequest->respondent)
                     ->withCustomProperties([
                         ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,

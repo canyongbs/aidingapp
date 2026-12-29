@@ -77,6 +77,9 @@ it('rejects upload field entries that are not temporary uploads', function (stri
     'additional path segments' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png/../other.png', false],
     'trailing newline' => ["tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.png\n", false],
     'uppercase temporary directory' => ['TMP/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.pdf', false],
+    'no extension' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d', true],
+    'extension with a hyphen' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.v2-final', false],
+    'trailing dot' => ['tmp/0b0f8f4e-6f3e-4a8b-9c1d-2e3f4a5b6c7d.', false],
 ]);
 
 it('rejects an upload field value that is not a list of entries', function (): void {
