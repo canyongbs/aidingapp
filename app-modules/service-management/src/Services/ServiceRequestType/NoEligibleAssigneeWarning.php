@@ -38,7 +38,6 @@ namespace AidingApp\ServiceManagement\Services\ServiceRequestType;
 
 use AidingApp\ServiceManagement\Models\Scopes\EligibleForAutomatedAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 use Filament\Notifications\Notification;
 
@@ -46,10 +45,6 @@ class NoEligibleAssigneeWarning
 {
     public static function sendIfNeeded(ServiceRequestType $serviceRequestType): void
     {
-        if (! AutomatedAssignmentExclusionsFeature::active()) {
-            return;
-        }
-
         if (! $serviceRequestType->assignment_type->usesAutomatedAssignment()) {
             return;
         }
