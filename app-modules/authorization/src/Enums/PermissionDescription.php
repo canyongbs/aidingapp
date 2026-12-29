@@ -57,7 +57,7 @@ enum PermissionDescription: string
     case ServiceMonitoring = 'This permission group enables the display and management of the Service Monitoring feature in the primary navigation group Service Management. Permission options include create, view, update, and delete service monitorings.';
     case ServiceRequest = 'Enables display and management of service requests and their related features. Permissions cover creating, viewing, updating, and deleting service requests, assignments, priorities, and internal and public updates, as well as viewing service request history.';
     case Settings = 'This permission group enables access of the primary navigation group Settings.';
-    case SystemUser = 'This permission group enables the display and management of the Programmatic Users feature in the primary navigation group User Management. Permission options include create, view, update, and delete system users.';
+    case SystemUser = 'This permission group enables the display and management of the API System Users feature in the primary navigation group User Management. Permission options include create, view, update, and delete API System Users.';
     case Department = 'This permission group enables the display and management of the Department feature in the primary navigation group User Management. Permission options include create, view, update, and delete departments.';
     case User = 'This permission group enables the display and management of the User feature in the primary navigation group User Management. Permission options include create, view, update, and delete users.';
 

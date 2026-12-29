@@ -13,7 +13,7 @@ This guide covers exercising the REST API (`/api/v1`) locally with the shared [B
 ## Configuring the Local Environment
 
 1. `baseUrl` defaults to `https://test.aidingapp.local`. Change it if your local tenant uses a different domain (no trailing slash).
-2. Create an API key in your local tenant under **Users > Programmatic Users**: create a programmatic user, give it the permissions for the endpoints you want to call, and copy its generated API key.
+2. Create an API key in your local tenant under **Users > API System Users**: create an API System User, give it the permissions for the endpoints you want to call, and copy its generated API key.
 3. Paste the API key into the `apiKey` secret of the **Local** environment. Bruno stores secret values on your machine, never in the collection files.
 
 All requests inherit Bearer authentication and the `Accept: application/json` header from the collection.

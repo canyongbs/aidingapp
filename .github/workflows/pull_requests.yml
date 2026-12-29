@@ -416,7 +416,7 @@ jobs:
             - name: Start Redis (3-master cluster)
               run: |
                   docker run -d --name redis --network host \
-                    redis:7.4.12@sha256:bd28fff4b665fdf1b73e8b5b73ec05d2f858f4fa3c8ea0d7c9bc09f7f6bf7039 \
+                    redis:7.4.12@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669 \
                     sh -c '
                       for port in 7000 7001 7002; do
                         redis-server --daemonize yes --port "$port" --appendonly no --save "" \
@@ -574,7 +574,7 @@ jobs:
 
         timeout-minutes: 15
         container:
-            image: ghcr.io/renovatebot/renovate:43.204.1@sha256:335dc7b3822727477a60768199311044249602b4596e5a6991febb13f5656b2f
+            image: ghcr.io/renovatebot/renovate:43.288.0@sha256:3b72fc4274c56f65f53dcd4dcbed3143289358e0a2d96f7af215e6cf1923e5f6
             # github hosted runners are running as `1001:127` (ubuntu:docker)
             options: -u 1001:0 --group-add 1000 --group-add 12021 --group-add 127
 
