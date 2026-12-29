@@ -54,7 +54,6 @@ use AidingApp\Project\Models\Project;
 use AidingApp\Project\Models\ProjectFile;
 use AidingApp\Project\Models\ProjectMilestone;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
-use App\Features\DuplicateProjectsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Testing\TestAction;
@@ -213,26 +212,13 @@ it('can view a record', function () use ($loginAsUserWithProjectViewPermissions)
         ->assertHasNoErrors();
 });
 
-it('shows the `duplicate` action when the `DuplicateProjectsFeature` is active', function (): void {
-    DuplicateProjectsFeature::activate();
-
+it('shows the `duplicate` action', function (): void {
     asSuperAdmin();
 
     $project = Project::factory()->create();
 
     Livewire::test(ViewProject::class, ['record' => $project->getRouteKey()])
         ->assertActionVisible('duplicate');
-});
-
-it('hides the `duplicate` action when the `DuplicateProjectsFeature` is inactive', function (): void {
-    DuplicateProjectsFeature::deactivate();
-
-    asSuperAdmin();
-
-    $project = Project::factory()->create();
-
-    Livewire::test(ViewProject::class, ['record' => $project->getRouteKey()])
-        ->assertActionHidden('duplicate');
 });
 
 describe('tabs', function () use ($loginAsUserWithProjectViewPermissions): void {
