@@ -50,7 +50,6 @@ use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Rules\ServiceRequestTypeAssignmentsIndividualUserMustBeAManager;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\NoEligibleAssigneeWarning;
 use App\Enums\Feature;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Filament\Forms\Components\Heading;
 use App\Filament\Forms\Components\Paragraph;
 use App\Filament\Forms\Components\UserSelect;
@@ -138,17 +137,15 @@ class EditServiceRequestTypeAssignments extends EditRecord
                             ->required()
                             ->rules(fn (ServiceRequestType $record): array => [new ServiceRequestTypeAssignmentsIndividualUserMustBeAManager($record)])
                             ->visible(fn (Get $get): bool => $get('assignment_type') === ServiceRequestTypeAssignmentTypes::Individual),
-                        ...(AutomatedAssignmentExclusionsFeature::active() ? [
-                            ExcludedUsersSelect::make($record)
-                                ->columnSpanFull()
-                                ->visible($usesAutomatedAssignment),
-                            ExcludedDepartmentsSelect::make($record)
-                                ->columnSpanFull()
-                                ->visible($usesAutomatedAssignment),
-                            ExcludedGroupsSelect::make($record)
-                                ->columnSpanFull()
-                                ->visible($usesAutomatedAssignment),
-                        ] : []),
+                        ExcludedUsersSelect::make($record)
+                            ->columnSpanFull()
+                            ->visible($usesAutomatedAssignment),
+                        ExcludedDepartmentsSelect::make($record)
+                            ->columnSpanFull()
+                            ->visible($usesAutomatedAssignment),
+                        ExcludedGroupsSelect::make($record)
+                            ->columnSpanFull()
+                            ->visible($usesAutomatedAssignment),
                         Toggle::make('is_automated_status_change_enabled')
                             ->label('Automated Status Change')
                             ->columnSpanFull()

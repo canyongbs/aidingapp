@@ -37,7 +37,6 @@
 use AidingApp\ServiceManagement\Enums\ServiceRequestTypeAssignmentTypes;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Services\ServiceRequestType\NoEligibleAssigneeWarning;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 use Filament\Notifications\Notification;
 
@@ -102,15 +101,3 @@ it('does not warn for None and Individual', function (ServiceRequestTypeAssignme
     'none' => [ServiceRequestTypeAssignmentTypes::None],
     'individual' => [ServiceRequestTypeAssignmentTypes::Individual],
 ]);
-
-describe('with the automated assignment exclusions feature inactive', function () use ($title): void {
-    it('does not warn', function () use ($title): void {
-        AutomatedAssignmentExclusionsFeature::deactivate();
-
-        $type = ServiceRequestType::factory()->create(['assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin]);
-
-        NoEligibleAssigneeWarning::sendIfNeeded($type);
-
-        Notification::assertNotNotified($title);
-    });
-});
