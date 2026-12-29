@@ -57,6 +57,7 @@ export default {
                 DEFAULT: 'var(--rounding)',
                 md: 'var(--rounding-md)',
                 lg: 'var(--rounding-lg)',
+                xl: 'var(--rounding-xl)',
                 full: 'var(--rounding-full)',
             },
             fontFamily: {
