@@ -35,11 +35,11 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
 const roundingScales = {
-    none: { sm: '0px', default: '0px', md: '0px', lg: '0px', full: '0px' },
-    sm: { sm: '0.125rem', default: '0.25rem', md: '0.375rem', lg: '0.5rem', full: '9999px' },
-    md: { sm: '0.25rem', default: '0.375rem', md: '0.5rem', lg: '0.75rem', full: '9999px' },
-    lg: { sm: '0.375rem', default: '0.5rem', md: '0.75rem', lg: '1rem', full: '9999px' },
-    full: { sm: '9999px', default: '9999px', md: '9999px', lg: '9999px', full: '9999px' },
+    none: { sm: '0px', default: '0px', md: '0px', lg: '0px', xl: '0px', full: '0px' },
+    sm: { sm: '0.125rem', default: '0.25rem', md: '0.375rem', lg: '0.5rem', xl: '0.5rem', full: '9999px' },
+    md: { sm: '0.25rem', default: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '0.75rem', full: '9999px' },
+    lg: { sm: '0.375rem', default: '0.5rem', md: '0.75rem', lg: '1rem', xl: '1rem', full: '9999px' },
+    full: { sm: '9999px', default: '9999px', md: '9999px', lg: '9999px', xl: '2rem', full: '9999px' },
 };
 
 export const useConfigStore = defineStore('config', () => {

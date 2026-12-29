@@ -39,12 +39,16 @@
     import EmptyState from '@common/portal/EmptyState.vue';
     import Page from '@common/portal/Page.vue';
     import { ArrowLeftIcon } from '@heroicons/vue/16/solid';
+    import { storeToRefs } from 'pinia';
     import { computed } from 'vue';
     import { getStatusColor } from '../Components/Advisories/advisoryPresentation.js';
     import AdvisoryUpdatesTimeline from '../Components/Advisories/AdvisoryUpdatesTimeline.vue';
+    import { useConfigStore } from '../Stores/config.js';
     import { useAdvisoryData } from './loaders.js';
 
     const { data: envelope } = useAdvisoryData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const advisory = computed(() => envelope.value?.data ?? null);
 
@@ -52,7 +56,7 @@
 </script>
 
 <template>
-    <Page v-if="advisory">
+    <Page v-if="advisory" :hero-gradient="homepageRedesignEnabled">
         <template #heading>{{ advisory.title }}</template>
         <template v-if="advisory.department_name" #description>
             Assigned department: {{ advisory.department_name }}
@@ -99,7 +103,7 @@
         </BaseSection>
     </Page>
 
-    <Page v-else>
+    <Page v-else :hero-gradient="homepageRedesignEnabled">
         <template #heading>404 Not Found</template>
 
         <template #breadcrumbs>

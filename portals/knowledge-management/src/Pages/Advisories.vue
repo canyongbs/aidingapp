@@ -42,6 +42,7 @@
     import Pagination from '@common/portal/Pagination.vue';
     import Tabs from '@common/portal/Tabs.vue';
     import { ClipboardDocumentCheckIcon, MagnifyingGlassIcon } from '@heroicons/vue/24/outline';
+    import { storeToRefs } from 'pinia';
     import { computed, ref, watch } from 'vue';
     import AdvisoriesTable from '../Components/Advisories/AdvisoriesTable.vue';
     import {
@@ -52,12 +53,15 @@
     import LoadFailedState from '../Components/LoadFailedState.vue';
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useAdvisoriesData } from './loaders.js';
 
     const DEFAULT_CLASSIFICATION = 'open';
 
     // Page 1 of the active advisories with the default sort arrives via the route data loader; any other view is fetched on demand.
     const { data: initialData } = useAdvisoriesData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const classification = ref(DEFAULT_CLASSIFICATION);
     const search = ref('');
@@ -137,7 +141,7 @@
 </script>
 
 <template>
-    <Page>
+    <Page :hero-gradient="homepageRedesignEnabled">
         <template #heading>Advisories</template>
         <template #description>Important notices and security advisories</template>
 

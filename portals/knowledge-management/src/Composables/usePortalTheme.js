@@ -93,6 +93,7 @@ export function usePortalTheme() {
             '--rounding': rounding.value.default,
             '--rounding-md': rounding.value.md,
             '--rounding-lg': rounding.value.lg,
+            '--rounding-xl': rounding.value.xl,
             '--rounding-full': rounding.value.full,
         };
     });

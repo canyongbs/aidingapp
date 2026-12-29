@@ -50,6 +50,7 @@
     import wizard from '../FormKit/wizard.js';
     import { apiPost } from '../Services/api.js';
     import { useAuthStore } from '../Stores/auth.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useCreateServiceRequestData } from './loaders.js';
 
     marked.setOptions({
@@ -78,6 +79,8 @@
     // The authenticated contact is resolved during portal boot, so it is available
     // synchronously here.
     const { user } = storeToRefs(useAuthStore());
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const { logout } = usePortalAuth();
 
@@ -470,7 +473,7 @@
 </script>
 
 <template>
-    <Page :has-new-request-button="false">
+    <Page :has-new-request-button="false" :hero-gradient="homepageRedesignEnabled">
         <template #heading> Help Center </template>
 
         <template #description>

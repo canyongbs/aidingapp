@@ -52,6 +52,7 @@
     import BaseList from '../Components/ui/BaseList.vue';
     import { apiGet, apiPost, getApiBaseUrl } from '../Services/api.js';
     import formatDateTime from '../Services/FormatDateTime.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useFeatureStore } from '../Stores/feature.js';
     import { useServiceRequestData } from './loaders.js';
 
@@ -62,6 +63,7 @@
     const { data: initialData } = useServiceRequestData();
 
     const { hasServiceManagement } = storeToRefs(useFeatureStore());
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const uploadUrl = getApiBaseUrl() + '/service-request/request-upload-url';
 
@@ -172,7 +174,7 @@
 </script>
 
 <template>
-    <Page v-if="serviceRequest">
+    <Page v-if="serviceRequest" :hero-gradient="homepageRedesignEnabled">
         <template #heading>Service Request Details</template>
         <template #description> View the details and status of your request </template>
 
@@ -306,7 +308,7 @@
         </BaseList>
     </Page>
 
-    <Page v-else>
+    <Page v-else :hero-gradient="homepageRedesignEnabled">
         <template #heading>404 Not Found</template>
 
         <template #breadcrumbs>
