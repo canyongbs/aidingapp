@@ -154,11 +154,21 @@ class ListServiceRequests extends ListRecords
                     ->label('Feedback')
                     ->view('filament.tables.columns.service-request.feedback')
                     ->toggleable(),
-                ViewColumn::make('dates')
-                    ->label('Date')
-                    ->view('filament.tables.columns.service-request.date')
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('created_at', $direction))
+                TextColumn::make('updated_at')
+                    ->label('Updated')
+                    ->dateTime()
+                    ->sortable()
                     ->toggleable(),
+                TextColumn::make('created_at')
+                    ->label('Created')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('age')
+                    ->label('Age')
+                    ->state(fn (ServiceRequest $record): ?int => $record->created_at ? (int) $record->created_at->diffInDays(now()) : null)
+                    ->formatStateUsing(fn (int $state): string => $state . ' ' . Str::plural('day', $state))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('created_at', $direction === 'asc' ? 'desc' : 'asc')),
             ])
             ->filters([
                 SelectFilter::make('priority')

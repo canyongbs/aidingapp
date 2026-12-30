@@ -34,14 +34,42 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+namespace AidingApp\KnowledgeBase\Notifications;
 
-use App\Support\AbstractFeatureFlag;
+use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseItemResource;
+use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
+use App\Models\User;
+use Carbon\CarbonInterface;
+use Filament\Notifications\Notification as FilamentNotification;
+use Illuminate\Notifications\Notification;
 
-class PortalHomepageRedesignFeature extends AbstractFeatureFlag
+class KnowledgeBaseArticleExpired extends Notification
 {
-    public function resolve(mixed $scope): mixed
+    public function __construct(
+        public KnowledgeBaseItem $knowledgeBaseItem,
+        public CarbonInterface $expiresAt,
+    ) {}
+
+    /**
+     * @return array<int, string>
+     */
+    public function via(User $notifiable): array
     {
-        return false;
+        return ['database'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toDatabase(User $notifiable): array
+    {
+        $url = e(KnowledgeBaseItemResource::getUrl('view', ['record' => $this->knowledgeBaseItem]));
+        $title = e($this->knowledgeBaseItem->title);
+        $expiresAt = e($this->expiresAt->copy()->setTimezone($notifiable->getTimezone())->format('M j, Y g:i a'));
+
+        return FilamentNotification::make()
+            ->warning()
+            ->title("You’re the manager of <a href=\"{$url}\" target=\"_blank\" class=\"underline\">{$title}</a>, which was set to expire on {$expiresAt}. Its status is now Expired, and it has been removed from Public view and made Internal for review. To reactivate it, edit the article, select an active status, and update its view restriction from Internal to Public if needed.")
+            ->getDatabaseMessage();
     }
 }

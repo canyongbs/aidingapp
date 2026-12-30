@@ -48,8 +48,10 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\Mime\MimeTypes;
 use Throwable;
 
@@ -92,12 +94,32 @@ class SocialiteController extends Controller
         return $driver->redirect();
     }
 
-    public function callback(SocialiteProvider $provider): RedirectResponse
+    public function callback(SocialiteProvider $provider, Request $request): RedirectResponse
     {
-        $socialiteUser = $provider
-            ->driver()
-            ->setConfig($provider->config())
-            ->user();
+        // Read first because Socialite removes the state from the session while checking it.
+        $sessionHadState = $request->session()->has('state');
+
+        try {
+            $socialiteUser = $provider
+                ->driver()
+                ->setConfig($provider->config())
+                ->user();
+        } catch (InvalidStateException $exception) {
+            Context::add('socialite_session_had_state', $sessionHadState);
+
+            report($exception);
+
+            if (auth()->guard('web')->check()) {
+                return redirect()->to(Filament::getUrl());
+            }
+
+            Notification::make()
+                ->title('Sign-in could not be completed. Please try again.')
+                ->danger()
+                ->send();
+
+            return redirect()->to(Filament::getLoginUrl());
+        }
 
         /** @var User $user */
         $user = User::query()

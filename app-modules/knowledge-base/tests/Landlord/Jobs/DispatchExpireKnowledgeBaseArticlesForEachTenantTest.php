@@ -34,17 +34,26 @@
 </COPYRIGHT>
 */
 
-use App\Features\DuplicateProjectsFeature;
-use Illuminate\Database\Migrations\Migration;
+use AidingApp\KnowledgeBase\Jobs\DispatchExpireKnowledgeBaseArticlesForEachTenant;
+use AidingApp\KnowledgeBase\Jobs\ExpireKnowledgeBaseArticles;
+use App\Features\KnowledgeBaseArticleExpirationFeature;
+use App\Models\Tenant;
+use Illuminate\Support\Facades\Queue;
 
-return new class () extends Migration {
-    public function up(): void
-    {
-        DuplicateProjectsFeature::activate();
-    }
+it('dispatches `ExpireKnowledgeBaseArticles` for each eligible tenant', function (): void {
+    Queue::fake();
 
-    public function down(): void
-    {
-        DuplicateProjectsFeature::deactivate();
-    }
-};
+    (new DispatchExpireKnowledgeBaseArticlesForEachTenant())->handle();
+
+    Queue::assertPushed(ExpireKnowledgeBaseArticles::class, 1);
+});
+
+it('does not dispatch `ExpireKnowledgeBaseArticles` for a tenant while the feature is inactive', function (): void {
+    Tenant::query()->firstOrFail()->execute(fn () => KnowledgeBaseArticleExpirationFeature::deactivate());
+
+    Queue::fake();
+
+    (new DispatchExpireKnowledgeBaseArticlesForEachTenant())->handle();
+
+    Queue::assertNotPushed(ExpireKnowledgeBaseArticles::class);
+});

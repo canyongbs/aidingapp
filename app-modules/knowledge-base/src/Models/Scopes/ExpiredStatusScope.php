@@ -34,14 +34,20 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+namespace AidingApp\KnowledgeBase\Models\Scopes;
 
-use App\Support\AbstractFeatureFlag;
+use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use Illuminate\Database\Eloquent\Builder;
 
-class AutomatedAssignmentExclusionsFeature extends AbstractFeatureFlag
+class ExpiredStatusScope
 {
-    public function resolve(mixed $scope): mixed
+    /**
+     * @param Builder<KnowledgeBaseStatus> $query
+     */
+    public function __invoke(Builder $query): void
     {
-        return false;
+        $query
+            ->where('name', KnowledgeBaseStatus::EXPIRED_NAME)
+            ->where('is_system_protected', true);
     }
 }

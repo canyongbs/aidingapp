@@ -39,7 +39,6 @@ namespace AidingApp\ServiceManagement\Models\Scopes;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeExcludedDepartment;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeExcludedGroup;
 use AidingApp\ServiceManagement\Models\ServiceRequestTypeExcludedUser;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -56,10 +55,6 @@ class EligibleForAutomatedAssignment
     public function __invoke(Builder $query): void
     {
         $query->tap(new ManagesServiceRequestType($this->serviceRequestTypeId));
-
-        if (! AutomatedAssignmentExclusionsFeature::active()) {
-            return;
-        }
 
         $excludedUser = new ServiceRequestTypeExcludedUser();
         $excludedDepartment = new ServiceRequestTypeExcludedDepartment();

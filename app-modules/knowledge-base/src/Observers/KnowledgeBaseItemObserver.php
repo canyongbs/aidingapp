@@ -67,7 +67,7 @@ class KnowledgeBaseItemObserver
     public function saved(KnowledgeBaseItem $knowledgeBaseItem): void
     {
         if (app(AiSupportAssistantSettings::class)->is_enabled && app(PortalSettings::class)->ai_support_assistant) {
-            PrepareKnowledgeBaseVectorStore::dispatch();
+            PrepareKnowledgeBaseVectorStore::dispatch()->afterCommit();
         }
 
         if ($knowledgeBaseItem->wasChanged('article_details')) {

@@ -39,7 +39,6 @@ use AidingApp\Group\Models\Group;
 use AidingApp\ServiceManagement\Models\Scopes\EligibleForAutomatedAssignment;
 use AidingApp\ServiceManagement\Models\Scopes\ManagesServiceRequestType;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 
 /**
@@ -114,17 +113,4 @@ it('ignores exclusions saved on other types', function () use ($eligibleIds): vo
     $otherType->excludedUsers()->attach($manager);
 
     expect($eligibleIds($type))->toContain($manager->getKey());
-});
-
-describe('with the automated assignment exclusions feature inactive', function () use ($eligibleIds): void {
-    it('ignores saved exclusions', function () use ($eligibleIds): void {
-        AutomatedAssignmentExclusionsFeature::deactivate();
-
-        $type = ServiceRequestType::factory()->create();
-        $manager = User::factory()->create();
-        $type->managerUsers()->attach($manager);
-        $type->excludedUsers()->attach($manager);
-
-        expect($eligibleIds($type))->toContain($manager->getKey());
-    });
 });

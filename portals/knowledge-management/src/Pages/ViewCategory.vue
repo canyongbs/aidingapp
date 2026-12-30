@@ -44,6 +44,7 @@
     import Subheading from '@common/portal/Subheading.vue';
     import Tabs from '@common/portal/Tabs.vue';
     import { DocumentTextIcon } from '@heroicons/vue/24/outline';
+    import { storeToRefs } from 'pinia';
     import { computed, watch } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import LoadFailedState from '../Components/LoadFailedState.vue';
@@ -51,6 +52,7 @@
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
     import { articleRoute, categoryRoute } from '../Services/KnowledgeBaseRoutes.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useCategoryData, useTagsData } from './loaders.js';
 
     const route = useRoute();
@@ -58,6 +60,8 @@
 
     const { data: categoryResponse } = useCategoryData();
     const { data: tags } = useTagsData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const category = computed(() => categoryResponse.value?.category ?? null);
 
@@ -191,7 +195,7 @@
 </script>
 
 <template>
-    <Page>
+    <Page :hero-gradient="homepageRedesignEnabled">
         <template #heading> Need help? </template>
 
         <template #description> Search our knowledge base for advice and answers </template>

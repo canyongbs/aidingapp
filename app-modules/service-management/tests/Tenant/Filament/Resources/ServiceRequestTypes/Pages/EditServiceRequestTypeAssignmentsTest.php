@@ -43,7 +43,6 @@ use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\ServiceManagement\Rules\ServiceRequestTypeAssignmentsIndividualUserMustBeAManager;
 use AidingApp\ServiceManagement\Tests\Tenant\RequestFactories\EditServiceRequestTypeAssignmentsRequestFactory;
-use App\Features\AutomatedAssignmentExclusionsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Forms\Components\Select;
@@ -599,46 +598,6 @@ describe('exclusion selectors', function (): void {
             ->assertHasNoFormErrors();
 
         expect($serviceRequestType->excludedUsers()->pluck('users.id')->all())->toBe([$lastManager->getKey()]);
-    });
-
-    describe('with the automated assignment exclusions feature inactive', function (): void {
-        it('does not add the exclusion fields', function (): void {
-            AutomatedAssignmentExclusionsFeature::deactivate();
-
-            asSuperAdmin();
-
-            $serviceRequestType = ServiceRequestType::factory()->create([
-                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
-            ]);
-
-            Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
-                ->assertFormFieldDoesNotExist('excludedUsers')
-                ->assertFormFieldDoesNotExist('excludedDepartments')
-                ->assertFormFieldDoesNotExist('excludedGroups');
-        });
-
-        it('keeps stored exclusions when the page is saved', function (): void {
-            AutomatedAssignmentExclusionsFeature::deactivate();
-
-            asSuperAdmin();
-
-            $serviceRequestType = ServiceRequestType::factory()->create([
-                'assignment_type' => ServiceRequestTypeAssignmentTypes::RoundRobin,
-            ]);
-
-            $serviceRequestType->excludedUsers()->attach(User::factory()->create());
-            $serviceRequestType->excludedDepartments()->attach(Department::factory()->create());
-            $serviceRequestType->excludedGroups()->attach(Group::factory()->create());
-
-            Livewire::test(EditServiceRequestTypeAssignments::class, ['record' => $serviceRequestType->getRouteKey()])
-                ->fillForm(['is_live_chat_enabled' => false])
-                ->call('save')
-                ->assertHasNoFormErrors();
-
-            expect($serviceRequestType->excludedUsers()->count())->toBe(1)
-                ->and($serviceRequestType->excludedDepartments()->count())->toBe(1)
-                ->and($serviceRequestType->excludedGroups()->count())->toBe(1);
-        });
     });
 });
 

@@ -43,6 +43,7 @@
     import PageCard from '@common/portal/PageCard.vue';
     import Tags from '@common/portal/Tags.vue';
     import truncate from 'lodash/truncate';
+    import { storeToRefs } from 'pinia';
     import { computed, ref, watch } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import ArticleTableOfContents from '../Components/Articles/ArticleTableOfContents.vue';
@@ -50,12 +51,15 @@
     import formatDateTime from '../Services/FormatDateTime.js';
     import { articleRoute, categoryRoute } from '../Services/KnowledgeBaseRoutes.js';
     import openAncestorDetails from '../Services/OpenAncestorDetails.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useArticleData } from './loaders.js';
 
     const route = useRoute();
     const router = useRouter();
 
     const { data: articleData } = useArticleData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const category = computed(() => articleData.value?.category ?? null);
     const article = computed(() => articleData.value?.article ?? null);
@@ -162,7 +166,7 @@
 </script>
 
 <template>
-    <Page v-if="category && article">
+    <Page v-if="category && article" :hero-gradient="homepageRedesignEnabled">
         <template #heading>
             {{ article.name }}
         </template>
@@ -223,7 +227,7 @@
         </div>
     </Page>
 
-    <Page v-if="!category || !article">
+    <Page v-if="!category || !article" :hero-gradient="homepageRedesignEnabled">
         <template #heading> 404 Not Found </template>
 
         <EmptyState>

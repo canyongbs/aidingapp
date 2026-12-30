@@ -34,17 +34,31 @@
 </COPYRIGHT>
 */
 
-use App\Features\PortalHomepageRedesignFeature;
-use Illuminate\Database\Migrations\Migration;
+use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
+use App\Models\User;
 
-return new class () extends Migration {
-    public function up(): void
-    {
-        PortalHomepageRedesignFeature::activate();
-    }
+use function Tests\asSuperAdmin;
 
-    public function down(): void
-    {
-        PortalHomepageRedesignFeature::deactivate();
-    }
-};
+it('allows updating and deleting a knowledge base status that is not system protected', function (): void {
+    $user = User::factory()->create();
+
+    asSuperAdmin($user);
+
+    $status = KnowledgeBaseStatus::factory()->create();
+
+    expect($user->can('update', $status))->toBeTrue()
+        ->and($user->can('delete', $status))->toBeTrue()
+        ->and($user->can('forceDelete', $status))->toBeTrue();
+});
+
+it('denies updating and deleting a system protected knowledge base status', function (): void {
+    $user = User::factory()->create();
+
+    asSuperAdmin($user);
+
+    $status = KnowledgeBaseStatus::factory()->systemProtected()->create();
+
+    expect($user->can('update', $status))->toBeFalse()
+        ->and($user->can('delete', $status))->toBeFalse()
+        ->and($user->can('forceDelete', $status))->toBeFalse();
+});

@@ -39,12 +39,14 @@
     import Pagination from '@common/portal/Pagination.vue';
     import Tabs from '@common/portal/Tabs.vue';
     import { ComputerDesktopIcon } from '@heroicons/vue/24/outline';
+    import { storeToRefs } from 'pinia';
     import { computed, ref, watch } from 'vue';
     import AssetStatCards from '../Components/Assets/AssetStatCards.vue';
     import AssetTable from '../Components/Assets/AssetTable.vue';
     import LoadFailedState from '../Components/LoadFailedState.vue';
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
+    import { useConfigStore } from '../Stores/config.js';
     import { useAssetsData } from './loaders.js';
 
     const EMPTY_STATES = {
@@ -59,6 +61,8 @@
     // The route data loader resolves page 1 of every filter tab (all/checked out/returned) together, so any other page
     // is fetched on demand.
     const { data: initialData } = useAssetsData();
+
+    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const activeFilter = ref('all');
 
@@ -85,7 +89,7 @@
 </script>
 
 <template>
-    <Page>
+    <Page :hero-gradient="homepageRedesignEnabled">
         <template #heading>Assets</template>
         <template #description>View your assigned hardware and equipment</template>
 

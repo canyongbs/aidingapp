@@ -81,7 +81,7 @@ test('CreateKnowledgeBaseStatus is gated with proper access control', function (
         ->call('create')
         ->assertHasNoFormErrors();
 
-    assertCount(1, KnowledgeBaseStatus::all());
+    assertCount(1, KnowledgeBaseStatus::query()->where('is_system_protected', false)->get());
 
     assertDatabaseHas(KnowledgeBaseStatus::class, $request->toArray());
 });
@@ -122,7 +122,7 @@ test('CreateKnowledgeBaseStatus is gated with proper feature access control', fu
         ->call('create')
         ->assertHasNoFormErrors();
 
-    assertCount(1, KnowledgeBaseStatus::all());
+    assertCount(1, KnowledgeBaseStatus::query()->where('is_system_protected', false)->get());
 
     assertDatabaseHas(KnowledgeBaseStatus::class, $request->toArray());
 });
@@ -141,7 +141,7 @@ test('CreateKnowledgeBaseStatus prevents creating a case-insensitive duplicate n
         ->call('create')
         ->assertHasFormErrors(['name' => 'unique']);
 
-    assertCount(1, KnowledgeBaseStatus::all());
+    assertCount(1, KnowledgeBaseStatus::query()->where('is_system_protected', false)->get());
 });
 
 test('CreateKnowledgeBaseStatus allows reusing the name of a soft deleted status', function (): void {

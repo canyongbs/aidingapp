@@ -31,31 +31,12 @@
     
     </COPYRIGHT>
 --}}
-@php
-    use Carbon\Carbon;
-    use Illuminate\Support\Str;
-
-    $record = $getRecord();
-
-    $format = function ($date): string {
-        if (! $date) {
-            return 'N/A';
-        }
-
-        $date = $date instanceof Carbon ? $date : Carbon::parse($date);
-        $days = (int) abs(Carbon::today()->diffInDays($date, false));
-
-        return $date->format('M j, Y') . ' (' . $days . ' ' . Str::plural('day', $days) . ')';
-    };
-@endphp
-
-<div class="fi-ta-text grid w-full gap-y-1 text-sm text-gray-950 dark:text-white">
-    <div>
-        <span class="font-medium">Created:</span>
-        <span>{{ $format($record->created_at) }}</span>
-    </div>
-    <div>
-        <span class="font-medium">Updated:</span>
-        <span>{{ $record->updated_at ? $format($record->updated_at) : 'N/A' }}</span>
-    </div>
-</div>
+@if ($this->getRecord()?->is_system_protected)
+    <x-filament::icon-button
+        data-identifier="knowledge_base_status_system_protected"
+        icon="heroicon-m-lock-closed"
+        color="gray"
+        size="lg"
+        tooltip="This record is protected as it is a system status."
+    />
+@endif

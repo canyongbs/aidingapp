@@ -34,14 +34,26 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Builder;
+use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
+use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
-use App\Support\AbstractFeatureFlag;
-
-class DuplicateProjectsFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
+return new class () extends Migration {
+    public function up(): void
     {
-        return false;
+        Schema::table('knowledge_base_articles', function (Blueprint $table): void {
+            $table->dateTime('expires_at')->nullable();
+
+            $table->index('expires_at', 'knowledge_base_articles_expires_at_index')
+                ->where(fn (Builder $condition) => $condition->whereNotNull('expires_at')->whereNull('deleted_at'));
+        });
     }
-}
+
+    public function down(): void
+    {
+        Schema::table('knowledge_base_articles', function (Blueprint $table): void {
+            $table->dropColumn('expires_at');
+        });
+    }
+};

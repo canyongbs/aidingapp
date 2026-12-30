@@ -34,17 +34,20 @@
 </COPYRIGHT>
 */
 
-use App\Features\AutomatedAssignmentExclusionsFeature;
-use Illuminate\Database\Migrations\Migration;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\ServiceRequestResource;
+use AidingApp\ServiceManagement\Models\ServiceRequest;
+use AidingApp\ServiceManagement\Notifications\ServiceRequestReclassified;
+use App\Models\User;
 
-return new class () extends Migration {
-    public function up(): void
-    {
-        AutomatedAssignmentExclusionsFeature::activate();
-    }
+it('builds the database notification title with a linked service request number and both type names', function (): void {
+    $serviceRequest = ServiceRequest::factory()->create();
 
-    public function down(): void
-    {
-        AutomatedAssignmentExclusionsFeature::deactivate();
-    }
-};
+    $title = (new ServiceRequestReclassified($serviceRequest, 'Technical Support', 'Facilities <Repairs>'))
+        ->toDatabase(User::factory()->create())['title'];
+
+    $serviceRequestUrl = ServiceRequestResource::getUrl('view', ['record' => $serviceRequest]);
+
+    expect($title)->toBe(
+        "Service Request <a href='{$serviceRequestUrl}' target='_blank' class='underline'>{$serviceRequest->service_request_number}</a> has been reclassified from request type Technical Support to Facilities &lt;Repairs&gt;."
+    );
+});
