@@ -40,81 +40,6 @@ use Spatie\LaravelSettings\Settings;
 
 class AiIntegrationsSettings extends Settings
 {
-    public ?string $open_ai_gpt_5_model_name = null;
-
-    public ?string $open_ai_gpt_5_base_uri = null;
-
-    public ?string $open_ai_gpt_5_api_key = null;
-
-    public ?string $open_ai_gpt_5_model = null;
-
-    public ?string $open_ai_gpt_5_image_generation_deployment = null;
-
-    /**
-     * @var array<string>
-     */
-    public array $open_ai_gpt_5_applicable_features = [];
-
-    public ?string $open_ai_gpt_5_mini_model_name = null;
-
-    public ?string $open_ai_gpt_5_mini_base_uri = null;
-
-    public ?string $open_ai_gpt_5_mini_api_key = null;
-
-    public ?string $open_ai_gpt_5_mini_model = null;
-
-    public ?string $open_ai_gpt_5_mini_image_generation_deployment = null;
-
-    /**
-     * @var array<string>
-     */
-    public array $open_ai_gpt_5_mini_applicable_features = [];
-
-    public ?string $open_ai_gpt_5_nano_model_name = null;
-
-    public ?string $open_ai_gpt_5_nano_base_uri = null;
-
-    public ?string $open_ai_gpt_5_nano_api_key = null;
-
-    public ?string $open_ai_gpt_5_nano_model = null;
-
-    public ?string $open_ai_gpt_5_nano_image_generation_deployment = null;
-
-    /**
-     * @var array<string>
-     */
-    public array $open_ai_gpt_5_nano_applicable_features = [];
-
-    public ?string $open_ai_gpt_54_mini_model_name = null;
-
-    public ?string $open_ai_gpt_54_mini_base_uri = null;
-
-    public ?string $open_ai_gpt_54_mini_api_key = null;
-
-    public ?string $open_ai_gpt_54_mini_model = null;
-
-    public ?string $open_ai_gpt_54_mini_image_generation_deployment = null;
-
-    public ?string $open_ai_gpt_54_nano_model_name = null;
-
-    public ?string $open_ai_gpt_54_nano_base_uri = null;
-
-    public ?string $open_ai_gpt_54_nano_api_key = null;
-
-    public ?string $open_ai_gpt_54_nano_model = null;
-
-    public ?string $open_ai_gpt_54_nano_image_generation_deployment = null;
-
-    /**
-     * @var array<string>
-     */
-    public array $open_ai_gpt_54_mini_applicable_features = [];
-
-    /**
-     * @var array<string>
-     */
-    public array $open_ai_gpt_54_nano_applicable_features = [];
-
     public ?string $open_ai_gpt_56_luna_model_name = null;
 
     public ?string $open_ai_gpt_56_luna_base_uri = null;
@@ -158,26 +83,6 @@ class AiIntegrationsSettings extends Settings
     public static function encrypted(): array
     {
         return [
-            'open_ai_gpt_5_base_uri',
-            'open_ai_gpt_5_api_key',
-            'open_ai_gpt_5_model',
-            'open_ai_gpt_5_image_generation_deployment',
-            'open_ai_gpt_5_mini_base_uri',
-            'open_ai_gpt_5_mini_api_key',
-            'open_ai_gpt_5_mini_model',
-            'open_ai_gpt_5_mini_image_generation_deployment',
-            'open_ai_gpt_5_nano_base_uri',
-            'open_ai_gpt_5_nano_api_key',
-            'open_ai_gpt_5_nano_model',
-            'open_ai_gpt_5_nano_image_generation_deployment',
-            'open_ai_gpt_54_mini_base_uri',
-            'open_ai_gpt_54_mini_api_key',
-            'open_ai_gpt_54_mini_model',
-            'open_ai_gpt_54_mini_image_generation_deployment',
-            'open_ai_gpt_54_nano_base_uri',
-            'open_ai_gpt_54_nano_api_key',
-            'open_ai_gpt_54_nano_model',
-            'open_ai_gpt_54_nano_image_generation_deployment',
             'open_ai_gpt_56_luna_base_uri',
             'open_ai_gpt_56_luna_api_key',
             'open_ai_gpt_56_luna_model',
