@@ -40,6 +40,7 @@ use AidingApp\Ai\Database\Factories\AiAssistantFactory;
 use AidingApp\Ai\Enums\AiAssistantApplication;
 use AidingApp\Ai\Enums\AiModel;
 use App\Models\Media;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -81,7 +82,6 @@ class AiAssistant extends Model implements HasMedia
         'application' => AiAssistantApplication::class,
         'archived_at' => 'datetime',
         'is_default' => 'bool',
-        'model' => AiModel::class,
     ];
 
     /**
@@ -95,5 +95,17 @@ class AiAssistant extends Model implements HasMedia
     public function isDefault(): bool
     {
         return $this->is_default ?? false;
+    }
+
+    // TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this method and add 'model' => AiModel::class back to $casts
+    /**
+     * @return Attribute<?AiModel, AiModel|string|null>
+     */
+    protected function model(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?AiModel => is_null($value) ? null : (AiModel::tryFrom($value) ?? AiModel::OpenAiGpt56Luna),
+            set: fn (AiModel|string|null $value): ?string => $value instanceof AiModel ? $value->value : $value,
+        );
     }
 }
