@@ -39,18 +39,24 @@ use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function (): void {
-    $this->migration = require base_path('app-modules/knowledge-base/database/migrations/2026_12_30_141520_drop_notes_from_knowledge_base_articles_table.php');
+$migrationPath = 'app-modules/knowledge-base/database/migrations/2026_12_30_141520_drop_notes_from_knowledge_base_articles_table.php';
 
+$runMigration = function () use ($migrationPath): void {
+    $migration = require base_path($migrationPath);
+    $migration->up();
+};
+
+beforeEach(function () use ($migrationPath): void {
     // Restore the column so that each test starts from the state before the migration.
-    $this->migration->down();
+    $migration = require base_path($migrationPath);
+    $migration->down();
 });
 
 $setLegacyNotes = function (KnowledgeBaseItem $article, string $notes): void {
     DB::table('knowledge_base_articles')->where('id', $article->getKey())->update(['notes' => $notes]);
 };
 
-it('copies text that no note holds into a note before dropping the column', function () use ($setLegacyNotes): void {
+it('copies text that no note holds into a note before dropping the column', function () use ($runMigration, $setLegacyNotes): void {
     $updatedAt = now()->subDays(3)->startOfSecond();
 
     $article = KnowledgeBaseItem::factory()->create(['updated_at' => $updatedAt]);
@@ -64,7 +70,7 @@ it('copies text that no note holds into a note before dropping the column', func
     $setLegacyNotes($trashedArticle, 'Trashed notes.');
     $setLegacyNotes($blankArticle, "  \n ");
 
-    $this->migration->up();
+    $runMigration();
 
     $copiedNote = KnowledgeBaseItemNote::query()->where('content', 'Missed notes.')->sole();
 
@@ -76,19 +82,19 @@ it('copies text that no note holds into a note before dropping the column', func
         ->and(Schema::hasColumn('knowledge_base_articles', 'notes'))->toBeFalse();
 });
 
-it('does not copy text that a note already holds, even a deleted one', function () use ($setLegacyNotes): void {
+it('does not copy text that a note already holds, even a deleted one', function () use ($runMigration, $setLegacyNotes): void {
     $article = KnowledgeBaseItem::factory()->create();
 
     KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Copied notes.'])->delete();
 
     $setLegacyNotes($article, 'Copied notes.');
 
-    $this->migration->up();
+    $runMigration();
 
     expect(KnowledgeBaseItemNote::query()->withTrashed()->count())->toBe(1);
 });
 
-it('does not copy text that a user has since edited out of a note', function () use ($setLegacyNotes): void {
+it('does not copy text that a user has since edited out of a note', function () use ($runMigration, $setLegacyNotes): void {
     $article = KnowledgeBaseItem::factory()->create();
 
     $note = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Copied notes.']);
@@ -96,7 +102,7 @@ it('does not copy text that a user has since edited out of a note', function () 
 
     $setLegacyNotes($article, 'Copied notes.');
 
-    $this->migration->up();
+    $runMigration();
 
     expect(KnowledgeBaseItemNote::query()->sole()->content)->toBe('Edited by a user.');
 });
