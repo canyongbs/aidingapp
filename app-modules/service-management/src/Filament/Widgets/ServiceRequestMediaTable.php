@@ -87,7 +87,7 @@ class ServiceRequestMediaTable extends TableWidget
         $modelId = $this->record->getKey();
         $collectionName = $this->collectionName;
         $isShowingUploadType = $this->record instanceof ServiceRequest;
-        $isListingServiceRequestUpdateFiles = $isShowingUploadType && auth()->user()->can('viewAny', ServiceRequestUpdate::class);
+        $isListingServiceRequestUpdateFiles = $isShowingUploadType && $this->canListServiceRequestUpdateFiles();
 
         return $table
             ->query(
@@ -164,6 +164,11 @@ class ServiceRequestMediaTable extends TableWidget
             ])
             ->emptyStateHeading('No uploads')
             ->defaultSort('created_at', 'desc');
+    }
+
+    protected function canListServiceRequestUpdateFiles(): bool
+    {
+        return auth()->user()->can('viewAny', ServiceRequestUpdate::class);
     }
 
     protected function uploadFileAction(): Action

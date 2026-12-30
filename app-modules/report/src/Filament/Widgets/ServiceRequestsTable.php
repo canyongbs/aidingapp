@@ -38,10 +38,10 @@ namespace AidingApp\Report\Filament\Widgets;
 
 use AidingApp\Contact\Filament\Resources\ContactResource;
 use AidingApp\Report\Filament\Exports\ServiceRequestsExporter;
+use AidingApp\Report\Filament\Pages\RequestDetail;
 use AidingApp\Report\Filament\Widgets\Concerns\InteractsWithPageFilters;
 use AidingApp\ServiceManagement\Enums\ServiceRequestCategory;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
-use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use App\Models\Scopes\OrderByFullName;
 use App\Models\Scopes\WhereFullNameLike;
@@ -88,6 +88,7 @@ class ServiceRequestsTable extends BaseWidget
         $startDate = $this->getStartDate();
         $endDate = $this->getEndDate();
         $types = $this->getServiceRequestTypes();
+        $canAccessRequestDetail = RequestDetail::canAccess();
 
         return $table
             ->query(
@@ -112,7 +113,9 @@ class ServiceRequestsTable extends BaseWidget
                 TextColumn::make('service_request_number')
                     ->label('Request #')
                     ->searchable(['service_request_number', 'title'])
-                    ->url(fn (ServiceRequest $record): string => ServiceRequestResource::getUrl('view', ['record' => $record]))
+                    ->url(fn (ServiceRequest $record): ?string => $canAccessRequestDetail
+                        ? RequestDetail::getUrl(['number' => $record->service_request_number])
+                        : null)
                     ->description(fn (ServiceRequest $record): string => Str::limit($record->title, 40)),
                 TextColumn::make('priority.type.name')
                     ->label('Type')

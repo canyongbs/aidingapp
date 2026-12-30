@@ -182,7 +182,7 @@ class ServiceRequestInfolist
             ]);
     }
 
-    public static function formDetailsSection(): Section
+    public static function formDetailsSection(bool $linkAuthor = true): Section
     {
         return Section::make('Form Details')
             ->visible(fn (ServiceRequest $record): bool => ! is_null($record->serviceRequestFormSubmission))
@@ -194,18 +194,18 @@ class ServiceRequestInfolist
                             ->dateTime(),
                         TextEntry::make('submission_author_name')
                             ->label('Submitted By')
-                            ->color('primary')
+                            ->color($linkAuthor ? 'primary' : null)
                             ->state(function (ServiceRequest $record): ?string {
                                 $author = $record->serviceRequestFormSubmission?->author;
 
                                 return $author?->{$author::displayNameKey()};
                             })
-                            ->url(fn (ServiceRequest $record): ?string => self::authorUrl($record))
+                            ->url(fn (ServiceRequest $record): ?string => $linkAuthor ? self::authorUrl($record) : null)
                             ->placeholder('-'),
                         TextEntry::make('serviceRequestFormSubmission.author.email')
                             ->label('Email')
-                            ->color('primary')
-                            ->url(fn (ServiceRequest $record): ?string => self::authorUrl($record))
+                            ->color($linkAuthor ? 'primary' : null)
+                            ->url(fn (ServiceRequest $record): ?string => $linkAuthor ? self::authorUrl($record) : null)
                             ->placeholder('-'),
                         TextEntry::make('serviceRequestFormSubmission.author_type')
                             ->label('Submitted By Type')

@@ -40,6 +40,8 @@
     use App\Models\SystemUser;
     use App\Models\User;
     use Illuminate\Support\Carbon;
+
+    $isReadOnly ??= false;
 @endphp
 
 <div>
@@ -66,13 +68,20 @@
                     @php
                         $author = $update->createdBy;
 
-                        [$authorName, $authorRole, $authorUrl] = match (true) {
-                            $author instanceof User => [$author->full_name, 'Service Provider', UserResource::getUrl('view', ['record' => $author])],
-                            $author instanceof Contact => [$author->full_name, 'Customer', ContactResource::getUrl('view', ['record' => $author])],
-                            $author instanceof SystemUser => [$author->name, 'System', null],
-                            $author instanceof ServiceRequest => ['AI Assistant', 'AI', null],
-                            filled($update->created_by_id) => ['Deleted user', null, null],
-                            default => ['Unknown', null, null],
+                        [$authorName, $authorRole] = match (true) {
+                            $author instanceof User => [$author->full_name, 'Service Provider'],
+                            $author instanceof Contact => [$author->full_name, 'Customer'],
+                            $author instanceof SystemUser => [$author->name, 'System'],
+                            $author instanceof ServiceRequest => ['AI Assistant', 'AI'],
+                            filled($update->created_by_id) => ['Deleted user', null],
+                            default => ['Unknown', null],
+                        };
+
+                        $authorUrl = match (true) {
+                            $isReadOnly => null,
+                            $author instanceof User => UserResource::getUrl('view', ['record' => $author]),
+                            $author instanceof Contact => ContactResource::getUrl('view', ['record' => $author]),
+                            default => null,
                         };
 
                         $isAi = $author instanceof ServiceRequest;
@@ -141,19 +150,21 @@
                                         {{ $createdAt->format('g:i a') }}
                                     </time>
 
-                                    @can('view', $update)
-                                        <x-filament::icon-button
-                                            tag="a"
-                                            :href="ServiceRequestUpdateResource::getUrl('view', ['record' => $update, 'service_request' => $update->service_request_id])"
-                                            icon="heroicon-m-eye"
-                                            color="gray"
-                                            size="sm"
-                                            label="View update"
-                                            tooltip="View"
-                                        />
-                                    @endcan
+                                    @if (! $isReadOnly)
+                                        @can('view', $update)
+                                            <x-filament::icon-button
+                                                tag="a"
+                                                :href="ServiceRequestUpdateResource::getUrl('view', ['record' => $update, 'service_request' => $update->service_request_id])"
+                                                icon="heroicon-m-eye"
+                                                color="gray"
+                                                size="sm"
+                                                label="View update"
+                                                tooltip="View"
+                                            />
+                                        @endcan
 
-                                    {{ ($this->deleteUpdateAction)(['update' => $update->getKey()]) }}
+                                        {{ ($this->deleteUpdateAction)(['update' => $update->getKey()]) }}
+                                    @endif
                                 </div>
                             </div>
 

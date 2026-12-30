@@ -35,9 +35,12 @@
 */
 
 use AidingApp\Contact\Models\Contact;
+use AidingApp\Report\Enums\ReportAccessKey;
+use AidingApp\Report\Models\ReportUserAccess;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use App\Models\User;
+use App\Settings\LicenseSettings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -210,6 +213,55 @@ test('a user cannot download media that does not belong to a service request or 
 
     $media = $serviceRequestUpdate->getFirstMedia('uploads');
     $media->update(['model_type' => 'unknown_model_type']);
+
+    actingAs($user)
+        ->get(route('service-request.media.download', ['media' => $media->getKey()]))
+        ->assertForbidden();
+});
+
+test('a user with only Request Detail report access can download', function (Closure $createModel): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->serviceManagement = true;
+    $settings->save();
+
+    $user = User::factory()->create();
+
+    $media = $createModel()
+        ->addMedia(UploadedFile::fake()->image('test-file.png'))
+        ->toMediaCollection('uploads');
+
+    actingAs($user)
+        ->get(route('service-request.media.download', ['media' => $media->getKey()]))
+        ->assertForbidden();
+
+    ReportUserAccess::factory()->create([
+        'report_key' => ReportAccessKey::RequestDetail->value,
+        'user_id' => $user->getKey(),
+    ]);
+
+    actingAs($user)
+        ->get(route('service-request.media.download', ['media' => $media->getKey()]))
+        ->assertRedirect();
+})->with([
+    'service request media' => fn (): ServiceRequest => ServiceRequest::factory()->create(),
+    'internal update media' => fn (): ServiceRequestUpdate => ServiceRequestUpdate::factory()->create(['internal' => true]),
+]);
+
+test('Request Detail report access does not allow downloading media of a draft service request', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->serviceManagement = true;
+    $settings->save();
+
+    $user = User::factory()->create();
+    ReportUserAccess::factory()->create([
+        'report_key' => ReportAccessKey::RequestDetail->value,
+        'user_id' => $user->getKey(),
+    ]);
+
+    $media = ServiceRequest::factory()
+        ->create(['is_draft' => true])
+        ->addMedia(UploadedFile::fake()->image('test-file.png'))
+        ->toMediaCollection('uploads');
 
     actingAs($user)
         ->get(route('service-request.media.download', ['media' => $media->getKey()]))

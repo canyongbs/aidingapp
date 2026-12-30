@@ -36,6 +36,7 @@
 
 namespace AidingApp\ServiceManagement\Http\Requests;
 
+use AidingApp\Report\Filament\Pages\RequestDetail;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use Illuminate\Foundation\Http\FormRequest;
@@ -56,7 +57,14 @@ class ServiceRequestMediaDownloadRequest extends FormRequest
             return false;
         }
 
-        return $this->user()?->can('view', $model) ?? false;
+        if ($this->user()?->can('view', $model)) {
+            return true;
+        }
+
+        // Null for drafts and deleted requests, which the Request Detail report never shows.
+        $serviceRequest = $model instanceof ServiceRequestUpdate ? $model->serviceRequest()->first() : $model;
+
+        return $serviceRequest !== null && RequestDetail::canAccess();
     }
 
     /**
