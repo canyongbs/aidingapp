@@ -94,6 +94,7 @@
     const isEvaluatingAiResolution = ref(false);
     const aiResolutionData = ref(null);
     const aiResolutionAttempted = ref(null);
+    const isAiResolutionSuccessful = ref(null);
     const showAiResolutionStep = ref(false);
     const preloadedResolutionPromise = ref(null);
     const passwordStorage = createPasswordStorageCoordinator();
@@ -236,13 +237,16 @@
 
             const submitData = { ...formData };
 
-            if (aiResolutionAttempted.value) {
+            if (isAiResolutionSuccessful.value !== null) {
+                Object.assign(submitData, aiResolutionAnswerData(isAiResolutionSuccessful.value));
+            } else if (aiResolutionAttempted.value) {
                 submitData.is_ai_resolution_attempted = true;
                 submitData.ai_resolution_confidence_score = aiResolutionAttempted.value.confidenceScore;
             }
 
             apiPost('/service-request/create/' + route.params.typeId, submitData)
                 .then((response) => {
+                    wasAiResolved.value = isAiResolutionSuccessful.value === true;
                     submittedSuccess.value = true;
                 })
                 .catch((error) => {
@@ -344,7 +348,19 @@
         }
     }
 
-    async function handleAiResolutionAccepted() {
+    function aiResolutionAnswerData(isSuccessful) {
+        return {
+            is_ai_resolution_attempted: true,
+            is_ai_resolution_successful: isSuccessful,
+            ai_resolution_confidence_score: aiResolutionData.value?.confidenceScore,
+            encrypted_ai_proposed_answer: aiResolutionData.value?.encryptedProposedAnswer,
+        };
+    }
+
+    async function submitWithAiResolution(isSuccessful) {
+        // Kept so that a resubmission after a validation error sends the same answer.
+        isAiResolutionSuccessful.value = isSuccessful;
+
         if (!(await passwordStorage.flushAll())) {
             return;
         }
@@ -352,45 +368,37 @@
         const formNode = getNode('form');
         const formData = formNode ? formNode.value : {};
 
+        formNode?.clearErrors();
+
         try {
             await apiPost('/service-request/create/' + route.params.typeId, {
                 ...formData,
-                is_ai_resolution_attempted: true,
-                is_ai_resolution_successful: true,
-                ai_resolution_confidence_score: aiResolutionData.value?.confidenceScore,
-                encrypted_ai_proposed_answer: aiResolutionData.value?.encryptedProposedAnswer,
+                ...aiResolutionAnswerData(isSuccessful),
             });
 
-            wasAiResolved.value = true;
+            wasAiResolved.value = isSuccessful;
             submittedSuccess.value = true;
         } catch (error) {
-            console.error('Error submitting with AI resolution:', error);
+            console.error('Error submitting after AI resolution:', error);
+
+            const errors = error.response?.data?.errors;
+
+            if (errors) {
+                showAiResolutionStep.value = false;
+                formNode?.setErrors(errors);
+                showFirstStepWithError(errors);
+            }
         }
+    }
+
+    async function handleAiResolutionAccepted() {
+        await submitWithAiResolution(true);
     }
 
     async function handleAiResolutionDeclined() {
         showAiResolutionStep.value = false;
 
-        if (!(await passwordStorage.flushAll())) {
-            return;
-        }
-
-        const formNode = getNode('form');
-        const formData = formNode ? formNode.value : {};
-
-        try {
-            await apiPost('/service-request/create/' + route.params.typeId, {
-                ...formData,
-                is_ai_resolution_attempted: true,
-                is_ai_resolution_successful: false,
-                ai_resolution_confidence_score: aiResolutionData.value?.confidenceScore,
-                encrypted_ai_proposed_answer: aiResolutionData.value?.encryptedProposedAnswer,
-            });
-
-            submittedSuccess.value = true;
-        } catch (error) {
-            console.error('Error submitting after declining AI resolution:', error);
-        }
+        await submitWithAiResolution(false);
     }
 
     async function checkAndGenerateQuestions(stepName) {
