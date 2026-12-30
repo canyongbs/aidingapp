@@ -35,8 +35,10 @@
 */
 
 use AidingApp\Authorization\Http\Controllers\GenerateOtpLoginCodeController;
+use App\Http\Controllers\Api\ShowApidapterConnectionController;
 use App\Http\Controllers\SetAzureSsoSettingController;
 use App\Http\Controllers\UtilizationMetricsApiController;
+use App\Http\Middleware\CheckApidapterKey;
 use App\Multitenancy\Http\Middleware\CheckOlympusKey;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
@@ -58,4 +60,13 @@ Route::middleware([
     Route::post('/otp-code', GenerateOtpLoginCodeController::class)
         ->middleware(['throttle:authentication-code-request'])
         ->name('otp-code.generate');
+});
+
+// Apidapter authenticates with its own per-tenant key, never the Olympus key.
+Route::middleware([
+    'throttle:api',
+    CheckApidapterKey::class,
+])->group(function (): void {
+    Route::get('/apidapter/connection', ShowApidapterConnectionController::class)
+        ->name('apidapter.connection');
 });
