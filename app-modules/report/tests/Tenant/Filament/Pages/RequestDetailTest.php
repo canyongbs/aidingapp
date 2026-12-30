@@ -45,6 +45,7 @@ use AidingApp\Report\Livewire\RequestDetailMediaTable;
 use AidingApp\Report\Models\ReportDepartmentAccess;
 use AidingApp\Report\Models\ReportGroupAccess;
 use AidingApp\Report\Models\ReportUserAccess;
+use AidingApp\ServiceManagement\Filament\Resources\ServiceRequestUpdates\ServiceRequestUpdateResource;
 use AidingApp\ServiceManagement\Models\Secret;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestForm;
@@ -56,11 +57,13 @@ use App\Models\User;
 use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\htmlText;
 
 beforeEach(function (): void {
     Storage::fake('s3');
@@ -81,6 +84,15 @@ $createReportUser = function (): User {
     return $user;
 };
 
+$sectionHeadings = fn (Testable $component): string => htmlText($component->html(), '//*[contains(@class, "fi-section-header-heading")]');
+
+$sectionContent = fn (Testable $component, string $heading): string => htmlText(
+    $component->html(),
+    "//section[header//*[contains(@class, 'fi-section-header-heading') and normalize-space()='{$heading}']]//*[contains(@class, 'fi-section-content')]",
+);
+
+$emptyStateHeading = fn (Testable $component): string => htmlText($component->html(), '//*[contains(@class, "fi-empty-state-heading")]');
+
 it('can render the request detail page with a service request number in the URL', function () use ($createReportUser): void {
     actingAs($createReportUser());
 
@@ -91,7 +103,7 @@ it('can render the request detail page with a service request number in the URL'
         ->assertSeeLivewire(RequestDetailMediaTable::class);
 });
 
-it('displays the service request data without any service request permissions', function () use ($createReportUser): void {
+it('displays the service request data without any service request permissions', function () use ($createReportUser, $sectionHeadings, $sectionContent): void {
     actingAs($createReportUser());
 
     $serviceRequest = ServiceRequest::factory()->create([
@@ -99,55 +111,67 @@ it('displays the service request data without any service request permissions', 
         'close_details' => 'Smoke is coming out of the tray.',
     ]);
 
-    Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
+    $component = Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
         ->test(RequestDetail::class)
-        ->assertSee("Service Request: {$serviceRequest->service_request_number}")
-        ->assertSee($serviceRequest->respondent->full_name)
-        ->assertSee('Printer is on fire')
-        ->assertSee('Smoke is coming out of the tray.')
-        ->assertSee('Uploaded Files')
-        ->assertSee('Updates')
-        ->assertDontSee('Form Details')
         ->assertSeeLivewire(RequestDetailMediaTable::class);
+
+    expect($sectionHeadings($component))
+        ->toContain("Service Request: {$serviceRequest->service_request_number}", 'Title', 'Description', 'Uploaded Files', 'Updates');
+    expect($sectionHeadings($component))->not->toContain('Form Details');
+    expect(htmlText($component->html(), '//*[contains(@class, "fi-in-entry")][.//*[normalize-space()="Customer Contact"]]'))
+        ->toContain($serviceRequest->respondent->full_name)
+        ->and($sectionContent($component, 'Title'))->toContain('Printer is on fire')
+        ->and($sectionContent($component, 'Description'))->toContain('Smoke is coming out of the tray.');
 });
 
-it('finds an entered number regardless of case and surrounding whitespace', function () use ($createReportUser): void {
+it('finds an entered number regardless of case and surrounding whitespace', function () use ($createReportUser, $sectionContent, $emptyStateHeading): void {
     actingAs($createReportUser());
 
     $serviceRequest = ServiceRequest::factory()->create(['title' => 'Printer is on fire']);
 
-    Livewire::test(RequestDetail::class)
-        ->assertDontSee('Printer is on fire')
-        ->assertDontSee('Service request not found')
+    $component = Livewire::test(RequestDetail::class)
+        ->assertDontSeeLivewire(RequestDetailMediaTable::class);
+
+    expect($emptyStateHeading($component))->toBe('');
+
+    $component
         ->set('serviceRequestNumber', '  ' . Str::lower($serviceRequest->service_request_number) . '  ')
-        ->call('search')
-        ->assertSee('Printer is on fire');
+        ->call('search');
+
+    expect($sectionContent($component, 'Title'))->toContain('Printer is on fire');
 });
 
-it('replaces the details when a different number is entered', function () use ($createReportUser): void {
+it('replaces the details when a different number is entered', function () use ($createReportUser, $sectionContent, $emptyStateHeading): void {
     actingAs($createReportUser());
 
     $firstServiceRequest = ServiceRequest::factory()->create(['title' => 'Printer is on fire']);
     $secondServiceRequest = ServiceRequest::factory()->create(['title' => 'Monitor will not wake']);
 
-    Livewire::test(RequestDetail::class)
-        ->set('serviceRequestNumber', $firstServiceRequest->service_request_number)
-        ->assertSee('Printer is on fire')
-        ->set('serviceRequestNumber', 'UNKNOWN')
-        ->assertSee('Service request not found')
-        ->assertDontSee('Printer is on fire')
-        ->set('serviceRequestNumber', $secondServiceRequest->service_request_number)
-        ->assertSee('Monitor will not wake')
-        ->assertDontSee('Printer is on fire');
+    $component = Livewire::test(RequestDetail::class)
+        ->set('serviceRequestNumber', $firstServiceRequest->service_request_number);
+
+    expect($sectionContent($component, 'Title'))->toContain('Printer is on fire');
+
+    $component->set('serviceRequestNumber', 'UNKNOWN');
+
+    expect($emptyStateHeading($component))->toBe('Service request not found')
+        ->and($sectionContent($component, 'Title'))->toBe('');
+
+    $component->set('serviceRequestNumber', $secondServiceRequest->service_request_number);
+
+    expect($sectionContent($component, 'Title'))->toContain('Monitor will not wake');
+    expect($sectionContent($component, 'Title'))->not->toContain('Printer is on fire');
 });
 
-it('does not show a service request for', function (Closure $resolveNumber) use ($createReportUser): void {
+it('does not show a service request for', function (Closure $resolveNumber) use ($createReportUser, $sectionHeadings, $emptyStateHeading): void {
     actingAs($createReportUser());
 
-    Livewire::test(RequestDetail::class)
+    $component = Livewire::test(RequestDetail::class)
         ->set('serviceRequestNumber', $resolveNumber())
-        ->assertSee('Service request not found')
-        ->assertDontSee('Uploaded Files');
+        ->assertDontSeeLivewire(RequestDetailMediaTable::class);
+
+    expect($emptyStateHeading($component))->toBe('Service request not found')
+        ->and($sectionHeadings($component))->toBe('');
 })->with([
     'an unknown number' => fn (): string => 'UNKNOWN',
     'a primary key' => fn (): string => ServiceRequest::factory()->create()->getKey(),
@@ -160,10 +184,11 @@ it('does not show a service request for', function (Closure $resolveNumber) use 
     },
 ]);
 
-it('does not link to the contact, the update authors, or the update itself', function () use ($createReportUser): void {
-    $user = $createReportUser();
+it('does not link to the contact, the update authors, or the update itself', function () use ($sectionContent): void {
+    $user = User::factory()->create(['timezone' => 'UTC']);
 
-    actingAs($user);
+    // A super admin would get the links if the page were not read-only.
+    asSuperAdmin($user);
 
     $serviceRequest = ServiceRequest::factory()->create();
     $update = ServiceRequestUpdate::factory()->for($serviceRequest, 'serviceRequest')->create([
@@ -171,16 +196,20 @@ it('does not link to the contact, the update authors, or the update itself', fun
         'created_by_id' => $user->getKey(),
     ]);
 
-    Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
-        ->test(RequestDetail::class)
-        ->assertSee($update->update)
-        ->assertDontSeeHtml(ContactResource::getUrl('view', ['record' => $serviceRequest->respondent]))
-        ->assertDontSeeHtml(UserResource::getUrl('view', ['record' => $user]))
-        ->assertDontSee('View update');
+    $component = Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
+        ->test(RequestDetail::class);
+
+    expect($sectionContent($component, 'Updates'))->toContain($update->update);
+
+    $linkedUrls = htmlText($component->html(), '//a/@href');
+
+    expect($linkedUrls)->not->toContain(ContactResource::getUrl('view', ['record' => $serviceRequest->respondent]));
+    expect($linkedUrls)->not->toContain(UserResource::getUrl('view', ['record' => $user]));
+    expect($linkedUrls)->not->toContain(ServiceRequestUpdateResource::getUrl('view', ['record' => $update, 'service_request' => $serviceRequest]));
 });
 
-describe('updates', function () use ($createReportUser): void {
-    it('shows both internal and customer visible updates', function () use ($createReportUser): void {
+describe('updates', function () use ($createReportUser, $sectionContent): void {
+    it('shows both internal and customer visible updates', function () use ($createReportUser, $sectionContent): void {
         actingAs($createReportUser());
 
         $serviceRequest = ServiceRequest::factory()->create();
@@ -195,16 +224,16 @@ describe('updates', function () use ($createReportUser): void {
         ]);
         ServiceRequestUpdate::factory()->create(['update' => 'Belongs to another request.']);
 
-        Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
-            ->test(RequestDetail::class)
-            ->assertSee('2 updates')
-            ->assertSee('Replaced the toner.')
-            ->assertSee('Warranty has expired.')
-            ->assertSee('Internal · Staff only')
-            ->assertDontSee('Belongs to another request.');
+        $component = Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
+            ->test(RequestDetail::class);
+
+        expect(htmlText($component->html(), '//section/header//*[contains(@class, "fi-badge")]'))->toContain('2 updates')
+            ->and($sectionContent($component, 'Updates'))
+            ->toContain('Replaced the toner.', 'Warranty has expired.', 'Internal · Staff only');
+        expect($sectionContent($component, 'Updates'))->not->toContain('Belongs to another request.');
     });
 
-    it('loads earlier updates on demand', function () use ($createReportUser): void {
+    it('loads earlier updates on demand', function () use ($createReportUser, $sectionContent): void {
         actingAs($createReportUser());
 
         $serviceRequest = ServiceRequest::factory()->create();
@@ -215,16 +244,19 @@ describe('updates', function () use ($createReportUser): void {
         ]);
         ServiceRequestUpdate::factory()->count(50)->for($serviceRequest, 'serviceRequest')->create();
 
-        Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
-            ->test(RequestDetail::class)
-            ->assertDontSee('The very first update.')
-            ->call('loadEarlierUpdates')
-            ->assertSee('The very first update.');
+        $component = Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
+            ->test(RequestDetail::class);
+
+        expect($sectionContent($component, 'Updates'))->not->toContain('The very first update.');
+
+        $component->call('loadEarlierUpdates');
+
+        expect($sectionContent($component, 'Updates'))->toContain('The very first update.');
     });
 });
 
-describe('form details', function () use ($createReportUser): void {
-    it('shows submitted passwords masked without a way to reveal them', function () use ($createReportUser): void {
+describe('form details', function () use ($createReportUser, $sectionContent): void {
+    it('shows submitted passwords masked without a way to reveal them', function () use ($createReportUser, $sectionContent): void {
         actingAs($createReportUser());
 
         $serviceRequest = ServiceRequest::factory()->create();
@@ -274,14 +306,14 @@ describe('form details', function () use ($createReportUser): void {
         $serviceRequest->serviceRequestFormSubmission()->associate($submission);
         $serviceRequest->save();
 
-        Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
-            ->test(RequestDetail::class)
-            ->assertSee('Form Details')
-            ->assertSee('Private credential')
-            ->assertSee('••••••••')
-            ->assertDontSeeHtml('data-secret-reveal data-secret-id')
-            ->assertDontSeeHtml("data-secret-id=\"{$secret->getKey()}\"")
-            ->assertDontSeeHtml(ContactResource::getUrl('view', ['record' => $submission->author]));
+        $component = Livewire::withQueryParams(['number' => $serviceRequest->service_request_number])
+            ->test(RequestDetail::class);
+
+        expect($sectionContent($component, 'Form Details'))->toContain('Private credential', '••••••••')
+            ->and(htmlText($component->html(), '//button[@data-secret-reveal]'))->toBe('')
+            ->and(htmlText($component->html(), '//*[@data-secret-id]/@data-secret-id'))->toBe('')
+            ->and(htmlText($component->html(), '//a/@href'))
+            ->not->toContain(ContactResource::getUrl('view', ['record' => $submission->author]));
     });
 });
 

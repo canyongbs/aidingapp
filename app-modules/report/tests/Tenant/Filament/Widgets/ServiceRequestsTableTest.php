@@ -42,7 +42,6 @@ use AidingApp\Report\Filament\Widgets\ServiceRequestsTable;
 use AidingApp\Report\Models\ReportUserAccess;
 use AidingApp\ServiceManagement\Enums\ServiceRequestCategory;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
-use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
@@ -52,6 +51,7 @@ use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\ExportAction;
 use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -70,9 +70,7 @@ it('links the request number to the Request Detail report only with access to it
     $url = RequestDetail::getUrl(['number' => $serviceRequest->service_request_number]);
 
     Livewire::test(ServiceRequestsTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
-        ->assertSee($serviceRequest->service_request_number)
-        ->assertDontSeeHtml($url)
-        ->assertDontSeeHtml(ServiceRequestResource::getUrl('view', ['record' => $serviceRequest]));
+        ->assertTableColumnExists('service_request_number', fn (TextColumn $column): bool => $column->getUrl() === null, $serviceRequest);
 
     ReportUserAccess::factory()->create([
         'report_key' => ReportAccessKey::RequestDetail->value,
@@ -80,7 +78,7 @@ it('links the request number to the Request Detail report only with access to it
     ]);
 
     Livewire::test(ServiceRequestsTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
-        ->assertSeeHtml($url);
+        ->assertTableColumnExists('service_request_number', fn (TextColumn $column): bool => $column->getUrl() === $url, $serviceRequest);
 });
 
 it('returns all service requests information created in given time range', function (): void {

@@ -45,6 +45,7 @@ use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Models\User;
 use App\Settings\LicenseSettings;
+use Filament\Tables\Columns\TextColumn;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -59,12 +60,11 @@ it('links the request number to the Request Detail report only with access to it
     actingAs($user);
 
     $serviceRequest = ServiceRequest::factory()->create();
-    ServiceRequestFeedback::factory()->state(['service_request_id' => $serviceRequest->getKey()])->create();
+    $feedback = ServiceRequestFeedback::factory()->state(['service_request_id' => $serviceRequest->getKey()])->create();
     $url = RequestDetail::getUrl(['number' => $serviceRequest->service_request_number]);
 
     Livewire::test(ServiceRequestFeedbackTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
-        ->assertSee($serviceRequest->service_request_number)
-        ->assertDontSeeHtml($url);
+        ->assertTableColumnExists('serviceRequest.service_request_number', fn (TextColumn $column): bool => $column->getUrl() === null, $feedback);
 
     ReportUserAccess::factory()->create([
         'report_key' => ReportAccessKey::RequestDetail->value,
@@ -72,7 +72,7 @@ it('links the request number to the Request Detail report only with access to it
     ]);
 
     Livewire::test(ServiceRequestFeedbackTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
-        ->assertSeeHtml($url);
+        ->assertTableColumnExists('serviceRequest.service_request_number', fn (TextColumn $column): bool => $column->getUrl() === $url, $feedback);
 });
 
 it('returns service request feedbacks within the given date range', function (): void {
