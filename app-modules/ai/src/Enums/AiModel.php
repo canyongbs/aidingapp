@@ -81,7 +81,7 @@ enum AiModel: string implements HasLabel
         $features = match ($this) {
             self::OpenAiGpt56Luna => [
                 ...$aiIntegrationSettings->open_ai_gpt_56_luna_applicable_features,
-                // TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this table, and don't unpack the option above
+                // TODO: Cleanup Task - Deprecate Legacy LLM Cleanup - remove this query, and don't unpack the option above
                 ...DB::table('settings')
                     ->where('group', 'ai')
                     ->whereIn('name', [
