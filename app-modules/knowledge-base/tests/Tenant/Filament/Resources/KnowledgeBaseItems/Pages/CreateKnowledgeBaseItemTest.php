@@ -39,7 +39,6 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\Pages\ListKnow
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Tests\Tenant\Filament\Resources\KnowledgeBaseItems\RequestFactories\CreateKnowledgeBaseItemRequestFactory;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
-use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -163,28 +162,6 @@ test('manager_ids UserSelect shows all users when filter_admins_from_selection c
             return ! empty($field->getSearchResults($adminUser->full_name));
         });
 });
-
-// TODO: Cleanup Task (knowledge-base-item-notes): Delete this test; the legacy notes column is dropped when the flag is removed.
-it('shows the legacy notes field on CreateKnowledgeBaseItem only while the notes feature is inactive', function (bool $isFeatureActive): void {
-    if (! $isFeatureActive) {
-        KnowledgeBaseItemNotesFeature::deactivate();
-    }
-
-    $user = User::factory()->create();
-    $user->givePermissionTo('knowledge_base_item.view-any');
-    $user->givePermissionTo('knowledge_base_item.create');
-
-    actingAs($user);
-
-    $component = Livewire::test(CreateKnowledgeBaseItem::class)->assertSuccessful();
-
-    $isFeatureActive
-        ? $component->assertFormFieldHidden('notes')
-        : $component->assertFormFieldVisible('notes');
-})->with([
-    'feature active' => true,
-    'feature inactive' => false,
-]);
 
 describe('expiration date', function (): void {
     it('hides the expiration date field while the feature is inactive', function (): void {

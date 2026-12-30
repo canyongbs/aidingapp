@@ -42,7 +42,6 @@ use AidingApp\KnowledgeBase\Filament\Widgets\KnowledgeBaseItemConcernsTable;
 use AidingApp\KnowledgeBase\Livewire\KnowledgeBaseItemNotes;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use App\Features\KnowledgeBaseArticleExpirationFeature;
-use App\Features\KnowledgeBaseItemNotesFeature;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Infolists\Components\IconEntry;
@@ -121,11 +120,6 @@ class ViewKnowledgeBaseItem extends ViewRecord
                                             ->label('Table of Contents')
                                             ->formatStateUsing(fn (bool $state): string => $state ? 'Yes' : 'No'),
                                     ]),
-                                // TODO: Cleanup Task (knowledge-base-item-notes): Delete this entry entirely; the notes column is dropped when the flag is removed.
-                                TextEntry::make('notes')
-                                    ->label('Notes')
-                                    ->columnSpanFull()
-                                    ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                                 TextEntry::make('tags')
                                     ->getStateUsing(fn (KnowledgeBaseItem $record) => $record->tags->pluck('name'))
                                     ->badge()
@@ -144,7 +138,6 @@ class ViewKnowledgeBaseItem extends ViewRecord
                             ])
                             ->columns(2),
                         'notes' => Tab::make('Notes')
-                            ->visible(fn (): bool => KnowledgeBaseItemNotesFeature::active())
                             ->schema([
                                 Livewire::make(KnowledgeBaseItemNotes::class, fn (KnowledgeBaseItem $record): array => [
                                     'knowledgeBaseItem' => $record,
