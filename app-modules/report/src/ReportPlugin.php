@@ -42,30 +42,30 @@ use Filament\Panel;
 
 class ReportPlugin implements Plugin
 {
-  public function getId(): string
-  {
-    return 'report';
-  }
+    public function getId(): string
+    {
+        return 'report';
+    }
 
-  public function register(Panel $panel): void
-  {
-    $panel
-      ->discoverResources(
-        in: __DIR__ . '/Filament/Resources',
-        for: 'AidingApp\\Report\\Filament\\Resources'
-      )
-      ->discoverPages(
-        in: __DIR__ . '/Filament/Pages',
-        for: 'AidingApp\\Report\\Filament\\Pages'
-      )
-      ->discoverWidgets(
-        in: __DIR__ . '/Filament/Widgets',
-        for: 'AidingApp\\Report\\Filament\\Widgets'
-      )
-      ->livewireComponents([
-        RequestDetailMediaTable::class,
-      ]);
-  }
+    public function register(Panel $panel): void
+    {
+        $panel
+            ->discoverResources(
+                in: __DIR__ . '/Filament/Resources',
+                for: 'AidingApp\\Report\\Filament\\Resources'
+            )
+            ->discoverPages(
+                in: __DIR__ . '/Filament/Pages',
+                for: 'AidingApp\\Report\\Filament\\Pages'
+            )
+            ->discoverWidgets(
+                in: __DIR__ . '/Filament/Widgets',
+                for: 'AidingApp\\Report\\Filament\\Widgets'
+            )
+            ->livewireComponents([
+                RequestDetailMediaTable::class,
+            ]);
+    }
 
-  public function boot(Panel $panel): void {}
+    public function boot(Panel $panel): void {}
 }
