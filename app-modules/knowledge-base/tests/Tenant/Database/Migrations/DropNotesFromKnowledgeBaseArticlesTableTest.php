@@ -36,8 +36,11 @@
 
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItemNote;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+
+use function Pest\Laravel\actingAs;
 
 $migrationPath = 'app-modules/knowledge-base/database/migrations/2026_12_30_141520_drop_notes_from_knowledge_base_articles_table.php';
 
@@ -99,6 +102,24 @@ it('does not copy text that a user has since edited out of a note', function () 
 
     $note = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Copied notes.']);
     $note->update(['content' => 'Edited by a user.']);
+
+    $setLegacyNotes($article, 'Copied notes.');
+
+    $runMigration();
+
+    expect(KnowledgeBaseItemNote::query()->sole()->content)->toBe('Edited by a user.');
+});
+
+it('does not copy text when a user has edited a backfilled note that has no audit history', function () use ($runMigration, $setLegacyNotes): void {
+    $article = KnowledgeBaseItem::factory()->create();
+
+    $note = KnowledgeBaseItemNote::factory()->for($article, 'knowledgeBaseItem')->create(['content' => 'Copied notes.', 'created_by_id' => null]);
+
+    actingAs(User::factory()->create());
+
+    $note->update(['content' => 'Edited by a user.']);
+
+    DB::table('audits')->where('auditable_id', $note->getKey())->delete();
 
     $setLegacyNotes($article, 'Copied notes.');
 

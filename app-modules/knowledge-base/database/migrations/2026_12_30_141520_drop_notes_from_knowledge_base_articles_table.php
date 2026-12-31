@@ -43,6 +43,8 @@ return new class () extends Migration {
     public function up(): void
     {
         DB::transaction(function (): void {
+            DB::statement('LOCK TABLE knowledge_base_articles IN ACCESS EXCLUSIVE MODE');
+
             // Keep any text that no note holds, or held before an edit, as it is lost with the column.
             DB::statement(<<<'SQL'
                 INSERT INTO knowledge_base_item_notes (id, knowledge_base_item_id, content, created_at, updated_at)
@@ -55,6 +57,7 @@ return new class () extends Migration {
                         WHERE item_notes.knowledge_base_item_id = articles.id
                             AND (
                                 item_notes.content = articles.notes
+                                OR (item_notes.created_by_id IS NULL AND item_notes.last_updated_by_id IS NOT NULL)
                                 OR EXISTS (
                                     SELECT 1
                                     FROM audits
