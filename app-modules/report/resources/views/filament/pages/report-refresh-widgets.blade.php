@@ -31,28 +31,40 @@
     
     </COPYRIGHT>
 --}}
-@php
-    use Illuminate\Support\Facades\Cache;
-    use Carbon\Carbon;
-@endphp
-
 <x-filament-widgets::widget>
-    <div class="flex flex-col items-center md:flex-row">
-        <div class="flex-1">
-            <p class="text-xs">This report was last updated at {{ $lastRefreshTime->format('M j, Y g:i a (T)') }}.</p>
+    {{-- Polling keeps the relative time current while the report is left open. --}}
+    <div
+        class="flex w-full flex-col gap-3 rounded-xl border border-gray-200 bg-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/5"
+        wire:poll.60s
+    >
+        <div class="flex items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white dark:bg-gray-900">
+                <x-filament::icon class="size-5 text-gray-500 dark:text-gray-400" icon="heroicon-o-clock" />
+            </div>
+
+            <div class="flex flex-col gap-1 text-sm lg:flex-row lg:items-center lg:gap-3">
+                <p class="text-gray-700 dark:text-gray-200">
+                    Last refreshed
+                    <span class="font-semibold text-gray-950 dark:text-white">
+                        {{ $lastRefreshTime->diffForHumans() }}
+                    </span>
+                </p>
+
+                <span class="hidden h-4 w-px bg-gray-300 lg:block dark:bg-white/20" aria-hidden="true"></span>
+
+                <time class="text-gray-500 dark:text-gray-400" datetime="{{ $lastRefreshTime->toIso8601String() }}">
+                    {{ $lastRefreshTime->format('M j, Y \a\t g:i A T') }}
+                </time>
+            </div>
         </div>
 
-        <div class="flex-shrink-0">
-            <x-filament::button
-                type="button"
-                color="gray"
-                icon="heroicon-m-arrow-path"
-                labeled-from="sm"
-                tag="button"
-                wire:click="removeWidgetCache('{{ $this->cacheTag }}')"
-            >
-                {{ 'Refresh' }}
-            </x-filament::button>
-        </div>
+        <x-filament::button
+            class="shrink-0 self-end sm:self-auto"
+            type="button"
+            icon="heroicon-m-arrow-path"
+            wire:click="removeWidgetCache('{{ $this->cacheTag }}')"
+        >
+            Refresh
+        </x-filament::button>
     </div>
 </x-filament-widgets::widget>
