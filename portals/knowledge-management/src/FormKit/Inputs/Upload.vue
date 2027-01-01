@@ -57,6 +57,16 @@
     const fileIndexCounter = ref(0);
     const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
 
+    // The total file limit is reported on every upload field, so removing a file clears them all. Otherwise a
+    // leftover error would keep "Next" from working. The server checks again on submit.
+    const clearUploadErrors = () => {
+        props.context.node.root.walk((node) => {
+            if (node.props.type === 'upload') {
+                node.clearErrors();
+            }
+        });
+    };
+
     const serverOptions = computed(() => ({
         process: async (fieldName, file, metadata, load, error, progress, abort) => {
             const fileIndex = uploadedFiles.value.findIndex((f) => f.originalFileName === file.name);
@@ -132,6 +142,7 @@
                 }
 
                 load();
+                clearUploadErrors();
                 Promise.all(uploadedFiles.value).then((files) => {
                     props.context.node.input(files);
                 });

@@ -32,7 +32,7 @@
 </COPYRIGHT>
 -->
 <script setup>
-    import { defineEmits, defineProps } from 'vue';
+    import { defineEmits, defineProps, provide } from 'vue';
     import { useServiceRequestWizard } from '../composables/useServiceRequestWizard.js';
     import AiResolutionStep from './ServiceRequest/AiResolutionStep.vue';
     import CustomFieldsStep from './ServiceRequest/CustomFieldsStep.vue';
@@ -83,9 +83,12 @@
         onAiResolutionDeclined,
         onAiResolutionSkip,
         setCustomStepRef,
+        clearUploadErrors,
         setQuestionStepRef,
         cacheGeneratedQuestion,
     } = useServiceRequestWizard();
+
+    provide('clearUploadErrors', clearUploadErrors);
 </script>
 
 <template>
@@ -96,24 +99,26 @@
             @continue="onTypeSelectContinue"
         />
 
-        <DetailsStep
-            v-if="step === 'details'"
-            :selected-type="detailsData.type"
-            :selected-priority="detailsData.priority"
-            :raw-data="detailsData.rawData"
-            :has-next-step="hasNextStep"
-            :submit-state="submitState"
-            @back="step = 'type-select'"
-            @next="onDetailsNext"
-            @success="
-                (title) => {
-                    submittedTitle = title;
-                    serviceRequestId = submitState?.serviceRequestId ?? null;
-                    serviceRequestNumber = submitState?.serviceRequestNumber ?? null;
-                    step = 'success';
-                }
-            "
-        />
+        <!-- Stays mounted on later steps, so the attached files are still listed on return. -->
+        <div v-if="step !== 'type-select' && step !== 'success'" v-show="step === 'details'" class="contents">
+            <DetailsStep
+                :selected-type="detailsData.type"
+                :selected-priority="detailsData.priority"
+                :raw-data="detailsData.rawData"
+                :has-next-step="hasNextStep"
+                :submit-state="submitState"
+                @back="step = 'type-select'"
+                @next="onDetailsNext"
+                @success="
+                    (title) => {
+                        submittedTitle = title;
+                        serviceRequestId = submitState?.serviceRequestId ?? null;
+                        serviceRequestNumber = submitState?.serviceRequestNumber ?? null;
+                        step = 'success';
+                    }
+                "
+            />
+        </div>
 
         <CustomFieldsStep
             v-for="(formStep, index) in customFormSteps"

@@ -52,10 +52,13 @@ it('defaults `accept` to the service request uploads file types', function (arra
     'empty accept setting' => [['accept' => '']],
 ]);
 
-it('defaults `limit` to the maximum number of service request uploads', function (): void {
+it('defaults `limit` and `size` to the service request uploads maximums', function (): void {
     $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Screenshot', 'is_required' => false, 'config' => ['multiple' => true]]);
     $field->id = (string) str()->uuid();
 
-    expect(UploadFormFieldBlock::getFormKitSchema($field)['limit'])
-        ->toBe(app(ResolveUploadsMediaCollectionForServiceRequest::class)()->getMaxNumberOfFiles());
+    $schema = UploadFormFieldBlock::getFormKitSchema($field);
+    $uploadsMediaCollection = app(ResolveUploadsMediaCollectionForServiceRequest::class)();
+
+    expect($schema['limit'])->toBe($uploadsMediaCollection->getMaxNumberOfFiles())
+        ->and($schema['size'])->toBe($uploadsMediaCollection->getMaxFileSizeInMb());
 });

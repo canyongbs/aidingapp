@@ -112,7 +112,15 @@
         return passwordStorage.flushAll();
     }
 
-    defineExpose({ flushPasswordFields, getFieldValues });
+    function clearUploadErrors() {
+        formRef.value?.node.walk((node) => {
+            if (node.props.type === 'upload') {
+                node.clearErrors();
+            }
+        });
+    }
+
+    defineExpose({ clearUploadErrors, flushPasswordFields, getFieldValues });
 
     function onFormSubmitRaw(event, node) {
         const flush = passwordStorage.startFlush();

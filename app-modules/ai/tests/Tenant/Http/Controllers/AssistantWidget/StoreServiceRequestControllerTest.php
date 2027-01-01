@@ -396,6 +396,111 @@ it('rejects upload entries that are not temporary uploads', function (string $pa
     'uppercase temporary directory' => fn (): string => 'TMP/' . Str::uuid() . '.pdf',
 ]);
 
+it('rejects an upload entry whose temporary file no longer exists', function () use ($postAssistantServiceRequest): void {
+    Storage::fake('s3');
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create();
+    $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+    $step->submissible()->associate($form);
+    $step->save();
+    $field = new ServiceRequestFormField([
+        'label' => 'Screenshot',
+        'type' => UploadFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $field->submissible()->associate($form);
+    $field->step()->associate($step);
+    $field->save();
+    $contact = Contact::factory()->create();
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant upload test',
+        'description' => 'A missing temporary file fails the field.',
+        'custom_fields' => [
+            $field->getKey() => [
+                ['path' => 'tmp/' . Str::uuid() . '.png', 'originalFileName' => 'screenshot.png'],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field->getKey());
+
+    expect(ServiceRequest::query()->exists())->toBeFalse()
+        ->and(Media::query()->exists())->toBeFalse();
+});
+
+it('rejects more files in total than a service request keeps', function () use ($postAssistantServiceRequest): void {
+    Storage::fake('s3');
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create();
+    $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+    $step->submissible()->associate($form);
+    $step->save();
+    $field = new ServiceRequestFormField([
+        'label' => 'Screenshot',
+        'type' => UploadFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $field->submissible()->associate($form);
+    $field->step()->associate($step);
+    $field->save();
+    $contact = Contact::factory()->create();
+    $path = 'tmp/' . Str::uuid() . '.png';
+    Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant limit test',
+        'description' => 'Files are limited in total.',
+        'attachments' => array_map(
+            fn (): array => ['path' => 'tmp/' . Str::uuid() . '.png', 'original_file_name' => 'attachment.png'],
+            range(1, 6),
+        ),
+        'custom_fields' => [
+            $field->getKey() => [['path' => $path, 'originalFileName' => 'screenshot.png']],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['attachments', $field->getKey()]);
+
+    expect(ServiceRequest::query()->exists())->toBeFalse()
+        ->and(Media::query()->exists())->toBeFalse();
+
+    Bus::assertNothingBatched();
+});
+
+it('rejects too many attachments for a type without a custom form', function () use ($postAssistantServiceRequest): void {
+    Bus::fake();
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $contact = Contact::factory()->create();
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant limit test',
+        'description' => 'Attachments are limited.',
+        'attachments' => array_map(
+            fn (): array => ['path' => 'tmp/' . Str::uuid() . '.png', 'original_file_name' => 'attachment.png'],
+            range(1, 7),
+        ),
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('attachments');
+
+    expect(ServiceRequest::query()->exists())->toBeFalse();
+
+    Bus::assertNothingBatched();
+});
+
 it('accepts temporary attachment entries', function (string $path) use ($postAssistantServiceRequest): void {
     Bus::fake();
 

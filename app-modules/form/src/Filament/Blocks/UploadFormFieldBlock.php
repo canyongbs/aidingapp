@@ -67,7 +67,7 @@ class UploadFormFieldBlock extends FormFieldBlock
             'multiple' => $field->config['multiple'] ?? false,
             'accept' => ($field->config['accept'] ?? null) ?: ($uploadsMediaCollection?->getExtensionsFull() ?? []),
             'limit' => $field->config['limit'] ?? $uploadsMediaCollection?->getMaxNumberOfFiles(),
-            'size' => $field->config['size'] ?? null,
+            'size' => $field->config['size'] ?? $uploadsMediaCollection?->getMaxFileSizeInMb(),
             'uploadUrl' => route('api.portal.service-request.request-upload-url'),
 
             ...self::getDescriptionSectionsSchema($field),

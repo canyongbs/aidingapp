@@ -55,6 +55,7 @@
     const acceptedFileTypes = computed(() => (props.context.accept?.length ? props.context.accept : null));
     const processingCount = ref(0);
     const uploadProcessing = inject('uploadProcessing', null);
+    const clearUploadErrors = inject('clearUploadErrors', null);
 
     watch(processingCount, (count) => {
         if (uploadProcessing) {
@@ -160,6 +161,7 @@
                 }
 
                 load();
+                clearUploadErrors?.();
                 Promise.all(uploadedFiles.value).then((files) => {
                     props.context.node.input(files);
                 });

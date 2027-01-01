@@ -84,6 +84,15 @@ class AcceptedServiceRequestUploadTypes implements ValidationRule
 
                 return;
             }
+
+            $maxFileSizeInMb = $uploadsMediaCollection->getMaxFileSizeInMb();
+
+            // The collection counts a megabyte as 1,000,000 bytes.
+            if ($maxFileSizeInMb !== null && $disk->size($path) > $maxFileSizeInMb * 1000 * 1000) {
+                $fail("Each file must be {$maxFileSizeInMb} MB or smaller.");
+
+                return;
+            }
         }
     }
 }

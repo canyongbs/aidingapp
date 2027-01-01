@@ -45,6 +45,8 @@ use AidingApp\Portal\Actions\ProcessServiceRequestSubmissionField;
 use AidingApp\Portal\Jobs\PersistServiceRequestUpload;
 use AidingApp\ServiceManagement\Actions\AttachServiceRequestSecrets;
 use AidingApp\ServiceManagement\Actions\CreateServiceRequestAction;
+use AidingApp\ServiceManagement\Actions\EnsureServiceRequestUploadsAreWithinLimit;
+use AidingApp\ServiceManagement\Actions\PersistServiceRequestUploadFieldFiles;
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\DataTransferObjects\ServiceRequestDataObject;
 use AidingApp\ServiceManagement\Enums\ServiceRequestUpdateType;
@@ -121,7 +123,14 @@ class StoreServiceRequestController extends Controller
 
             $this->dispatchFileUploads($data, $serviceRequest, $uploadsMediaCollection);
 
-            $hasAdditionalData = $this->createFormSubmission($form, $data, $serviceRequest, $priority, $contact);
+            $hasAdditionalData = $this->createFormSubmission(
+                $form,
+                $data,
+                $serviceRequest,
+                $priority,
+                $contact,
+                $uploadsMediaCollection,
+            );
 
             if (! $hasAdditionalData) {
                 DB::commit();
@@ -220,7 +229,31 @@ class StoreServiceRequestController extends Controller
             throw new ValidationException($validator);
         }
 
-        return collect($validator->validated())->except(['Questions', 'Question']);
+        $validated = $validator->validated();
+
+        $this->ensureUploadsAreWithinLimit($form, $validated);
+
+        return collect($validated)->except(['Questions', 'Question']);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function ensureUploadsAreWithinLimit(ServiceRequestForm $form, array $data): void
+    {
+        $uploadFieldFiles = [];
+
+        foreach ($form->steps as $step) {
+            foreach ($step->fields as $field) {
+                $attribute = "{$step->label}.{$field->getKey()}";
+
+                if ($field->type === UploadFormFieldBlock::type() && $attribute !== 'Main.upload-file') {
+                    $uploadFieldFiles[$attribute] = data_get($data, $attribute);
+                }
+            }
+        }
+
+        app(EnsureServiceRequestUploadsAreWithinLimit::class)($uploadFieldFiles, 'Main.upload-file', data_get($data, 'Main.upload-file') ?? []);
     }
 
     /**
@@ -475,7 +508,8 @@ class StoreServiceRequestController extends Controller
         $filesData = $data->pull('Main.upload-file', []);
         $files = collect($filesData);
 
-        Bus::batch([
+        // Only after the commit, so that a submission that is rolled back does not consume the temporary files.
+        DB::afterCommit(fn () => Bus::batch([
             ...$files->map(function (array $file) use ($uploadsMediaCollection, $serviceRequest): PersistServiceRequestUpload {
                 return new PersistServiceRequestUpload(
                     $serviceRequest,
@@ -486,7 +520,7 @@ class StoreServiceRequestController extends Controller
             }),
         ])
             ->name("persist-service-request-uploads-{$serviceRequest->getKey()}")
-            ->dispatchAfterResponse();
+            ->dispatchAfterResponse());
     }
 
     /**
@@ -497,7 +531,8 @@ class StoreServiceRequestController extends Controller
         Collection $data,
         ServiceRequest $serviceRequest,
         ServiceRequestPriority $priority,
-        Contact $contact
+        Contact $contact,
+        UploadsMediaCollection $uploadsMediaCollection,
     ): bool {
         if (empty($priority->type->form)) {
             return false;
@@ -526,6 +561,15 @@ class StoreServiceRequestController extends Controller
                 ->all();
 
             foreach ($data[$step->label] ?? [] as $fieldId => $response) {
+                if (($fields[$fieldId] ?? null) === UploadFormFieldBlock::type() && is_array($response)) {
+                    $response = app(PersistServiceRequestUploadFieldFiles::class)(
+                        $serviceRequest,
+                        $response,
+                        $uploadsMediaCollection->getName(),
+                        "{$step->label}.{$fieldId}",
+                    );
+                }
+
                 app(ProcessServiceRequestSubmissionField::class)->execute(
                     $submission,
                     $fieldId,
