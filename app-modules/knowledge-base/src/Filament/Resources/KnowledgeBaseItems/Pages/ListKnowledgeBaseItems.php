@@ -41,7 +41,6 @@ use AidingApp\KnowledgeBase\Filament\Resources\KnowledgeBaseItems\KnowledgeBaseI
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseCategory;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseItem;
 use AidingApp\KnowledgeBase\Models\KnowledgeBaseStatus;
-use App\Features\KnowledgeBaseItemNotesFeature;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Scopes\TagsForClass;
 use App\Models\Tag;
@@ -52,7 +51,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ReplicateAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
@@ -239,11 +237,6 @@ class ListKnowledgeBaseItems extends ListRecords
                                     ->default(false)
                                     ->onColor('success')
                                     ->offColor('gray'),
-                                // TODO: Cleanup Task (knowledge-base-item-notes): Delete this field entirely; the notes column is dropped when the flag is removed.
-                                Textarea::make('notes')
-                                    ->label('Notes')
-                                    ->string()
-                                    ->hidden(fn (): bool => KnowledgeBaseItemNotesFeature::active()),
                                 Select::make('tags')
                                     ->options(
                                         fn () => Tag::query()->tap(new TagsForClass(new KnowledgeBaseItem()))->limit(50)->pluck('name', 'id')
@@ -307,8 +300,6 @@ class ListKnowledgeBaseItems extends ListRecords
                         'votes_count',
                         'helpful_votes_count',
                         'expires_at',
-                        // TODO: Cleanup Task (knowledge-base-item-notes): Remove the notes exclusion; the notes column is dropped when the flag is removed.
-                        ...(KnowledgeBaseItemNotesFeature::active() ? ['notes'] : []),
                     ])
                     ->successNotificationTitle('Article duplicated successfully!'),
             ])
