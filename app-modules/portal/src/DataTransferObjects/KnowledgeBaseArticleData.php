@@ -41,6 +41,8 @@ use Spatie\LaravelData\Data;
 class KnowledgeBaseArticleData extends Data
 {
     /**
+     * @param  array<int, array{id: string, name: string}>|null  $tags
+     * @param  array{id: string, is_helpful: bool}|null  $vote
      * @param  array<int, array{name: string, url: string}>|null  $attachments
      */
     public function __construct(

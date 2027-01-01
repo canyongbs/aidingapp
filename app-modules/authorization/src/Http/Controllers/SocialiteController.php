@@ -45,6 +45,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Context;
@@ -56,7 +57,7 @@ use Throwable;
 
 class SocialiteController extends Controller
 {
-    public function redirect(SocialiteProvider $provider, Request $request)
+    public function redirect(SocialiteProvider $provider, Request $request): RedirectResponse
     {
         $intendedUrl = $request->session()->pull('url.intended');
 
@@ -93,7 +94,7 @@ class SocialiteController extends Controller
         return $driver->redirect();
     }
 
-    public function callback(SocialiteProvider $provider, Request $request)
+    public function callback(SocialiteProvider $provider, Request $request): RedirectResponse
     {
         // Read first because Socialite removes the state from the session while checking it.
         $sessionHadState = $request->session()->has('state');

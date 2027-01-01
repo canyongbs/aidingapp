@@ -71,6 +71,9 @@ class AuthenticateFormNotification extends Notification implements ShouldQueue, 
             ->line('For security reasons, the code will expire in 24 hours, but you can always request another.');
     }
 
+    /**
+     * @return array{0: string, 1: string}
+     */
     public function identifyRecipient(?object $notifiable = null): array
     {
         return [

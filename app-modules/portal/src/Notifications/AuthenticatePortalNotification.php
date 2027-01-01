@@ -75,7 +75,7 @@ class AuthenticatePortalNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array<string>
+     * @return array{0: string, 1: string}
      */
     public function identifyRecipient(?object $notifiable = null): array
     {

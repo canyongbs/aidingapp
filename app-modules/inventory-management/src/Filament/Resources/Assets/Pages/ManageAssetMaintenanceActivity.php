@@ -63,14 +63,17 @@ class ManageAssetMaintenanceActivity extends ManageRelatedRecords
 
     public static function canAccess(array $arguments = []): bool
     {
-        return (bool) count(static::managers($arguments['record'] ?? null));
+        return (bool) count(self::managers($arguments['record'] ?? null));
     }
 
     public function getRelationManagers(): array
     {
-        return static::managers($this->getRecord());
+        return self::managers($this->getRecord());
     }
 
+    /**
+     * @return array<class-string<MaintenanceActivitiesRelationManager>>
+     */
     private static function managers(?Model $record = null): array
     {
         return collect([

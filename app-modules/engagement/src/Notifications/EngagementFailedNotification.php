@@ -85,6 +85,9 @@ class EngagementFailedNotification extends Notification implements ShouldQueue
             ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toDatabase(object $notifiable): array
     {
         return FilamentNotification::make()

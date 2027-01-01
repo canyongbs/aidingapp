@@ -37,9 +37,13 @@
 namespace AidingApp\Notification\DataTransferObjects;
 
 use Illuminate\Mail\SentMessage;
+use Symfony\Component\Mime\Address;
 
 class EmailChannelResultData extends NotificationResultData
 {
+    /**
+     * @param array<Address> $recipients
+     */
     public function __construct(
         public bool $success,
         public array $recipients = [],

@@ -86,7 +86,7 @@ class ProductLicense extends Model implements Auditable
     /**
      * The accessors to append to the model's array form.
      *
-     * @var array
+     * @var list<string>
      */
     protected $appends = ['status'];
 

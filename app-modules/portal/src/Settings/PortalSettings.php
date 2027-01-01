@@ -73,6 +73,9 @@ class PortalSettings extends SettingsWithMedia
 
     public ?Rounding $knowledge_management_portal_rounding = null;
 
+    /**
+     * @phpstan-var array<string, mixed>
+     */
     public array $gdpr_banner_text = [
         'type' => 'doc',
         'content' => [

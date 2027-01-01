@@ -83,6 +83,9 @@ class DeliverEngagements implements ShouldQueue
             );
     }
 
+    /**
+     * @return array<int, WithoutOverlapping>
+     */
     public function middleware(): array
     {
         return [(new WithoutOverlapping(Tenant::current()->id))->dontRelease()->expireAfter(180)];

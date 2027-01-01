@@ -45,7 +45,7 @@ enum ContractStatus: string implements HasLabel
     case Active = 'active';
     case Expired = 'expired';
 
-    public static function getStatus($startDate, $endDate): self
+    public static function getStatus(string $startDate, string $endDate): self
     {
         $today = now()->format('Y-m-d');
 
