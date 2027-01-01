@@ -36,7 +36,7 @@
 
 namespace AidingApp\ServiceManagement\Livewire;
 
-use AidingApp\Ai\Models\AiAssistant;
+use AidingApp\ServiceManagement\Actions\GetServiceRequestUpdatesTimeline;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Filament\Actions\DraftServiceRequestUpdateWithAiAction;
 use AidingApp\ServiceManagement\Filament\Actions\SendServiceRequestUpdateAction;
@@ -45,7 +45,6 @@ use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\Schemas\Compo
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\Schemas\Components\ServiceRequestUpdateVisibilityToggleButtons;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
-use App\Settings\DisplaySettings;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\DeleteAction;
@@ -59,10 +58,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Vite;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -193,36 +190,10 @@ class ServiceRequestUpdates extends Component implements HasActions, HasSchemas
 
     public function render(): View
     {
-        $timezone = app(DisplaySettings::class)->getTimezone();
-
-        $updatesCount = $this->serviceRequest->serviceRequestUpdates()->count();
-
-        $updates = $this->serviceRequest
-            ->serviceRequestUpdates()
-            ->with([
-                'createdBy' => function (MorphTo $relation): void {
-                    $relation->withTrashed();
-                },
-                'media',
-            ])
-            ->latest()
-            ->orderByDesc('id')
-            ->limit($this->visibleUpdatesLimit)
-            ->get()
-            ->reverse();
-
         return view('service-management::livewire.service-request-updates', [
-            'aiAvatarUrl' => $updates->contains(fn (ServiceRequestUpdate $update): bool => $update->createdBy instanceof ServiceRequest)
-                ? $this->getAiAvatarUrl()
-                : null,
+            ...app(GetServiceRequestUpdatesTimeline::class)($this->serviceRequest, $this->visibleUpdatesLimit),
             'canCreateUpdates' => $this->canCreateUpdates(),
-            'hasEarlierUpdates' => $updatesCount > $updates->count(),
             'isClosed' => $this->isServiceRequestClosed(),
-            'timezone' => $timezone,
-            'updatesCount' => $updatesCount,
-            'updatesByDate' => $updates->groupBy(
-                fn (ServiceRequestUpdate $update): string => $update->created_at->copy()->setTimezone($timezone)->toDateString(),
-            ),
         ]);
     }
 
@@ -248,12 +219,6 @@ class ServiceRequestUpdates extends Component implements HasActions, HasSchemas
 
         $this->composerStatusId = $this->serviceRequest->status_id;
         $this->data['status_id'] = $this->composerStatusId;
-    }
-
-    protected function getAiAvatarUrl(): string
-    {
-        return AiAssistant::query()->where('is_default', true)->first()
-            ?->getFirstTemporaryUrl(now()->addHour(), 'avatar', 'avatar-height-250px') ?: Vite::asset('resources/images/canyon-ai-headshot.jpg');
     }
 
     protected function canCreateUpdates(): bool
