@@ -59,6 +59,8 @@ use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use AidingApp\Timeline\Events\TimelineableRecordCreated;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -222,7 +224,7 @@ class StoreServiceRequestController extends Controller
     }
 
     /**
-     * @return array{rules: array<string, array<int, string>>, attributes: array<string, string>}
+     * @return array{rules: array<string, array<int, string|Closure|ValidationRule>>, attributes: array<string, string>}
      */
     protected function buildCustomFieldValidation(ServiceRequestForm $form): array
     {

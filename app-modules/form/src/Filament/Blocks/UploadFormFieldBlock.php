@@ -37,6 +37,9 @@
 namespace AidingApp\Form\Filament\Blocks;
 
 use AidingApp\Form\Models\SubmissibleField;
+use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
+use AidingApp\ServiceManagement\Rules\AcceptedServiceRequestUploadTypes;
+use Illuminate\Contracts\Validation\ValidationRule;
 
 class UploadFormFieldBlock extends FormFieldBlock
 {
@@ -54,14 +57,16 @@ class UploadFormFieldBlock extends FormFieldBlock
      */
     public static function getFormKitSchema(SubmissibleField $field): array
     {
+        $uploadsMediaCollection = app(ResolveUploadsMediaCollectionForServiceRequest::class)();
+
         return [
             '$formkit' => 'upload',
             'label' => $field->label,
             'name' => $field->id,
             ...($field->is_required ? ['validation' => 'required'] : []),
             'multiple' => $field->config['multiple'] ?? false,
-            'accept' => $field->config['accept'] ?? '',
-            'limit' => $field->config['limit'] ?? null,
+            'accept' => ($field->config['accept'] ?? null) ?: ($uploadsMediaCollection?->getExtensionsFull() ?? []),
+            'limit' => $field->config['limit'] ?? $uploadsMediaCollection?->getMaxNumberOfFiles(),
             'size' => $field->config['size'] ?? null,
             'uploadUrl' => route('api.portal.service-request.request-upload-url'),
 
@@ -70,11 +75,11 @@ class UploadFormFieldBlock extends FormFieldBlock
     }
 
     /**
-     * @return array<string>
+     * @return array<int, string|ValidationRule>
      */
     public static function getValidationRules(SubmissibleField $field): array
     {
-        return ['nullable', 'list'];
+        return ['nullable', 'list', new AcceptedServiceRequestUploadTypes()];
     }
 
     /**

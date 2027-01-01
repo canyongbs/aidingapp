@@ -39,6 +39,7 @@ use AidingApp\Form\Filament\Blocks\FormFieldBlockRegistry;
 use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\ServiceManagement\Models\ServiceRequestFormField;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 it('skips fields whose block type is not in the registry', function (): void {
@@ -54,6 +55,8 @@ it('skips fields whose block type is not in the registry', function (): void {
 });
 
 it('rejects upload field entries that are not temporary uploads', function (string $path, bool $passes): void {
+    Storage::fake('s3');
+
     $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Screenshot', 'is_required' => false, 'config' => []]);
     $field->id = (string) str()->uuid();
 
@@ -77,6 +80,8 @@ it('rejects upload field entries that are not temporary uploads', function (stri
 ]);
 
 it('rejects an upload field value that is not a list of entries', function (): void {
+    Storage::fake('s3');
+
     $field = new ServiceRequestFormField(['type' => UploadFormFieldBlock::type(), 'label' => 'Attachment', 'is_required' => false, 'config' => []]);
     $field->id = (string) str()->uuid();
 

@@ -307,6 +307,52 @@ it('records files submitted through upload fields as request submissions uploade
     Storage::disk('s3')->assertMissing($path);
 });
 
+it('rejects a disallowed file type on an upload field and saves nothing', function () use ($postAssistantServiceRequest): void {
+    Storage::fake('s3');
+
+    $type = ServiceRequestType::factory()->create();
+    $priority = ServiceRequestPriority::factory()->for($type, 'type')->create();
+    $type->update(['default_priority_id' => $priority->getKey()]);
+    $form = ServiceRequestForm::factory()->wizard()->for($type, 'type')->create();
+    $step = new ServiceRequestFormStep(['label' => 'Details', 'sort' => 1]);
+    $step->submissible()->associate($form);
+    $step->save();
+    $field = new ServiceRequestFormField([
+        'label' => 'Screenshot',
+        'type' => UploadFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $field->submissible()->associate($form);
+    $field->step()->associate($step);
+    $field->save();
+    $contact = Contact::factory()->create();
+
+    $allowedPath = 'tmp/' . Str::uuid() . '.png';
+    Storage::disk('s3')->put($allowedPath, UploadedFile::fake()->image('screenshot.png')->getContent());
+    $disallowedPath = 'tmp/' . Str::uuid() . '.zip';
+    $emptyZipArchive = "PK\x05\x06" . str_repeat("\x00", 18);
+    Storage::disk('s3')->put($disallowedPath, $emptyZipArchive);
+
+    $postAssistantServiceRequest($contact, $type, [
+        'title' => 'Assistant upload test',
+        'description' => 'Disallowed file types are rejected.',
+        'custom_fields' => [
+            $field->getKey() => [
+                ['path' => $allowedPath, 'originalFileName' => 'screenshot.png'],
+                ['path' => $disallowedPath, 'originalFileName' => 'archive.zip'],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field->getKey());
+
+    expect(ServiceRequest::query()->exists())->toBeFalse()
+        ->and(Media::query()->exists())->toBeFalse();
+
+    Storage::disk('s3')->assertExists([$allowedPath, $disallowedPath]);
+});
+
 it('rejects upload entries that are not temporary uploads', function (string $path) use ($postAssistantServiceRequest): void {
     Storage::fake('s3');
 
