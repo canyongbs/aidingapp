@@ -89,7 +89,6 @@ export const useArticleData = defineColadaLoader((to) => ({
 export const useServiceRequestsData = defineColadaLoader(() => ({
     key: ['knowledge-management', 'service-requests'],
     query: () => tolerant(apiGet('/service-requests')),
-    staleTime: fiveMinutes,
 }));
 
 export const useServiceRequestData = defineColadaLoader((to) => ({

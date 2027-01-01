@@ -49,7 +49,7 @@ const CHECK_ICON =
 // Do not enhance code blocks that live inside an editor / editable region.
 const SKIP_SELECTOR = '.fi-fo-rich-editor, .tiptap, .ProseMirror, [contenteditable="true"], [contenteditable=""]';
 
-function copyToClipboard(value, onSuccess) {
+export function copyToClipboard(value, onSuccess) {
     if (navigator.clipboard?.writeText) {
         navigator.clipboard
             .writeText(value)

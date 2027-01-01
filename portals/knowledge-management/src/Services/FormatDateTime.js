@@ -78,11 +78,12 @@ function parseDateTime(value) {
  * @param {boolean} [options.timeOnly]
  * @param {boolean} [options.utc]
  * @param {boolean} [options.withZone=true]
+ * @param {boolean} [options.compact] For tight spaces, e.g. "Jul 22 at 1:48 pm", with the year only when it isn't this year.
  * @returns {string|null}
  */
 export default function formatDateTime(
     value,
-    { dateOnly = false, timeOnly = false, utc = false, withZone = true } = {},
+    { dateOnly = false, timeOnly = false, utc = false, withZone = true, compact = false } = {},
 ) {
     if (!value) {
         return null;
@@ -127,6 +128,13 @@ export default function formatDateTime(
 
     if (timeOnly) {
         return `${timePart}${zonePart}`.trim();
+    }
+
+    if (compact) {
+        const currentYear = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric' }).format(new Date());
+        const isCurrentYear = part('year') === currentYear;
+
+        return `${isCurrentYear ? `${part('month')} ${part('day')}` : datePart} at ${timePart}`;
     }
 
     return `${datePart} ${timePart}${zonePart}`;

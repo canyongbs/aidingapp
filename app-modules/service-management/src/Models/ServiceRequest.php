@@ -535,6 +535,17 @@ class ServiceRequest extends Model implements Auditable, HasMedia
         return $resolvedAt ?? $legacyResolvedAt;
     }
 
+    public function getPublicLastUpdatedAt(): CarbonInterface
+    {
+        assert(array_key_exists('public_last_updated_at', $this->getAttributes()), 'The `WithPublicLastUpdatedAt` scope must be applied to the query.');
+
+        $publicLastUpdatedAt = $this->getAttribute('public_last_updated_at');
+
+        assert($publicLastUpdatedAt instanceof CarbonInterface);
+
+        return $publicLastUpdatedAt;
+    }
+
     public function isResolved(): bool
     {
         return $this->status->classification === SystemServiceRequestClassification::Closed;
