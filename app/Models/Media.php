@@ -69,7 +69,7 @@ class Media extends SpatieMedia
     }
 
     /**
-     * Stored file names are random, so downloads use the uploaded name with the stored extension instead.
+     * Stored file names may be random or cleaned up, so downloads use the uploaded name with the stored extension.
      */
     public function getDownloadFilename(): string
     {

@@ -67,7 +67,7 @@ class StoreServiceRequestUpdateRequest extends FormRequest
             'serviceRequestId' => ['required', 'exists:service_requests,id'],
             'files' => ['nullable', 'array'],
             'files.*.path' => ['required_with:files', 'string', 'regex:' . UploadFormFieldBlock::TEMPORARY_UPLOAD_PATH_PATTERN],
-            'files.*.originalFileName' => ['required_with:files', 'string'],
+            'files.*.originalFileName' => ['required_with:files', 'string', 'max:255'],
         ];
     }
 }

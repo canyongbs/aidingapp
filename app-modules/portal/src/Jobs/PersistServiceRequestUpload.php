@@ -37,6 +37,7 @@
 namespace AidingApp\Portal\Jobs;
 
 use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
+use AidingApp\ServiceManagement\Actions\ResolveServiceRequestUploadName;
 use AidingApp\ServiceManagement\Enums\ServiceRequestFileUploadType;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use Illuminate\Bus\Batchable;
@@ -84,10 +85,13 @@ class PersistServiceRequestUpload implements ShouldQueue
             return;
         }
 
+        $uploadName = app(ResolveServiceRequestUploadName::class)($this->originalFileName);
+
         try {
             $this->serviceRequest
                 ->addMediaFromDisk($this->path)
-                ->usingName(pathinfo($this->originalFileName, PATHINFO_FILENAME))
+                ->usingName($uploadName['name'])
+                ->usingFileName($uploadName['fileName'])
                 ->createdBy($this->serviceRequest->respondent)
                 ->withCustomProperties([
                     ServiceRequestFileUploadType::CUSTOM_PROPERTY => ServiceRequestFileUploadType::RequestSubmission->value,

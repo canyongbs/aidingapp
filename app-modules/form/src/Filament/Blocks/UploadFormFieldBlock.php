@@ -40,16 +40,27 @@ use AidingApp\Form\Models\SubmissibleField;
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\Rules\AcceptedServiceRequestUploadTypes;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Str;
 
 class UploadFormFieldBlock extends FormFieldBlock
 {
-    public const string TEMPORARY_UPLOAD_PATH_PATTERN = '/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.[a-zA-Z0-9]+\z/';
+    public const string TEMPORARY_UPLOAD_PATH_PATTERN = '/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\.[a-zA-Z0-9]+)?\z/';
 
     public static bool $internal = true;
 
     public static function type(): string
     {
         return 'upload';
+    }
+
+    /**
+     * Only an extension that TEMPORARY_UPLOAD_PATH_PATTERN accepts is kept.
+     */
+    public static function makeTemporaryUploadPath(string $originalFileName): string
+    {
+        $extension = preg_match('/\.[a-zA-Z0-9]+\z/', $originalFileName, $matches) ? $matches[0] : '';
+
+        return 'tmp/' . Str::uuid() . $extension;
     }
 
     /**

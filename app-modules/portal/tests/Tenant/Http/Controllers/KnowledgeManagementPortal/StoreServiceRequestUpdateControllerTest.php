@@ -40,6 +40,7 @@ use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use App\Settings\LicenseSettings;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -180,6 +181,41 @@ it('stores a new service request update', function (): void {
     expect($media->createdBy?->is($contact))->toBeTrue();
     Storage::assertExists($media->getPathRelativeToRoot());
 });
+
+it('keeps the original file name of an update upload', function (string $originalFileName, string $temporaryExtension): void {
+    Queue::fake();
+    $portalSettings = app(PortalSettings::class);
+    $portalSettings->knowledge_management_portal_enabled = true;
+    $portalSettings->knowledge_management_portal_service_management = true;
+    $portalSettings->save();
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->serviceManagement = true;
+    $settings->save();
+
+    Storage::fake('s3');
+
+    $contact = Contact::factory()->create();
+    $serviceRequest = ServiceRequest::factory()->create(['respondent_id' => $contact->getKey()]);
+    $contact->createToken('knowledge-management-portal-access-token');
+    $path = 'tmp/' . Str::uuid() . $temporaryExtension;
+    Storage::put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
+
+    actingAs($contact, 'contact');
+
+    postJson(route('api.portal.service-request-update.storeServiceRequestUpdate', ['serviceRequest' => $serviceRequest]), [
+        'description' => 'A file with an unusual name.',
+        'serviceRequestId' => $serviceRequest->getKey(),
+        'files' => [['path' => $path, 'originalFileName' => $originalFileName]],
+    ])->assertStatus(201);
+
+    $media = $serviceRequest->serviceRequestUpdates()->sole()->getFirstMedia('uploads');
+
+    expect($media->getDownloadFilename())->toBe($originalFileName);
+})->with([
+    'no extension' => ['my-file', ''],
+    'hyphenated extension' => ['report.v2-final', ''],
+    'ordinary extension' => ['report.pdf', '.pdf'],
+]);
 
 it('reopens a closed service request when a portal update is submitted', function (): void {
     Queue::fake();

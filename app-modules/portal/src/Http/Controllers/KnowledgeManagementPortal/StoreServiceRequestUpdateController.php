@@ -39,6 +39,7 @@ namespace AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal;
 use AidingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AidingApp\Portal\Http\Requests\StoreServiceRequestUpdateRequest;
 use AidingApp\ServiceManagement\Actions\ReopenServiceRequestAction;
+use AidingApp\ServiceManagement\Actions\ResolveServiceRequestUploadName;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use App\Http\Controllers\Controller;
@@ -106,10 +107,13 @@ class StoreServiceRequestUpdateController extends Controller
                 continue;
             }
 
+            $uploadName = app(ResolveServiceRequestUploadName::class)($originalFileName);
+
             try {
                 $serviceRequestUpdate
                     ->addMediaFromDisk($path)
-                    ->usingName(pathinfo($originalFileName, PATHINFO_FILENAME))
+                    ->usingName($uploadName['name'])
+                    ->usingFileName($uploadName['fileName'])
                     ->createdBy($serviceRequestUpdate->createdBy)
                     ->toMediaCollection('uploads');
             } finally {

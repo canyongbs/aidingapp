@@ -59,6 +59,31 @@ it('records the file as a request submission uploaded by the respondent', functi
         ->and(Storage::disk('s3')->exists($path))->toBeFalse();
 });
 
+it('saves the file under its original name', function (string $originalFileName, string $storedFileName): void {
+    Storage::fake('s3');
+
+    $serviceRequest = ServiceRequest::factory()->create();
+    $path = 'tmp/' . Str::uuid();
+    Storage::disk('s3')->put($path, UploadedFile::fake()->image('screenshot.png')->getContent());
+
+    (new PersistServiceRequestUpload($serviceRequest, $path, $originalFileName, 'uploads'))->handle();
+
+    $media = $serviceRequest->fresh()->getFirstMedia('uploads');
+
+    expect($media->file_name)->toBe($storedFileName)
+        ->and($media->getDownloadFilename())->toBe($originalFileName);
+
+    Storage::disk('s3')->assertExists($media->getPathRelativeToRoot());
+})->with([
+    'spaces and no extension' => ['my file', 'my-file'],
+    'no extension' => ['my-file', 'my-file'],
+    'hyphenated extension' => ['report.v2-final', 'report.v2-final'],
+    'risky extension before the last dot' => ['manual.pl.pdf', 'manual-pl.pdf'],
+    'non-English name' => ['résumé.pdf', 'résumé.pdf'],
+    'spaces after a dot' => ['Dr. Smith notes', 'Dr--Smith-notes'],
+    'long non-English name' => [str_repeat('é', 200) . '.pdf', str_repeat('é', 125) . '.pdf'],
+]);
+
 it('does not accept a path that is not a temporary upload', function (string $storedPath, string $path): void {
     Storage::fake('s3');
 
