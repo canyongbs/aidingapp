@@ -226,7 +226,8 @@ describe('filters', function (): void {
         $organization = Organization::factory()->create();
 
         $matchingContact = Contact::factory()->for($organization, 'organization')->create();
-        $otherContact = Contact::factory()->create(['organization_id' => null]);
+        // Contacts join an organization whose domain matches their email, so this one uses a domain the organization can't have.
+        $otherContact = Contact::factory()->create(['organization_id' => null, 'email' => 'unaffiliated@contact.test']);
 
         liveCreateServiceRequestContactsTable()
             ->assertCanSeeTableRecords([$matchingContact, $otherContact])
