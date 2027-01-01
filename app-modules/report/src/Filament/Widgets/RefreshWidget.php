@@ -53,20 +53,20 @@ class RefreshWidget extends StatsOverviewReportWidget
 
     protected static bool $isLazy = false;
 
+    public function mount(string $cacheTag): void
+    {
+        parent::mount($cacheTag);
+
+        $this->lastRefreshTime = $this->getCachedRefreshTime();
+    }
+
     public function render(): View
     {
         $user = auth()->user();
         assert($user instanceof User);
 
-        $timezone = $user->getTimezone();
-
-        $this->lastRefreshTime = Carbon::parse(
-            Cache::tags(["{{$this->cacheTag}}"])->remember(
-                'updated-time',
-                now()->addHours(24),
-                fn (): CarbonInterface => now()
-            )
-        )->setTimezone($timezone);
+        // Livewire only keeps the UTC offset between requests, so the named timezone is reapplied on each render.
+        $this->lastRefreshTime->setTimezone($user->getTimezone());
 
         return parent::render();
     }
@@ -75,11 +75,27 @@ class RefreshWidget extends StatsOverviewReportWidget
     {
         Cache::tags(["{{$cacheTag}}"])->flush();
 
+        $this->lastRefreshTime = $this->getCachedRefreshTime();
+
         $this->dispatch('refresh-widgets');
 
         Notification::make()
             ->title('Report successfully refreshed!')
             ->success()
             ->send();
+    }
+
+    /**
+     * Read only when the page loads or is refreshed, so that polling never shows a newer time than the report widgets.
+     */
+    protected function getCachedRefreshTime(): Carbon
+    {
+        return Carbon::parse(
+            Cache::tags(["{{$this->cacheTag}}"])->remember(
+                'updated-time',
+                now()->addHours(24),
+                fn (): CarbonInterface => now()
+            )
+        );
     }
 }

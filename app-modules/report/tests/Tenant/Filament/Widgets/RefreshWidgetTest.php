@@ -60,6 +60,19 @@ it('displays the relative and exact last refresh time in the timezone of the use
         ->and(htmlText($html, '//time/@datetime'))->toBe('2026-12-31T09:37:00-07:00');
 });
 
+it('keeps the last refresh time of the page while polling', function (): void {
+    $component = Livewire::test(RefreshWidget::class, ['cacheTag' => 'test-refresh-widget']);
+
+    Cache::tags(['{test-refresh-widget}'])->flush();
+
+    travelTo(now()->addMinute());
+
+    $component->call('$refresh');
+
+    expect(htmlText($component->html(), '//p'))->toBe('Last refreshed 6 minutes ago')
+        ->and(htmlText($component->html(), '//time'))->toBe('Dec 31, 2026 at 9:37 AM MST');
+});
+
 it('can refresh the report', function (): void {
     $component = Livewire::test(RefreshWidget::class, ['cacheTag' => 'test-refresh-widget']);
 
