@@ -41,7 +41,6 @@
     import Page from '@common/portal/Page.vue';
     import Pagination from '@common/portal/Pagination.vue';
     import { MagnifyingGlassIcon, SignalIcon } from '@heroicons/vue/24/outline';
-    import { storeToRefs } from 'pinia';
     import { computed, ref, watch } from 'vue';
     import LoadFailedState from '../Components/LoadFailedState.vue';
     import ServiceMonitorsTable from '../Components/ServiceMonitors/ServiceMonitorsTable.vue';
@@ -51,7 +50,6 @@
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
     import formatDateTime, { resolveTimezone } from '../Services/FormatDateTime.js';
-    import { useConfigStore } from '../Stores/config.js';
     import { useServiceMonitorData } from './loaders.js';
 
     const DEFAULT_SORT = 'name';
@@ -59,8 +57,6 @@
 
     // Page 1 with the default sort arrives via the route data loader; any other view is fetched on demand.
     const { data: initialData } = useServiceMonitorData();
-
-    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const now = useNow();
 
@@ -148,7 +144,7 @@
 </script>
 
 <template>
-    <Page :hero-gradient="homepageRedesignEnabled">
+    <Page hero-gradient>
         <template #heading>Status</template>
         <template #description>Real-time status of services and systems</template>
 

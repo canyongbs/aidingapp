@@ -40,7 +40,6 @@
     import { computed, ref, watch } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import { useAuthStore } from '../Stores/auth.js';
-    import { useConfigStore } from '../Stores/config.js';
     import { useServiceRequestTypesData } from './loaders.js';
 
     const route = useRoute();
@@ -49,8 +48,6 @@
     // The authenticated contact is resolved during portal boot, so it is available
     // synchronously here.
     const { user } = storeToRefs(useAuthStore());
-
-    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     // The available categories and types arrive via the route data loader.
     const { data: initialData } = useServiceRequestTypesData();
@@ -177,7 +174,7 @@
 </script>
 
 <template>
-    <Page :has-new-request-button="false" :hero-gradient="homepageRedesignEnabled">
+    <Page :has-new-request-button="false" hero-gradient>
         <template #heading> Help Center </template>
 
         <template #description>

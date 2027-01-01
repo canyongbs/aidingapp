@@ -45,7 +45,6 @@
     import { ChartBarIcon } from '@heroicons/vue/24/outline';
     import { ShieldCheckIcon, ShieldExclamationIcon } from '@heroicons/vue/24/solid';
     import { useQuery } from '@pinia/colada';
-    import { storeToRefs } from 'pinia';
     import { computed, ref, watch } from 'vue';
     import ServiceMonitorDetailsCard from '../Components/ServiceMonitors/ServiceMonitorDetailsCard.vue';
     import {
@@ -60,13 +59,10 @@
     import { apiGet } from '../Services/api.js';
     import formatDateTime, { resolveTimezone } from '../Services/FormatDateTime.js';
     import formatRelativeTime from '../Services/FormatRelativeTime.js';
-    import { useConfigStore } from '../Stores/config.js';
     import { useServiceMonitorDetailData } from './loaders.js';
 
     // The default history period arrives via the route data loader; other periods are fetched on demand.
     const { data: initialEnvelope } = useServiceMonitorDetailData();
-
-    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const now = useNow();
 
@@ -124,7 +120,7 @@
 </script>
 
 <template>
-    <Page v-if="monitor" :hero-gradient="homepageRedesignEnabled">
+    <Page v-if="monitor" hero-gradient>
         <template #heading>{{ monitor.name }}</template>
         <template v-if="monitor.description" #description>{{ monitor.description }}</template>
 
@@ -205,7 +201,7 @@
         />
     </Page>
 
-    <Page v-else :hero-gradient="homepageRedesignEnabled">
+    <Page v-else hero-gradient>
         <template #heading>404 Not Found</template>
 
         <template #breadcrumbs>
