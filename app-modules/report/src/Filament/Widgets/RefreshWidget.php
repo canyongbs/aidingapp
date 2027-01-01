@@ -36,6 +36,7 @@
 
 namespace AidingApp\Report\Filament\Widgets;
 
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
@@ -48,24 +49,24 @@ class RefreshWidget extends StatsOverviewReportWidget
 
     protected string $view = 'report::filament.pages.report-refresh-widgets';
 
-    protected int | string | array $columnSpan = [
-        'sm' => 4,
-        'md' => 4,
-        'lg' => 4,
-    ];
+    protected int | string | array $columnSpan = 'full';
+
+    protected static bool $isLazy = false;
+
+    public function mount(string $cacheTag): void
+    {
+        parent::mount($cacheTag);
+
+        $this->lastRefreshTime = $this->getCachedRefreshTime();
+    }
 
     public function render(): View
     {
         $user = auth()->user();
-        $timezone = $user->timezone;
+        assert($user instanceof User);
 
-        $this->lastRefreshTime = Carbon::parse(
-            Cache::tags(["{{$this->cacheTag}}"])->remember(
-                'updated-time',
-                now()->addHours(24),
-                fn (): CarbonInterface => now()
-            )
-        )->setTimezone($timezone);
+        // Livewire only keeps the UTC offset between requests, so the named timezone is reapplied on each render.
+        $this->lastRefreshTime->setTimezone($user->getTimezone());
 
         return parent::render();
     }
@@ -74,11 +75,27 @@ class RefreshWidget extends StatsOverviewReportWidget
     {
         Cache::tags(["{{$cacheTag}}"])->flush();
 
+        $this->lastRefreshTime = $this->getCachedRefreshTime();
+
         $this->dispatch('refresh-widgets');
 
         Notification::make()
             ->title('Report successfully refreshed!')
             ->success()
             ->send();
+    }
+
+    /**
+     * Read only when the page loads or is refreshed, so that polling never shows a newer time than the report widgets.
+     */
+    protected function getCachedRefreshTime(): Carbon
+    {
+        return Carbon::parse(
+            Cache::tags(["{{$this->cacheTag}}"])->remember(
+                'updated-time',
+                now()->addHours(24),
+                fn (): CarbonInterface => now()
+            )
+        );
     }
 }
