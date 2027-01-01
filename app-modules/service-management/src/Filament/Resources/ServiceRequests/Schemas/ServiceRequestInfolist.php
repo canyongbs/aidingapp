@@ -78,7 +78,7 @@ class ServiceRequestInfolist
             ]);
     }
 
-    public static function headerSection(): Section
+    public static function headerSection(bool $isReadOnly = false): Section
     {
         return Section::make()
             ->heading(fn (ServiceRequest $record): HtmlString => new HtmlString(
@@ -91,27 +91,7 @@ class ServiceRequestInfolist
             ->schema([
                 Grid::make(3)
                     ->schema(fn (ServiceRequest $record): array => [
-                        TextEntry::make('respondent')
-                            ->label('Customer Contact')
-                            ->state(function (ServiceRequest $record, TextEntry $component): HtmlString {
-                                /** @var Contact $respondent */
-                                $respondent = $record->respondent;
-
-                                $viewContactAction = $component->getAction();
-                                assert($viewContactAction instanceof Action);
-
-                                return new HtmlString(view('service-management::filament.infolists.respondent-contact', [
-                                    'name' => $respondent->{Contact::displayNameKey()},
-                                    'type' => $respondent->type->name,
-                                    'organizationName' => $respondent->organization?->name,
-                                    'loadingTarget' => $viewContactAction->getLivewireClickHandler(),
-                                ])->render());
-                            })
-                            ->color('primary')
-                            ->action(ViewContactAction::make($record->respondent))
-                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start([
-                                EditServiceRequestContactAction::make($record),
-                            ])),
+                        $isReadOnly ? self::readOnlyRespondentEntry() : self::respondentEntry($record),
                         TextEntry::make('created_at')
                             ->label('Created')
                             ->dateTime()
@@ -126,7 +106,7 @@ class ServiceRequestInfolist
                         TextEntry::make('category')
                             ->label('Category')
                             ->badge()
-                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start([
+                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start($isReadOnly ? [] : [
                                 EditServiceRequestCategoryAction::make($record),
                             ])),
                         TextEntry::make('status.name')
@@ -134,18 +114,18 @@ class ServiceRequestInfolist
                             ->badge()
                             ->state(fn (ServiceRequest $record): ?string => $record->statusIncludingTrashed()?->name)
                             ->color(fn (ServiceRequest $record): ?string => $record->statusIncludingTrashed()?->color->value)
-                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start([
+                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start($isReadOnly ? [] : [
                                 EditServiceRequestStatusAction::make($record),
                             ])),
                         TextEntry::make('priority.name')
                             ->label('Priority')
                             ->state(fn (ServiceRequest $record): ?string => $record->priorityIncludingTrashed()?->name)
-                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start([
+                            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start($isReadOnly ? [] : [
                                 EditServiceRequestPriorityAction::make($record),
                             ])),
                     ])->columns(3),
             ])
-            ->columns();
+            ->columns($isReadOnly ? 1 : 2);
     }
 
     /**
@@ -161,20 +141,20 @@ class ServiceRequestInfolist
         ];
     }
 
-    public static function titleSection(): Section
+    public static function titleSection(bool $isReadOnly = false): Section
     {
         return Section::make('Title')
-            ->afterHeader(fn (ServiceRequest $record): Action => EditServiceRequestTitleAction::make($record))
+            ->afterHeader(fn (ServiceRequest $record): array => $isReadOnly ? [] : [EditServiceRequestTitleAction::make($record)])
             ->schema([
                 TextEntry::make('title')
                     ->hiddenLabel(),
             ]);
     }
 
-    public static function descriptionSection(): Section
+    public static function descriptionSection(bool $isReadOnly = false): Section
     {
         return Section::make('Description')
-            ->afterHeader(fn (ServiceRequest $record): Action => EditServiceRequestDescriptionAction::make($record))
+            ->afterHeader(fn (ServiceRequest $record): array => $isReadOnly ? [] : [EditServiceRequestDescriptionAction::make($record)])
             ->schema([
                 TextEntry::make('close_details')
                     ->hiddenLabel()
@@ -182,7 +162,7 @@ class ServiceRequestInfolist
             ]);
     }
 
-    public static function formDetailsSection(bool $linkAuthor = true): Section
+    public static function formDetailsSection(bool $isReadOnly = false): Section
     {
         return Section::make('Form Details')
             ->visible(fn (ServiceRequest $record): bool => ! is_null($record->serviceRequestFormSubmission))
@@ -194,18 +174,18 @@ class ServiceRequestInfolist
                             ->dateTime(),
                         TextEntry::make('submission_author_name')
                             ->label('Submitted By')
-                            ->color($linkAuthor ? 'primary' : null)
+                            ->color($isReadOnly ? null : 'primary')
                             ->state(function (ServiceRequest $record): ?string {
                                 $author = $record->serviceRequestFormSubmission?->author;
 
                                 return $author?->{$author::displayNameKey()};
                             })
-                            ->url(fn (ServiceRequest $record): ?string => $linkAuthor ? self::authorUrl($record) : null)
+                            ->url(fn (ServiceRequest $record): ?string => $isReadOnly ? null : self::authorUrl($record))
                             ->placeholder('-'),
                         TextEntry::make('serviceRequestFormSubmission.author.email')
                             ->label('Email')
-                            ->color($linkAuthor ? 'primary' : null)
-                            ->url(fn (ServiceRequest $record): ?string => $linkAuthor ? self::authorUrl($record) : null)
+                            ->color($isReadOnly ? null : 'primary')
+                            ->url(fn (ServiceRequest $record): ?string => $isReadOnly ? null : self::authorUrl($record))
                             ->placeholder('-'),
                         TextEntry::make('serviceRequestFormSubmission.author_type')
                             ->label('Submitted By Type')
@@ -300,6 +280,48 @@ class ServiceRequestInfolist
                     ->badge(),
             ])
             ->columns();
+    }
+
+    private static function respondentEntry(ServiceRequest $record): TextEntry
+    {
+        return TextEntry::make('respondent')
+            ->label('Customer Contact')
+            ->state(function (ServiceRequest $record, TextEntry $component): HtmlString {
+                /** @var Contact $respondent */
+                $respondent = $record->respondent;
+
+                $viewContactAction = $component->getAction();
+                assert($viewContactAction instanceof Action);
+
+                return self::respondentHtml($respondent, $viewContactAction->getLivewireClickHandler());
+            })
+            ->color('primary')
+            ->action(ViewContactAction::make($record->respondent))
+            ->afterLabel(fn (ServiceRequest $record): Schema => Schema::start([
+                EditServiceRequestContactAction::make($record),
+            ]));
+    }
+
+    private static function readOnlyRespondentEntry(): TextEntry
+    {
+        return TextEntry::make('respondent')
+            ->label('Customer Contact')
+            ->state(function (ServiceRequest $record): ?HtmlString {
+                $respondent = $record->respondent()->withTrashed()->first();
+
+                return $respondent ? self::respondentHtml($respondent) : null;
+            })
+            ->placeholder('-');
+    }
+
+    private static function respondentHtml(Contact $respondent, ?string $loadingTarget = null): HtmlString
+    {
+        return new HtmlString(view('service-management::filament.infolists.respondent-contact', [
+            'name' => $respondent->{Contact::displayNameKey()},
+            'type' => $respondent->type?->name,
+            'organizationName' => $respondent->organization?->name,
+            'loadingTarget' => $loadingTarget,
+        ])->render());
     }
 
     private static function authorUrl(ServiceRequest $record): ?string

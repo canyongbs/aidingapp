@@ -36,21 +36,17 @@
 
 namespace AidingApp\Report\Filament\Schemas;
 
-use AidingApp\Contact\Models\Contact;
 use AidingApp\Report\Filament\Pages\RequestDetail;
 use AidingApp\Report\Livewire\RequestDetailMediaTable;
 use AidingApp\ServiceManagement\Actions\GetServiceRequestUpdatesTimeline;
 use AidingApp\ServiceManagement\Actions\ResolveUploadsMediaCollectionForServiceRequest;
 use AidingApp\ServiceManagement\Filament\Resources\ServiceRequests\Schemas\ServiceRequestInfolist;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\View;
-use Illuminate\Support\HtmlString;
 
 class RequestDetailInfolist
 {
@@ -60,87 +56,13 @@ class RequestDetailInfolist
     public static function components(): array
     {
         return [
-            static::headerSection(),
-            static::titleSection(),
-            static::descriptionSection(),
+            ServiceRequestInfolist::headerSection(isReadOnly: true),
+            ServiceRequestInfolist::titleSection(isReadOnly: true),
+            ServiceRequestInfolist::descriptionSection(isReadOnly: true),
             static::filesSection(),
-            ServiceRequestInfolist::formDetailsSection(linkAuthor: false)->collapsed(),
+            ServiceRequestInfolist::formDetailsSection(isReadOnly: true)->collapsed(),
             static::updatesSection(),
         ];
-    }
-
-    protected static function headerSection(): Section
-    {
-        return Section::make()
-            ->heading(fn (ServiceRequest $record): HtmlString => new HtmlString(
-                view('filament.infolists.components.service-request-heading', [
-                    'serviceRequestNumber' => $record->service_request_number,
-                    'category' => $record->category,
-                    'type' => $record->priorityIncludingTrashed()?->type()->first()?->name,
-                ])->render()
-            ))
-            ->schema([
-                Grid::make(3)
-                    ->schema([
-                        TextEntry::make('respondent')
-                            ->label('Customer Contact')
-                            ->state(function (ServiceRequest $record): ?HtmlString {
-                                $respondent = $record->respondent()->withTrashed()->first();
-
-                                if (! $respondent) {
-                                    return null;
-                                }
-
-                                return new HtmlString(view('service-management::filament.infolists.respondent-contact', [
-                                    'name' => $respondent->{Contact::displayNameKey()},
-                                    'type' => $respondent->type->name,
-                                    'organizationName' => $respondent->organization?->name,
-                                ])->render());
-                            })
-                            ->placeholder('-'),
-                        TextEntry::make('created_at')
-                            ->label('Created')
-                            ->dateTime()
-                            ->hintIcon(null),
-                        TextEntry::make('updated_at')
-                            ->label('Last Updated')
-                            ->dateTime()
-                            ->hintIcon(null),
-                    ]),
-                Grid::make(3)
-                    ->schema([
-                        TextEntry::make('category')
-                            ->label('Category')
-                            ->badge(),
-                        TextEntry::make('status.name')
-                            ->label('Status')
-                            ->badge()
-                            ->state(fn (ServiceRequest $record): ?string => $record->statusIncludingTrashed()?->name)
-                            ->color(fn (ServiceRequest $record): ?string => $record->statusIncludingTrashed()?->color->value),
-                        TextEntry::make('priority.name')
-                            ->label('Priority')
-                            ->state(fn (ServiceRequest $record): ?string => $record->priorityIncludingTrashed()?->name),
-                    ]),
-            ]);
-    }
-
-    protected static function titleSection(): Section
-    {
-        return Section::make('Title')
-            ->schema([
-                TextEntry::make('title')
-                    ->hiddenLabel(),
-            ]);
-    }
-
-    protected static function descriptionSection(): Section
-    {
-        return Section::make('Description')
-            ->schema([
-                TextEntry::make('close_details')
-                    ->hiddenLabel()
-                    ->markdown(),
-            ]);
     }
 
     protected static function filesSection(): Section
