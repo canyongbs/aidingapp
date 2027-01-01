@@ -36,7 +36,7 @@
     'name',
     'type',
     'organizationName' => null,
-    'loadingTarget',
+    'loadingTarget' => null,
 ])
 
 <div class="inline-flex flex-col gap-1">
@@ -45,12 +45,14 @@
         <x-filament::badge color="info">
             {{ $type }}
         </x-filament::badge>
-        <x-filament::loading-indicator
-            class="ms-1 inline-block h-4 w-4 align-middle"
-            style="color: inherit"
-            wire:loading
-            wire:target="{{ $loadingTarget }}"
-        />
+        @if ($loadingTarget)
+            <x-filament::loading-indicator
+                class="ms-1 inline-block h-4 w-4 align-middle"
+                style="color: inherit"
+                wire:loading
+                wire:target="{{ $loadingTarget }}"
+            />
+        @endif
     </span>
 
     @if ($organizationName)

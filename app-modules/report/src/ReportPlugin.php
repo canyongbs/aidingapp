@@ -36,6 +36,7 @@
 
 namespace AidingApp\Report;
 
+use AidingApp\Report\Livewire\RequestDetailMediaTable;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 
@@ -60,7 +61,10 @@ class ReportPlugin implements Plugin
             ->discoverWidgets(
                 in: __DIR__ . '/Filament/Widgets',
                 for: 'AidingApp\\Report\\Filament\\Widgets'
-            );
+            )
+            ->livewireComponents([
+                RequestDetailMediaTable::class,
+            ]);
     }
 
     public function boot(Panel $panel): void {}

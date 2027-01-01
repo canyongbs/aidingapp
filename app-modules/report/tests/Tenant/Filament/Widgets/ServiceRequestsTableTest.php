@@ -36,7 +36,10 @@
 
 use AidingApp\Contact\Models\Contact;
 use AidingApp\Contact\Models\Organization;
+use AidingApp\Report\Enums\ReportAccessKey;
+use AidingApp\Report\Filament\Pages\RequestDetail;
 use AidingApp\Report\Filament\Widgets\ServiceRequestsTable;
+use AidingApp\Report\Models\ReportUserAccess;
 use AidingApp\ServiceManagement\Enums\ServiceRequestCategory;
 use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
@@ -45,12 +48,38 @@ use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Models\User;
+use App\Settings\LicenseSettings;
 use Filament\Actions\ExportAction;
 use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+
+it('links the request number to the Request Detail report only with access to it', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->serviceManagement = true;
+    $settings->save();
+
+    $user = User::factory()->create(['timezone' => 'UTC']);
+
+    actingAs($user);
+
+    $serviceRequest = ServiceRequest::factory()->create();
+    $url = RequestDetail::getUrl(['number' => $serviceRequest->service_request_number]);
+
+    Livewire::test(ServiceRequestsTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
+        ->assertTableColumnExists('service_request_number', fn (TextColumn $column): bool => $column->getUrl() === null, $serviceRequest);
+
+    ReportUserAccess::factory()->create([
+        'report_key' => ReportAccessKey::RequestDetail->value,
+        'user_id' => $user->getKey(),
+    ]);
+
+    Livewire::test(ServiceRequestsTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
+        ->assertTableColumnExists('service_request_number', fn (TextColumn $column): bool => $column->getUrl() === $url, $serviceRequest);
+});
 
 it('returns all service requests information created in given time range', function (): void {
     $startDate = now()->subDays(10);

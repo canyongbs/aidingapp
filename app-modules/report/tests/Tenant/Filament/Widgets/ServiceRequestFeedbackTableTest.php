@@ -34,14 +34,46 @@
 </COPYRIGHT>
 */
 
+use AidingApp\Report\Enums\ReportAccessKey;
+use AidingApp\Report\Filament\Pages\RequestDetail;
 use AidingApp\Report\Filament\Widgets\ServiceRequestFeedbackTable;
+use AidingApp\Report\Models\ReportUserAccess;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestAssignment;
 use AidingApp\ServiceManagement\Models\ServiceRequestFeedback;
 use AidingApp\ServiceManagement\Models\ServiceRequestPriority;
 use AidingApp\ServiceManagement\Models\ServiceRequestType;
 use App\Models\User;
+use App\Settings\LicenseSettings;
+use Filament\Tables\Columns\TextColumn;
 use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
+
+it('links the request number to the Request Detail report only with access to it', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->serviceManagement = true;
+    $settings->save();
+
+    $user = User::factory()->create(['timezone' => 'UTC']);
+
+    actingAs($user);
+
+    $serviceRequest = ServiceRequest::factory()->create();
+    $feedback = ServiceRequestFeedback::factory()->state(['service_request_id' => $serviceRequest->getKey()])->create();
+    $url = RequestDetail::getUrl(['number' => $serviceRequest->service_request_number]);
+
+    Livewire::test(ServiceRequestFeedbackTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
+        ->assertTableColumnExists('serviceRequest.service_request_number', fn (TextColumn $column): bool => $column->getUrl() === null, $feedback);
+
+    ReportUserAccess::factory()->create([
+        'report_key' => ReportAccessKey::RequestDetail->value,
+        'user_id' => $user->getKey(),
+    ]);
+
+    Livewire::test(ServiceRequestFeedbackTable::class, ['cacheTag' => 'test-links', 'pageFilters' => []])
+        ->assertTableColumnExists('serviceRequest.service_request_number', fn (TextColumn $column): bool => $column->getUrl() === $url, $feedback);
+});
 
 it('returns service request feedbacks within the given date range', function (): void {
     $startDate = now()->subDays(10);

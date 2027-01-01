@@ -36,6 +36,7 @@
 
 namespace AidingApp\Report\Filament\Widgets;
 
+use AidingApp\Report\Filament\Pages\RequestDetail;
 use AidingApp\Report\Filament\Widgets\Concerns\InteractsWithPageFilters;
 use AidingApp\ServiceManagement\Enums\SlaComplianceStatus;
 use AidingApp\ServiceManagement\Models\ServiceRequestFeedback;
@@ -85,6 +86,7 @@ class ServiceRequestFeedbackTable extends BaseWidget
         $startDate = $this->getStartDate();
         $endDate = $this->getEndDate();
         $types = $this->getServiceRequestTypes();
+        $canAccessRequestDetail = RequestDetail::canAccess();
 
         return $table
             ->query(
@@ -110,7 +112,10 @@ class ServiceRequestFeedbackTable extends BaseWidget
             ->columns([
                 TextColumn::make('serviceRequest.service_request_number')
                     ->label('Service Request #')
-                    ->searchable(),
+                    ->searchable()
+                    ->url(fn (ServiceRequestFeedback $record): ?string => $canAccessRequestDetail
+                        ? RequestDetail::getUrl(['number' => $record->serviceRequest->service_request_number])
+                        : null),
                 TextColumn::make('serviceRequest.priority.type.name')
                     ->label('Type')
                     ->searchable(),
