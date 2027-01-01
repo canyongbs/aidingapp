@@ -36,16 +36,25 @@
 
 namespace AidingApp\Portal\Http\Controllers\KnowledgeManagementPortal;
 
+use AidingApp\Contact\Models\Contact;
 use AidingApp\Portal\DataTransferObjects\ServiceRequestData;
+use AidingApp\Portal\Enums\ServiceRequestTab;
+use AidingApp\ServiceManagement\Enums\SystemServiceRequestClassification;
+use AidingApp\ServiceManagement\Models\Scopes\WithPublicLastUpdatedAt;
 use AidingApp\ServiceManagement\Models\ServiceRequest;
 use AidingApp\ServiceManagement\Models\ServiceRequestUpdate;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class GetServiceRequestsController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $contact = auth('contact')->user();
 
@@ -53,26 +62,57 @@ class GetServiceRequestsController extends Controller
             return response()->json();
         }
 
-        return response()->json(
-            ServiceRequestData::collect(
-                $contact->serviceRequests()
-                    ->with('serviceRequestFormSubmission')
-                    ->latest()
-                    ->get()
-                    ->map(function (ServiceRequest $serviceRequest): ServiceRequestData {
-                        return ServiceRequestData::from([
-                            'id' => $serviceRequest->getKey(),
-                            'number' => $serviceRequest->service_request_number,
-                            'title' => $serviceRequest->serviceRequestFormSubmission->description ?? $serviceRequest->title,
-                            'statusName' => $serviceRequest->status?->name,
-                            'statusColor' => $serviceRequest->status?->color->value,
-                            'icon' => $serviceRequest->priority->type->icon ? svg($serviceRequest->priority->type->icon, 'h-6 w-6')->toHtml() : null,
-                            'updatedAt' => count($serviceRequest->serviceRequestUpdates) > 0 ? $serviceRequest->serviceRequestUpdates()->latest('updated_at')->first()->updated_at->toIso8601String() : $serviceRequest->created_at->toIso8601String(),
-                        ]);
-                    })
-                    ->toArray()
-            )
-        );
+        $validated = $request->validate([
+            'tab' => ['nullable', Rule::enum(ServiceRequestTab::class)],
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $tab = ServiceRequestTab::tryFrom($validated['tab'] ?? '') ?? ServiceRequestTab::All;
+        $search = $validated['search'] ?? null;
+
+        $serviceRequests = ServiceRequest::query()
+            ->whereBelongsTo($contact, 'respondent')
+            ->with([
+                'serviceRequestFormSubmission',
+                'status' => fn (Relation $query): Relation => $query->withTrashed(),
+                'priority' => fn (Relation $query): Relation => $query->withTrashed(),
+                'priority.type' => fn (Relation $query): Relation => $query->withTrashed(),
+            ])
+            ->tap(new WithPublicLastUpdatedAt())
+            ->tap(fn (Builder $query) => $tab->apply($query))
+            ->when(filled($search), function (Builder $query) use ($search): void {
+                // The portal shows request numbers with a leading `#` that isn't part of the stored number.
+                $number = Str::ltrim($search, '#');
+
+                $query->where(fn (Builder $query): Builder => $query
+                    ->whereRaw('lower(coalesce((select service_request_form_submissions.description from service_request_form_submissions where service_request_form_submissions.id = service_requests.service_request_form_submission_id and service_request_form_submissions.deleted_at is null), service_requests.title)) like ?', [$this->searchPattern($search)])
+                    ->when(filled($number), fn (Builder $query): Builder => $query
+                        ->orWhereRaw('lower(service_requests.service_request_number) like ?', [$this->searchPattern($number)])));
+            })
+            ->orderByRaw(WithPublicLastUpdatedAt::expression() . ' desc')
+            ->orderBy('service_requests.id')
+            ->paginate(10);
+
+        $serviceRequests->through(fn (ServiceRequest $serviceRequest): ServiceRequestData => ServiceRequestData::fromModel($serviceRequest));
+
+        return response()->json([
+            'data' => $serviceRequests->items(),
+            'meta' => [
+                'current_page' => $serviceRequests->currentPage(),
+                'last_page' => $serviceRequests->lastPage(),
+                'from' => $serviceRequests->firstItem() ?? 0,
+                'to' => $serviceRequests->lastItem() ?? 0,
+                'total' => $serviceRequests->total(),
+                'per_page' => $serviceRequests->perPage(),
+            ],
+            'counts' => $this->countByTab($contact),
+            'needs_reply_count' => ServiceRequest::query()
+                ->whereBelongsTo($contact, 'respondent')
+                ->whereHas('status', fn (Builder $query): Builder => $query
+                    ->withTrashed()
+                    ->where('classification', SystemServiceRequestClassification::Waiting))
+                ->count(),
+        ]);
     }
 
     public function show(ServiceRequest $serviceRequest): JsonResponse
@@ -108,5 +148,27 @@ class GetServiceRequestsController extends Controller
                 })
                 ->toArray(),
         ]);
+    }
+
+    /**
+     * Counts every request the contact has in each tab, regardless of any search.
+     *
+     * @return array<string, int>
+     */
+    protected function countByTab(Contact $contact): array
+    {
+        return collect(ServiceRequestTab::cases())
+            ->mapWithKeys(fn (ServiceRequestTab $tab): array => [
+                $tab->value => ServiceRequest::query()
+                    ->whereBelongsTo($contact, 'respondent')
+                    ->tap(fn (Builder $query) => $tab->apply($query))
+                    ->count(),
+            ])
+            ->all();
+    }
+
+    protected function searchPattern(string $search): string
+    {
+        return '%' . addcslashes(Str::lower($search), '%_\\') . '%';
     }
 }

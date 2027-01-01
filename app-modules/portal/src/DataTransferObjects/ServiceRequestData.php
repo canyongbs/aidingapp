@@ -36,22 +36,39 @@
 
 namespace AidingApp\Portal\DataTransferObjects;
 
-use Spatie\LaravelData\Attributes\MapInputName;
+use AidingApp\ServiceManagement\Models\ServiceRequest;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-#[MapInputName(SnakeCaseMapper::class)]
 #[MapOutputName(SnakeCaseMapper::class)]
 class ServiceRequestData extends Data
 {
     public function __construct(
         public string $id,
-        public string $title,
         public string $number,
-        public ?string $statusName,
-        public ?string $statusColor,
+        public ?string $title,
+        public ?string $typeName,
         public ?string $icon,
-        public ?string $updatedAt,
+        public ?ServiceRequestStatusData $status,
+        public string $lastUpdatedAt,
     ) {}
+
+    /**
+     * Requires the `WithPublicLastUpdatedAt` scope to have been applied to the query.
+     */
+    public static function fromModel(ServiceRequest $serviceRequest): self
+    {
+        $type = $serviceRequest->priority?->type;
+
+        return new self(
+            id: $serviceRequest->getKey(),
+            number: $serviceRequest->service_request_number,
+            title: $serviceRequest->serviceRequestFormSubmission->description ?? $serviceRequest->title,
+            typeName: $type?->name,
+            icon: $type?->icon ? svg($type->icon, 'h-6 w-6')->toHtml() : null,
+            status: $serviceRequest->status ? ServiceRequestStatusData::fromModel($serviceRequest->status) : null,
+            lastUpdatedAt: $serviceRequest->getPublicLastUpdatedAt()->toIso8601String(),
+        );
+    }
 }

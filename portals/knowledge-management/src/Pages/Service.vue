@@ -34,57 +34,156 @@
 <script setup>
     import BaseBadge from '@common/BaseBadge.vue';
     import BaseButton from '@common/BaseButton.vue';
+    import BaseSearchInput from '@common/BaseSearchInput.vue';
     import Breadcrumbs from '@common/portal/Breadcrumbs.vue';
     import EmptyState from '@common/portal/EmptyState.vue';
     import Page from '@common/portal/Page.vue';
-    import ResourceList from '@common/portal/ResourceList.vue';
-    import ResourceListItem from '@common/portal/ResourceListItem.vue';
-    import { storeToRefs } from 'pinia';
-    import formatDateTime from '../Services/FormatDateTime.js';
-    import { useConfigStore } from '../Stores/config.js';
+    import Pagination from '@common/portal/Pagination.vue';
+    import Tabs from '@common/portal/Tabs.vue';
+    import { MagnifyingGlassIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline';
+    import { computed, ref, watch } from 'vue';
+    import LoadFailedState from '../Components/LoadFailedState.vue';
+    import ServiceRequestsTable from '../Components/ServiceRequests/ServiceRequestsTable.vue';
+    import { NEEDS_REPLY_STATUS } from '../Components/ServiceRequests/serviceRequestStatuses.js';
+    import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
+    import { apiGet } from '../Services/api.js';
     import { useServiceRequestsData } from './loaders.js';
 
-    const { data: serviceRequests } = useServiceRequestsData();
+    const DEFAULT_TAB = 'all';
 
-    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
+    // Page 1 of every request arrives via the route data loader; any other view is fetched on demand.
+    const { data: initialData } = useServiceRequestsData();
+
+    const tab = ref(DEFAULT_TAB);
+    const search = ref('');
+
+    const appliedSearch = computed(() => search.value.trim());
+
+    const { currentPage, shownEnvelope, isFetching, loadFailed, pagination, refetch } = usePaginatedEnvelope({
+        initialEnvelope: initialData,
+        usesInitialEnvelope: (page) => tab.value === DEFAULT_TAB && page === 1 && appliedSearch.value === '',
+        key: (page) => ['knowledge-management', 'service-requests', tab.value, page, appliedSearch.value],
+        query: (page) =>
+            apiGet('/service-requests', {
+                tab: tab.value,
+                page,
+                search: appliedSearch.value || undefined,
+            }),
+    });
+
+    watch([tab, appliedSearch], () => {
+        currentPage.value = 1;
+    });
+
+    const serviceRequests = computed(() => shownEnvelope.value?.data ?? []);
+    const counts = computed(() => shownEnvelope.value?.counts ?? { all: 0, open: 0, closed: 0 });
+    const needsReplyCount = computed(() => shownEnvelope.value?.needs_reply_count ?? 0);
+
+    const tabs = computed(() => [
+        { value: 'all', label: 'All requests', badge: counts.value.all },
+        { value: 'open', label: 'Open', badge: counts.value.open },
+        { value: 'closed', label: 'Closed', badge: counts.value.closed },
+    ]);
+
+    const hasRequestsInTab = computed(() => counts.value[tab.value] > 0);
+    const showsEmptyState = computed(() => loadFailed.value || serviceRequests.value.length === 0);
 </script>
 
 <template>
-    <Page :hero-gradient="homepageRedesignEnabled">
-        <template #heading> Service Requests </template>
-        <template #description> Track and manage your support requests </template>
+    <Page hero-gradient>
+        <template #heading>My requests</template>
+
+        <template v-if="needsReplyCount > 0" #headingBadge>
+            <BaseBadge size="lg" :icon="NEEDS_REPLY_STATUS.icon">
+                {{ NEEDS_REPLY_STATUS.label }}
+                <span class="ml-1 rounded bg-brand-100 px-1.5 text-xs font-semibold">{{ needsReplyCount }}</span>
+            </BaseBadge>
+        </template>
 
         <template #breadcrumbs>
             <Breadcrumbs :currentCrumb="'Service'" />
         </template>
 
-        <ResourceList v-if="serviceRequests?.length > 0">
-            <ResourceListItem
-                v-for="serviceRequest in serviceRequests"
-                :key="serviceRequest.id"
-                :to="{ name: 'view-service-request', params: { serviceRequestId: serviceRequest.id } }"
+        <template #overlap>
+            <ServiceRequestsTable
+                :id="`service-requests-panel-${tab}`"
+                role="tabpanel"
+                :aria-labelledby="`service-requests-tab-${tab}`"
+                :service-requests="serviceRequests"
+                :loading="isFetching"
             >
-                <template v-if="serviceRequest.icon" #icon>
-                    <div v-html="serviceRequest.icon" class="text-brand-700 [&>svg]:size-6" aria-hidden="true"></div>
-                </template>
-                <template #primary>{{ serviceRequest.title }}</template>
-                <template #secondary>{{ serviceRequest.number }}</template>
-                <template #description>Last Updated: {{ formatDateTime(serviceRequest.updated_at) ?? '—' }}</template>
-                <template #badge>
-                    <BaseBadge v-if="serviceRequest.status_name" :color="serviceRequest.status_color?.toLowerCase()">
-                        {{ serviceRequest.status_name }}
-                    </BaseBadge>
-                </template>
-            </ResourceListItem>
-        </ResourceList>
+                <template v-if="counts.all > 0" #toolbar>
+                    <div class="flex flex-col divide-y divide-gray-200 md:flex-row md:justify-between md:divide-y-0">
+                        <Tabs
+                            v-model="tab"
+                            :tabs="tabs"
+                            variant="underline"
+                            label="Request tabs"
+                            id-prefix="service-requests"
+                            class="px-4 sm:px-6"
+                        />
 
-        <EmptyState v-else>
-            <template #heading>There are no service requests to display.</template>
-            <template #actions>
-                <BaseButton tag="router-link" :to="{ name: 'create-service-request' }" color="gray" size="md">
-                    New Request
-                </BaseButton>
-            </template>
-        </EmptyState>
+                        <div class="px-4 py-3 sm:px-6 md:w-80">
+                            <BaseSearchInput
+                                v-model="search"
+                                :debounce="300"
+                                label="Search requests by subject or number"
+                                placeholder="Search by subject or number"
+                            />
+                        </div>
+                    </div>
+                </template>
+
+                <template v-if="showsEmptyState" #empty>
+                    <LoadFailedState v-if="loadFailed" heading="Could not load your requests" @retry="refetch" />
+
+                    <EmptyState
+                        role="status"
+                        v-else-if="counts.all === 0"
+                        :icon="WrenchScrewdriverIcon"
+                        :contained="false"
+                    >
+                        <template #heading>You haven't made any requests yet</template>
+                        <template #description>Requests you submit will appear here so you can track them.</template>
+                        <template #actions>
+                            <BaseButton
+                                tag="router-link"
+                                :to="{ name: 'create-service-request' }"
+                                color="gray"
+                                size="md"
+                            >
+                                New Request
+                            </BaseButton>
+                        </template>
+                    </EmptyState>
+
+                    <EmptyState
+                        role="status"
+                        v-else-if="!hasRequestsInTab"
+                        :icon="WrenchScrewdriverIcon"
+                        :contained="false"
+                    >
+                        <template #heading>{{ tab === 'open' ? 'No open requests' : 'No closed requests' }}</template>
+                        <template #description>{{
+                            tab === 'open'
+                                ? 'All of your requests have been closed.'
+                                : 'Requests will appear here once they have been closed.'
+                        }}</template>
+                    </EmptyState>
+
+                    <EmptyState role="status" v-else :icon="MagnifyingGlassIcon" :contained="false">
+                        <template #heading>No requests match your search</template>
+                        <template #description>Try a different subject or request number.</template>
+                        <template #actions>
+                            <BaseButton color="gray" size="md" @click="search = ''">Clear search</BaseButton>
+                        </template>
+                    </EmptyState>
+                </template>
+
+                <template v-if="!showsEmptyState" #footer>
+                    <Pagination v-bind="pagination" />
+                </template>
+            </ServiceRequestsTable>
+        </template>
     </Page>
 </template>
