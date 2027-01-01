@@ -37,18 +37,14 @@
     import Page from '@common/portal/Page.vue';
     import Pagination from '@common/portal/Pagination.vue';
     import { FolderIcon } from '@heroicons/vue/24/outline';
-    import { storeToRefs } from 'pinia';
     import { computed } from 'vue';
     import LoadFailedState from '../Components/LoadFailedState.vue';
     import ProjectsTable from '../Components/Projects/ProjectsTable.vue';
     import { usePaginatedEnvelope } from '../Composables/usePaginatedEnvelope.js';
     import { apiGet } from '../Services/api.js';
-    import { useConfigStore } from '../Stores/config.js';
     import { useProjectsData } from './loaders.js';
 
     const { data: initialData } = useProjectsData();
-
-    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 
     const { shownEnvelope, isFetching, loadFailed, pagination, refetch } = usePaginatedEnvelope({
         initialEnvelope: initialData,
@@ -61,7 +57,7 @@
 </script>
 
 <template>
-    <Page :hero-gradient="homepageRedesignEnabled">
+    <Page hero-gradient>
         <template #heading>Projects</template>
         <template #description>Select a project to view its work pipeline</template>
 

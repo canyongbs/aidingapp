@@ -39,18 +39,14 @@
     import Page from '@common/portal/Page.vue';
     import ResourceList from '@common/portal/ResourceList.vue';
     import ResourceListItem from '@common/portal/ResourceListItem.vue';
-    import { storeToRefs } from 'pinia';
     import formatDateTime from '../Services/FormatDateTime.js';
-    import { useConfigStore } from '../Stores/config.js';
     import { useServiceRequestsData } from './loaders.js';
 
     const { data: serviceRequests } = useServiceRequestsData();
-
-    const { homepageRedesignEnabled } = storeToRefs(useConfigStore());
 </script>
 
 <template>
-    <Page :hero-gradient="homepageRedesignEnabled">
+    <Page hero-gradient>
         <template #heading> Service Requests </template>
         <template #description> Track and manage your support requests </template>
 
