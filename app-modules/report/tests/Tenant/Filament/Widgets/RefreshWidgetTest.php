@@ -42,6 +42,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\travelTo;
+use function Tests\htmlText;
 
 beforeEach(function (): void {
     actingAs(User::factory()->create(['timezone' => 'America/Phoenix']));
@@ -52,16 +53,22 @@ beforeEach(function (): void {
 });
 
 it('displays the relative and exact last refresh time in the timezone of the user', function (): void {
-    Livewire::test(RefreshWidget::class, ['cacheTag' => 'test-refresh-widget'])
-        ->assertSee('5 minutes ago')
-        ->assertSee('Dec 31, 2026 at 9:37 AM MST');
+    $html = Livewire::test(RefreshWidget::class, ['cacheTag' => 'test-refresh-widget'])->html();
+
+    expect(htmlText($html, '//p'))->toBe('Last refreshed 5 minutes ago')
+        ->and(htmlText($html, '//time'))->toBe('Dec 31, 2026 at 9:37 AM MST')
+        ->and(htmlText($html, '//time/@datetime'))->toBe('2026-12-31T09:37:00-07:00');
 });
 
 it('can refresh the report', function (): void {
-    Livewire::test(RefreshWidget::class, ['cacheTag' => 'test-refresh-widget'])
-        ->assertDontSee('Dec 31, 2026 at 9:42 AM MST')
+    $component = Livewire::test(RefreshWidget::class, ['cacheTag' => 'test-refresh-widget']);
+
+    expect(htmlText($component->html(), '//time'))->toBe('Dec 31, 2026 at 9:37 AM MST');
+
+    $component
         ->call('removeWidgetCache', 'test-refresh-widget')
         ->assertDispatched('refresh-widgets')
-        ->assertNotified('Report successfully refreshed!')
-        ->assertSee('Dec 31, 2026 at 9:42 AM MST');
+        ->assertNotified('Report successfully refreshed!');
+
+    expect(htmlText($component->html(), '//time'))->toBe('Dec 31, 2026 at 9:42 AM MST');
 });
